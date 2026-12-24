@@ -175,9 +175,14 @@ impl Texts {
                 ranges: vec![range],
                 hz: None,
             },
-            DecodeFault::CorruptPacket { at } => {
-                plain(self.get("evidence-corrupt", &[("at", time(at))]))
-            }
+            DecodeFault::CorruptPacket { at } => Evidence {
+                text: self.get("evidence-corrupt", &[("at", time(at))]),
+                ranges: vec![FrameRange {
+                    start: at,
+                    end: at + 1,
+                }],
+                hz: None,
+            },
             DecodeFault::Truncated { expected, decoded } => {
                 plain(self.get("evidence-truncated", &lengths(expected, decoded)))
             }

@@ -68,10 +68,10 @@ impl InspectorApp {
 
     /// Says that the settings of the last time could not be read.
     pub fn with_problem(mut self, problem: Option<Problem>) -> Self {
+        // What was wrong is for the log: a parser says it in English.
         let text = |Problem(error)| {
-            let error = Value::Text(error);
-            self.texts
-                .get("app-settings-unreadable", &[("error", error)])
+            tracing::warn!(%error, "the settings could not be read");
+            self.text("app-settings-unreadable")
         };
         self.problem = problem.map(text);
         self
@@ -304,10 +304,15 @@ impl eframe::App for InspectorApp {
                     return;
                 };
                 let shown = self.shown.as_ref().filter(|shown| shown.id == track.id);
+                let folder = track.path.parent();
+                let album = folder.and_then(|folder| self.session.album(folder));
+                let album = album.and_then(|album| self.texts.explain_album(album));
                 let asked = egui::ScrollArea::vertical()
                     .id_salt(track.id)
                     .auto_shrink(false)
-                    .show(ui, |ui| result::show(ui, &self.texts, track, shown));
+                    .show(ui, |ui| {
+                        result::show(ui, &self.texts, track, shown, album.as_ref())
+                    });
                 match asked.inner {
                     Some(Asked::Remove) => self.remove(track.id),
                     Some(Asked::See(evidence)) => self.picture.see(evidence),

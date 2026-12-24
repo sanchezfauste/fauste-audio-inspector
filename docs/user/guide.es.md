@@ -11,6 +11,10 @@ llega; elige una pista para ver su explicación:
 
 - **¿Por qué?** enumera lo que se ha encontrado. **Ver** lo marca en el
   espectrograma.
+- **Para escuchar** señala momentos que pueden ser daños: un instante de silencio
+  total, una onda que se queda quieta o un chasquido. La música también hace todo
+  eso a propósito, así que no cambia el resultado. La mayoría de los chasquidos
+  pequeños no se encuentran.
 - **¿Qué más podría explicarlo?** da los motivos inocentes.
 - **¿Qué puedo hacer?** propone el siguiente paso.
 - Las palabras subrayadas se explican al señalarlas o al llegar a ellas con el
@@ -89,8 +93,9 @@ para otras cosas.
 ## Las copias de discos y sus registros
 
 Las copias de CD suelen venir con un registro (`.log`, `.accurip`) o una lista de
-sumas (`.md5`, `.ffp`, `.sfv`). Dale a `fauste-inspect` la carpeta entera y las
-comparará con el audio. La ventana todavía no lo muestra.
+sumas (`.md5`, `.ffp`, `.sfv`). Añade la carpeta entera y se compararán con el
+audio. El resultado está bajo el nombre de la carpeta, y explicado en **Su
+álbum**.
 
 | Resultado | Qué significa |
 |---|---|
@@ -103,7 +108,8 @@ comparará con el audio. La ventana todavía no lo muestra.
 Que coincida dice que la copia es exacta, no que el disco tuviera un buen
 máster. Un registro se puede escribir a mano, y su firma no se comprueba.
 
-También nombra las pistas que no son como las demás: otro formato, frecuencia de
+También nombra las pistas cuyo sonido se corta de golpe al final, salvo que la
+siguiente continúe, y las que no son como las demás: otro formato, frecuencia de
 muestreo o número de bits, u otro resultado sobre un origen con pérdida.
 
 ## Lo que no puede saber

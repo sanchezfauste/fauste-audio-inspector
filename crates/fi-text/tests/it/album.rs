@@ -83,7 +83,7 @@ fn what_differs_and_what_is_not_there_is_named() {
     let said = explain(vec![paper("a.log", differs)]);
     assert_eq!(said.headline, "Differs from what was recorded");
     let lines = said.lines.join("\n");
-    assert!(lines.contains("the audio of 9 of its 13 tracks"), "{lines}");
+    assert!(lines.contains("In 9 others it is."), "{lines}");
     assert!(
         lines.contains("not what it records in: 10.flac, 11.flac."),
         "{lines}"

@@ -218,3 +218,42 @@ fn a_file_that_can_be_opened_now_is_analysed_when_it_is_added_again() {
     assert!(matches!(session.tracks()[0].state, TrackState::Done(_)));
     assert_eq!(session.tracks().len(), 1);
 }
+
+fn has_album(session: &Session, folder: &Path) -> bool {
+    session.album(folder).is_some()
+}
+
+#[test]
+fn an_album_is_looked_at_when_all_its_tracks_are_done() {
+    let (_dir, path) = folder(2, 0.1);
+    std::fs::write(
+        path.join("a.md5"),
+        "00112233445566778899aabbccddeeff *1.wav\n",
+    )
+    .unwrap();
+    let mut session = session();
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| has_album(s, &path));
+    let album = session.album(&path).unwrap();
+    assert_eq!((album.tracks.len(), album.papers.len()), (2, 1));
+    // Without one of its tracks it is not the album any more.
+    let id = session.tracks()[0].id;
+    session.remove(id);
+    assert!(!has_album(&session, &path));
+    // Added again, it is.
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| has_album(s, &path));
+    session.clear();
+    assert!(!has_album(&session, &path));
+}
+
+#[test]
+fn part_of_a_folder_is_no_album() {
+    let (_dir, path) = folder(2, 0.1);
+    let mut session = session();
+    session.add(vec![path.join("1.wav")]);
+    until(&mut session, |s| s.tracks().len() == 1 && idle(s));
+    std::thread::sleep(Duration::from_millis(100));
+    session.update();
+    assert!(!has_album(&session, &path));
+}

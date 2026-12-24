@@ -16,6 +16,7 @@ directories.workspace = true
 eframe = { workspace = true, features = ["persistence", "system_fonts"] }
 egui.workspace = true
 egui-phosphor.workspace = true
+fi-album.workspace = true
 fi-analysis.workspace = true
 fi-decode.workspace = true
 fi-model.workspace = true

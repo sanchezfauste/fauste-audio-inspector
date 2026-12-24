@@ -132,6 +132,7 @@ heading-calibration = ¿Cuánto me puedo fiar?
 ## Worth a listen: what may be damage in the sound itself
 
 heading-listen = Para escuchar
+heading-album = Su álbum
 summary-worth-a-listen = No se ha encontrado nada raro sobre el origen del audio, pero hay algo que merece una escucha.
 listen-dropouts = { $count ->
     [one] El sonido cae al silencio total durante un instante en { $times }. Puede ser un salto de una mala copia o parte de la música.
@@ -166,6 +167,10 @@ album-files-match-line = { $count ->
 album-differs = No coincide con lo registrado
 album-differs-note = También lo explican un cambio de volumen, un silencio recortado, otra edición del disco o un registro traído de otra copia.
 album-differs-line = { $paper }: el audio no es el que registra en: { $tracks }.
+album-differs-rest = { $count ->
+    [one] En otra pista sí.
+   *[other] En otras { $count } sí.
+}
 album-other-audio-line = { $paper } habla de otro audio: ninguna pista de aquí es la que registra.
 album-not-found-line = { $paper }: ninguna de las pistas que se han podido comparar es de las que registra. No hay tantas como las que nombra, o alguna no se ha podido leer, así que no demuestra nada.
 album-disc-differs-line = { $paper }: solo tiene una suma para todo el disco, y no es la de estos archivos juntos. Basta con que las pausas se guardaran de otra forma, así que no demuestra nada.
@@ -259,7 +264,7 @@ app-threads-help = Con menos archivos a la vez, el ordenador queda más libre pa
 app-range-low = Espectrograma, nivel más oscuro
 app-range-high = Espectrograma, nivel más claro
 app-settings-unsaved = Los ajustes no se pueden guardar y durarán hasta que cierres la aplicación: { $error }
-app-settings-unreadable = No se han podido leer los ajustes guardados, así que se usan los habituales: { $error }
+app-settings-unreadable = No se han podido leer los ajustes guardados, así que se usan los habituales.
 app-about = Acerca de
 app-version = Versión { $version }
 app-licence = Licencia:

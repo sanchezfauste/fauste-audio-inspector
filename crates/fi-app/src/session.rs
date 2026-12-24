@@ -1,12 +1,14 @@
 //! What the window works on: the files added, and their results. It knows
 //! nothing of how they are shown.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
+use fi_album::{Album, AlbumTrack, album, is_whole};
 use fi_analysis::{Job, JobResult, Pool, Report};
 use fi_decode::{OpenError, find_audio};
 
@@ -53,6 +55,24 @@ enum News {
         analysis: u64,
         result: JobResult,
     },
+    Album {
+        folder: PathBuf,
+        looked: Arc<AtomicBool>,
+        album: Option<Album>,
+    },
+}
+
+/// A folder looked at as a whole.
+struct Folder {
+    /// Stops the look. Its address tells one look from another.
+    cancel: Arc<AtomicBool>,
+    album: Option<Arc<Album>>,
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
 }
 
 struct Listed {
@@ -69,6 +89,9 @@ pub struct Session {
     /// In the order they were added, which is that of their numbers.
     tracks: Vec<Track>,
     known: HashMap<PathBuf, TrackId>,
+    folders: HashMap<PathBuf, Folder>,
+    /// Folders whose tracks changed since they were looked at.
+    changed: HashSet<PathBuf>,
     /// How many analyses were started.
     analyses: u64,
     next: u64,
@@ -94,6 +117,8 @@ impl Session {
             news,
             tracks: Vec::new(),
             known: HashMap::new(),
+            folders: HashMap::new(),
+            changed: HashSet::new(),
             analyses: 0,
             next: 0,
             waiting: 0,
@@ -114,6 +139,11 @@ impl Session {
 
     pub fn track(&self, id: TrackId) -> Option<&Track> {
         self.position(id).and_then(|at| self.tracks.get(at))
+    }
+
+    /// What is known of a folder as a whole, once all of its tracks are done.
+    pub fn album(&self, folder: &Path) -> Option<&Arc<Album>> {
+        self.folders.get(folder)?.album.as_ref()
     }
 
     pub fn progress(&self) -> Progress {
@@ -149,7 +179,9 @@ impl Session {
 
     /// Takes in what other threads have sent. Never waits.
     pub fn update(&mut self) {
+        let mut is_new = false;
         while let Ok(news) = self.news.try_recv() {
+            is_new = true;
             match news {
                 News::Listed { round, files } if round == self.round => {
                     self.listing -= 1;
@@ -162,6 +194,85 @@ impl Session {
                     analysis,
                     result,
                 } => self.finish(id, analysis, result),
+                News::Album {
+                    folder,
+                    looked,
+                    album,
+                } => {
+                    let folder = self.folders.get_mut(&folder);
+                    // Its tracks may have changed since.
+                    if let Some(folder) = folder.filter(|f| Arc::ptr_eq(&f.cancel, &looked)) {
+                        folder.album = album.map(Arc::new);
+                    }
+                }
+            }
+        }
+        if is_new && self.listing == 0 && !self.changed.is_empty() {
+            self.look_at_folders();
+        }
+    }
+
+    /// Looks at the folders whose last track is done, each in a thread.
+    fn look_at_folders(&mut self) {
+        let mut tracks: HashMap<&Path, Vec<&Track>> = HashMap::new();
+        for track in &self.tracks {
+            if let Some(folder) = track.path.parent().filter(|f| self.changed.contains(*f)) {
+                tracks.entry(folder).or_default().push(track);
+            }
+        }
+        let is_waiting = |track: &&Track| matches!(track.state, TrackState::Waiting);
+        let mut ready = Vec::new();
+        for (folder, tracks) in tracks {
+            if tracks.iter().any(is_waiting) {
+                continue;
+            }
+            let is_done = |track: &&Track| !matches!(track.state, TrackState::Cancelled);
+            let of = |track: &&Track| AlbumTrack {
+                path: track.path.clone(),
+                report: match &track.state {
+                    TrackState::Done(report) => Some(Arc::clone(report)),
+                    _ => None,
+                },
+            };
+            let all = tracks.iter().all(is_done);
+            let album = all.then(|| tracks.iter().map(of).collect::<Vec<_>>());
+            ready.push((folder.to_owned(), album));
+        }
+        for (folder, tracks) in ready {
+            self.changed.remove(&folder);
+            let Some(tracks) = tracks else {
+                continue;
+            };
+            let cancel = Arc::new(AtomicBool::new(false));
+            let looked = Arc::clone(&cancel);
+            self.folders.insert(
+                folder.clone(),
+                Folder {
+                    cancel,
+                    album: None,
+                },
+            );
+            let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
+            std::thread::spawn(move || {
+                let is_whole = is_whole(&folder, &tracks);
+                let album = is_whole.then(|| album(&folder, &tracks, &looked)).flatten();
+                let _ = sender.send(News::Album {
+                    folder,
+                    looked,
+                    album,
+                });
+                wake();
+            });
+        }
+    }
+
+    /// A track of the folder changed: what was known of the whole is not so
+    /// any more.
+    fn change(&mut self, path: &Path) {
+        if let Some(folder) = path.parent() {
+            self.folders.remove(folder);
+            if !self.changed.contains(folder) {
+                self.changed.insert(folder.to_owned());
             }
         }
     }
@@ -174,6 +285,7 @@ impl Session {
         {
             return;
         }
+        self.change(&file.path);
         let id = known.unwrap_or(TrackId(self.next));
         self.analyses += 1;
         let analysis = self.analyses;
@@ -248,6 +360,7 @@ impl Session {
             self.waiting -= 1;
         }
         self.known.remove(&track.real);
+        self.change(&track.path);
     }
 
     /// Stops what is not finished. Its files stay in the list.
@@ -268,6 +381,8 @@ impl Session {
         self.cancel();
         self.tracks.clear();
         self.known.clear();
+        self.folders.clear();
+        self.changed.clear();
     }
 
     fn position(&self, id: TrackId) -> Option<usize> {

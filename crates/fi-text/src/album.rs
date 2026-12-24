@@ -107,8 +107,8 @@ impl Texts {
             }
             RipVerdict::Differs => format!(
                 "{} {}",
-                self.get("album-differs-line", &[name.clone(), differing]),
-                self.get("album-matches-part-line", &total(name)),
+                self.get("album-differs-line", &[name, differing]),
+                self.get("album-differs-rest", &[count]),
             ),
             RipVerdict::NotFound => self.get("album-not-found-line", &[name]),
             RipVerdict::OtherAudio => self.get("album-other-audio-line", &[name]),
