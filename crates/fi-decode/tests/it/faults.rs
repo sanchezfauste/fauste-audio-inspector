@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
-use fi_decode::{Decoder, Samples};
+use fi_decode::{Decoder, OpenError, Samples};
 use fi_model::{Checksum, DecodeFault, FrameRange, Integrity, assess};
 use proptest::prelude::*;
 use tempfile::{TempDir, tempdir};
 
 use crate::support::flac::{FlacFile, Md5, flac, frame};
 use crate::support::wav::{wav_f32, wav_int};
-use crate::support::{decode_all, floats, ints, justified, noise};
+use crate::support::{decode_all, fixture, floats, ints, justified, noise};
 
 const FRAMES: usize = 40_960;
 
@@ -101,13 +101,14 @@ fn a_truncated_wav_reports_what_is_missing() {
     let bytes = std::fs::read(&path).unwrap();
     std::fs::write(&path, &bytes[..44 + 6_000 * 4]).unwrap();
     let outcome = decode_all(&path).2;
-    let [DecodeFault::Truncated { expected, decoded }] = outcome.faults[..] else {
-        panic!("{:?}", outcome.faults);
-    };
-    assert_eq!(expected, 10_000);
-    assert_eq!(decoded, outcome.decoded_frames);
-    // Audio is read in packets: the one the cut falls in is lost.
-    assert!((4_800..=6_000).contains(&decoded), "{decoded}");
+    assert_eq!(outcome.decoded_frames, 6_000);
+    assert_eq!(
+        outcome.faults,
+        [DecodeFault::Truncated {
+            expected: 10_000,
+            decoded: 6_000
+        }]
+    );
 }
 
 #[test]
@@ -145,6 +146,46 @@ fn a_change_of_channels_mid_stream_is_a_corrupt_packet() {
         outcome.faults
     );
     assert_eq!(outcome.decoded_frames, 36_864);
+}
+
+/// The first half of a fixture, as an interrupted download leaves it.
+fn half(name: &str) -> (TempDir, PathBuf) {
+    let bytes = std::fs::read(fixture(name)).unwrap();
+    save(name, &bytes[..bytes.len() / 2])
+}
+
+#[test]
+fn half_a_file_is_decoded_up_to_the_cut_and_damaged() {
+    for name in ["tone16.flac", "tone16.aiff", "cbr.mp3", "four-seconds.ogg"] {
+        let (_dir, path) = half(name);
+        let outcome = decode_all(&path).2;
+        assert_ne!(outcome.faults, [], "{name}");
+        assert!(outcome.decoded_frames > 4_000, "{name}: {outcome:?}");
+    }
+}
+
+#[test]
+fn an_mp4_with_its_index_first_is_decoded_up_to_the_cut() {
+    let (_dir, path) = half("index-first.m4a");
+    let outcome = decode_all(&path).2;
+    assert_ne!(outcome.faults, []);
+    assert!(outcome.decoded_frames > 4_000, "{outcome:?}");
+}
+
+#[test]
+fn an_mp4_without_its_index_is_malformed() {
+    let (_dir, path) = half("alac16.m4a");
+    let error = Decoder::open(&path).err();
+    assert!(matches!(error, Some(OpenError::Malformed(_))), "{error:?}");
+}
+
+#[test]
+fn a_damaged_ogg_page_is_missed_audio() {
+    let mut bytes = std::fs::read(fixture("four-seconds.ogg")).unwrap();
+    let at = bytes.len() / 2;
+    bytes[at] ^= 0x55;
+    let (_dir, path) = save("a.ogg", &bytes);
+    assert_ne!(decode_all(&path).2.faults, []);
 }
 
 proptest! {

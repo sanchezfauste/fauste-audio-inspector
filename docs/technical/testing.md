@@ -16,6 +16,9 @@ module per topic. Pure rules in `fi-model` have one test each.
   writer and an uncompressed FLAC writer. The FLAC writer knows where each
   frame starts, so a test damages a known frame and expects its exact
   position.
+- **Unusual healthy files.** `tests/it/healthy.rs` collects files that are
+  whole but odd (tags at the end, unknown length, several streams). None may
+  be called damaged. A false alarm found later gets its test there.
 - **Fixtures.** `crates/fi-decode/tests/fixtures/` holds half a second of a
   synthetic signal in every format. Its README has the commands that made it.
 - **Reference recordings** are never committed (spec §6.1).

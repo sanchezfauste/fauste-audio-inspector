@@ -22,6 +22,9 @@ pub enum DecodeFault {
     CorruptPacket { at: u64 },
     /// The stream ends before the length the file declares.
     Truncated { expected: u64, decoded: u64 },
+    /// Less audio than the file declares, in a format that does not tell
+    /// where it is missing.
+    Incomplete { expected: u64, decoded: u64 },
     /// Samples that are not numbers (NaN or infinite), over all channels.
     NonFinite { first_at: u64, count: u64 },
 }

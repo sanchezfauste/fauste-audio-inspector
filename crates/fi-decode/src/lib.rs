@@ -4,26 +4,24 @@
 
 #![deny(clippy::indexing_slicing)]
 
-use std::fs::File;
-use std::io::{ErrorKind, Read, Seek, SeekFrom};
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 use fi_model::{Checksum, Codec, DecodeFault, FrameRange, SampleFormat, StreamInfo};
 use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error;
-use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::well_known::{
-    FORMAT_ID_FLAC, FORMAT_ID_MP1, FORMAT_ID_MP2, FORMAT_ID_MP3,
+    FORMAT_ID_ADTS, FORMAT_ID_CAF, FORMAT_ID_FLAC, FORMAT_ID_OGG,
 };
-use symphonia::core::formats::{FormatId, FormatOptions, FormatReader, TrackType};
-use symphonia::core::io::{MediaSource, MediaSourceStream};
-use symphonia::core::meta::MetadataOptions;
+use symphonia::core::formats::{Track, TrackType};
 
 mod check;
 mod faults;
 mod samples;
+mod source;
 
 use faults::FaultLog;
+use source::Reader;
 
 pub use check::{FileCheck, check_file};
 pub use faults::MAX_FAULTS;
@@ -36,6 +34,8 @@ pub enum OpenError {
     Io(#[from] std::io::Error),
     #[error("the format is not supported")]
     Unsupported,
+    #[error("stereo FLAC of 32 bits is not supported yet")]
+    StereoFlac32,
     #[error("the file has no audio")]
     NoAudio,
     #[error("the file is malformed: {0}")]
@@ -76,10 +76,9 @@ pub struct Outcome {
     pub faults_omitted: u64,
 }
 
-type Reader = Box<dyn FormatReader>;
-
 /// Decodes one file from start to end.
 pub struct Decoder {
+    path: PathBuf,
     format: Reader,
     decoder: Box<dyn AudioDecoder>,
     track_id: u32,
@@ -93,6 +92,21 @@ pub struct Decoder {
     /// Packet timestamps are exact sample counts. Only native FLAC
     /// guarantees it; other containers may round them.
     exact_timestamps: bool,
+    /// The timestamp of the first frame, once it is known. A FLAC cut from a
+    /// longer stream does not start at zero.
+    origin: Option<u64>,
+    /// The file is read forwards because its structure is broken, so
+    /// something is missing even if nothing else shows it.
+    broken: bool,
+    /// The file holds several streams one after another.
+    chained: bool,
+    /// How far the declared length may be from the decoded one.
+    length_tolerance: u64,
+    /// Audio decoded, in the time units of the packets.
+    covered: u64,
+    /// The timestamps of an Ogg stream: where it starts, and how far it
+    /// goes. symphonia gives no length when a page is damaged.
+    span: Option<(i64, u64)>,
     faults: FaultLog,
     /// The first NaN or infinite sample, and how many there are.
     non_finite: Option<(u64, u64)>,
@@ -105,24 +119,25 @@ impl Decoder {
         if std::fs::metadata(path)?.is_dir() {
             return Err(OpenError::Io(ErrorKind::IsADirectory.into()));
         }
-        let mut format = probe(File::open(path)?, path)?;
-        if MPEG_AUDIO.contains(&format.format_info().format) {
-            // Without a length in the file, symphonia estimates one from the
-            // first frames of a stream it can seek in, and trims the audio
-            // to it. This stream is only read forwards.
-            format = probe(Forward(File::open(path)?), path)?;
-        }
-        let track = format
-            .default_track(TrackType::Audio)
-            .ok_or(OpenError::NoAudio)?;
-        let params = track
-            .codec_params
-            .as_ref()
-            .and_then(|p| p.audio())
-            .ok_or(OpenError::NoAudio)?;
+        let (format, broken) = source::open(path)?;
+        let container = format.format_info().format;
+        let (track, params) = audio_track(&format).ok_or(OpenError::NoAudio)?;
         let options = AudioDecoderOptions::default().verify(true);
         let decoder = symphonia::default::get_codecs().make_audio_decoder(params, &options)?;
-        let info = stream_info(params, track.num_frames)?;
+        // The length of an ADTS stream is an estimate.
+        let declared = track.num_frames.filter(|_| container != FORMAT_ID_ADTS);
+        let info = stream_info(params, declared)?;
+        let deep = info.format == Some(SampleFormat::Int { bits: 32 });
+        if info.codec == Codec::Flac && info.channels == 2 && deep {
+            return Err(OpenError::StereoFlac32);
+        }
+        let length_tolerance = match info.codec.is_lossless() {
+            // The declared length may include the padding of the last packet.
+            Some(true) if container == FORMAT_ID_CAF && info.codec != Codec::Pcm => ALAC_FRAMES,
+            Some(true) => 0,
+            _ => LOSSY_TOLERANCE,
+        };
+        let numbered_from_zero = declared.is_some() || params.verification_check.is_some();
         Ok(Self {
             track_id: track.id,
             decoder,
@@ -131,7 +146,14 @@ impl Decoder {
             position: 0,
             decoded_frames: 0,
             ended: false,
-            exact_timestamps: format.format_info().format == FORMAT_ID_FLAC,
+            exact_timestamps: container == FORMAT_ID_FLAC,
+            origin: numbered_from_zero.then_some(0),
+            broken,
+            chained: false,
+            length_tolerance,
+            covered: 0,
+            span: (container == FORMAT_ID_OGG).then_some((i64::MAX, 0)),
+            path: path.to_owned(),
             faults: FaultLog::default(),
             non_finite: None,
             format,
@@ -152,12 +174,12 @@ impl Decoder {
                     self.ended = true;
                     return None;
                 }
+                Err(Error::ResetRequired) if self.next_stream() => continue,
                 Err(error) => {
-                    // A lossless file that ends early is a truncation, which
-                    // `finish` works out from the declared length.
-                    if !(ends_early(&error) && self.lossless_length().is_some()) {
-                        self.corrupt_packet();
+                    if self.decoded_frames == 0 && !self.broken && self.read_forwards() {
+                        continue;
                     }
+                    self.stopped_by(&error);
                     return None;
                 }
             };
@@ -166,6 +188,11 @@ impl Decoder {
             }
             if self.exact_timestamps {
                 self.follow_timestamp(packet.pts.get());
+            }
+            if let Some((first, length)) = &mut self.span {
+                let start = packet.pts.get();
+                *first = start.min(*first);
+                *length = start.abs_diff(*first).saturating_add(packet.dur.get());
             }
             let buf = match self.decoder.decode(&packet) {
                 Ok(buf)
@@ -193,6 +220,7 @@ impl Decoder {
             }
             self.position += frames as u64;
             self.decoded_frames += frames as u64;
+            self.covered += packet.dur.get();
             return Some(Block {
                 start,
                 frames,
@@ -207,6 +235,7 @@ impl Decoder {
         let Ok(timestamp) = u64::try_from(timestamp) else {
             return;
         };
+        let timestamp = timestamp.saturating_sub(*self.origin.get_or_insert(timestamp));
         if timestamp > self.position {
             self.faults.push(DecodeFault::Gap(FrameRange {
                 start: self.position,
@@ -224,29 +253,86 @@ impl Decoder {
             .push(DecodeFault::CorruptPacket { at: self.position });
     }
 
-    /// The declared length, where it is an exact promise.
-    fn lossless_length(&self) -> Option<u64> {
-        self.info
-            .declared_frames
-            .filter(|_| self.info.codec.is_lossless() == Some(true))
+    /// Goes on with the next of several streams in one file.
+    fn next_stream(&mut self) -> bool {
+        let Some((track, params)) = audio_track(&self.format) else {
+            return false;
+        };
+        let same = params.sample_rate == Some(self.info.sample_rate);
+        let options = AudioDecoderOptions::default();
+        match symphonia::default::get_codecs().make_audio_decoder(params, &options) {
+            Ok(decoder) if same => {
+                self.track_id = track.id;
+                self.decoder = decoder;
+                self.chained = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Starts again without seeking. A cut MP4 whose index comes first can
+    /// still be read up to the cut.
+    fn read_forwards(&mut self) -> bool {
+        let Ok(format) = source::open_forward(&self.path) else {
+            return false;
+        };
+        self.format = format;
+        self.broken = true;
+        self.decoder.reset();
+        true
+    }
+
+    fn stopped_by(&mut self, error: &Error) {
+        if !matches!(error, Error::IoError(e) if e.kind() == ErrorKind::UnexpectedEof) {
+            self.corrupt_packet();
+        } else if self.info.declared_frames.is_none() {
+            if self.info.codec == Codec::Pcm {
+                // Written to a pipe, the header could not state the length.
+                self.ended = true;
+            } else {
+                self.corrupt_packet();
+            }
+        }
+        // Otherwise `finish` works out what is missing.
+    }
+
+    /// Compares what was decoded with what the file declares.
+    fn missing_audio(&self) -> Option<DecodeFault> {
+        if self.chained {
+            return None;
+        }
+        let spanned = self.span.map(|(_, length)| length);
+        let expected = self.info.declared_frames.or(spanned)?;
+        let exact = self.info.codec.is_lossless() == Some(true);
+        // symphonia ignores the AAC extension that doubles the rate, so the
+        // frames of such a file are half of what it declares.
+        let decoded = match self.info.codec {
+            Codec::Aac => self.covered,
+            _ => self.position,
+        };
+        if decoded.saturating_add(self.length_tolerance) >= expected {
+            None
+        } else if exact {
+            Some(DecodeFault::Truncated { expected, decoded })
+        } else {
+            Some(DecodeFault::Incomplete { expected, decoded })
+        }
     }
 
     pub fn finish(mut self) -> Outcome {
-        let length = self.lossless_length();
-        // A checksum covers the whole stream: a part of it proves nothing.
-        // Bytes after the last frame, such as an old tag, do not count.
-        let whole = self.ended || length == Some(self.decoded_frames);
-        let verified = whole.then(|| self.decoder.finalize().verify_ok).flatten();
+        // A checksum covers one whole stream: a part of it proves nothing.
+        let verified = (self.ended && !self.chained)
+            .then(|| self.decoder.finalize().verify_ok)
+            .flatten();
         if let Some((first_at, count)) = self.non_finite {
-            self.faults.push(DecodeFault::NonFinite { first_at, count });
+            self.faults
+                .push_always(DecodeFault::NonFinite { first_at, count });
         }
-        if let Some(expected) = length
-            && self.position < expected
-        {
-            self.faults.push(DecodeFault::Truncated {
-                expected,
-                decoded: self.position,
-            });
+        if let Some(missing) = self.missing_audio() {
+            self.faults.push_always(missing);
+        } else if self.broken && self.faults.is_empty() {
+            self.corrupt_packet();
         }
         let (faults, faults_omitted) = self.faults.into_parts();
         Outcome {
@@ -262,8 +348,16 @@ impl Decoder {
     }
 }
 
-fn ends_early(error: &Error) -> bool {
-    matches!(error, Error::IoError(e) if e.kind() == ErrorKind::UnexpectedEof)
+/// The frames in a packet of ALAC.
+const ALAC_FRAMES: u64 = 4096;
+
+/// Four MP3 frames, 0.1 s at 44.1 kHz. Lossy formats state their length less
+/// strictly: encoders count their delay and padding in different ways.
+const LOSSY_TOLERANCE: u64 = 4 * 1152;
+
+fn audio_track(format: &Reader) -> Option<(&Track, &AudioCodecParameters)> {
+    let track = format.default_track(TrackType::Audio)?;
+    Some((track, track.codec_params.as_ref()?.audio()?))
 }
 
 /// How many channels a FLAC frame holds, from its header (RFC 9639, 9.1.3).
@@ -291,49 +385,6 @@ fn note_non_finite(seen: &mut Option<(u64, u64)>, start: u64, channels: &[Vec<f3
         let (_, total) = seen.get_or_insert((start + first as u64, 0));
         *total += count as u64;
     }
-}
-
-const MPEG_AUDIO: [FormatId; 3] = [FORMAT_ID_MP1, FORMAT_ID_MP2, FORMAT_ID_MP3];
-
-/// A file that does not offer to seek.
-struct Forward(File);
-
-impl Read for Forward {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.0.read(buf)
-    }
-}
-
-impl Seek for Forward {
-    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
-        self.0.seek(to)
-    }
-}
-
-impl MediaSource for Forward {
-    fn is_seekable(&self) -> bool {
-        false
-    }
-
-    fn byte_len(&self) -> Option<u64> {
-        None
-    }
-}
-
-/// Recognises the format of a file. Its content decides; the extension is a
-/// hint.
-fn probe(source: impl MediaSource + 'static, path: &Path) -> Result<Reader, OpenError> {
-    let mut hint = Hint::new();
-    if let Some(extension) = path.extension().and_then(|e| e.to_str()) {
-        hint.with_extension(extension);
-    }
-    let stream = MediaSourceStream::new(Box::new(source), Default::default());
-    Ok(symphonia::default::get_probe().probe(
-        &hint,
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?)
 }
 
 fn stream_info(
@@ -376,7 +427,13 @@ fn stream_info(
 
 /// The bit depth in an ALAC decoder configuration, which symphonia does not
 /// pass on.
-fn alac_bits(config: &[u8]) -> Option<u32> {
+fn alac_bits(mut config: &[u8]) -> Option<u32> {
+    // CAF files may keep the two QuickTime atoms around it.
+    for atom in [b"frma", b"alac"] {
+        if config.get(4..8) == Some(atom.as_slice()) {
+            config = config.get(12..)?;
+        }
+    }
     let bits = u32::from(*config.get(5)?);
     [16, 20, 24, 32].contains(&bits).then_some(bits)
 }

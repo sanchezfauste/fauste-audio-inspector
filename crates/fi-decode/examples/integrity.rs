@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use fi_decode::{FileCheck, OpenError, check_file};
+use fi_decode::{FileCheck, check_file};
 use fi_model::{DecodeFault, SampleFormat};
 
 fn main() {
@@ -18,8 +18,8 @@ fn main() {
     for file in files {
         match check_file(&file, &never) {
             Ok(Some(check)) => println!("{}\t{}", file.display(), describe(&check)),
-            Ok(None) | Err(OpenError::Unsupported) => {}
-            Err(error) => println!("{}\terror: {error}", file.display()),
+            Ok(None) => {}
+            Err(error) => println!("{}\tnot checked: {error}", file.display()),
         }
     }
 }
@@ -61,6 +61,9 @@ fn describe(check: &FileCheck) -> String {
             DecodeFault::CorruptPacket { at } => format!("corrupt at {}", time(*at)),
             DecodeFault::Truncated { expected, decoded } => {
                 format!("ends at {} of {}", time(*decoded), time(*expected))
+            }
+            DecodeFault::Incomplete { expected, decoded } => {
+                format!("only {} of {}", time(*decoded), time(*expected))
             }
             DecodeFault::NonFinite { first_at, count } => {
                 format!("{count} invalid samples from {}", time(*first_at))
