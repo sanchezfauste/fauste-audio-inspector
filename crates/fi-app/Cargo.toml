@@ -12,6 +12,7 @@ name = "fauste-audio-inspector"
 path = "src/main.rs"
 
 [dependencies]
+directories.workspace = true
 eframe = { workspace = true, features = ["persistence"] }
 egui.workspace = true
 egui-phosphor.workspace = true
@@ -19,9 +20,14 @@ fi-analysis.workspace = true
 fi-decode.workspace = true
 fi-model.workspace = true
 fi-text.workspace = true
+open.workspace = true
 pollster.workspace = true
 rfd.workspace = true
 sys-locale.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
 
 # Wayland desktops without server-side decorations (GNOME) need the frame of
 # winit, which eframe leaves out with its default features.

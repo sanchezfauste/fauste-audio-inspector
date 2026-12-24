@@ -22,6 +22,8 @@ module per topic. Pure rules in `fi-model` have one test each.
 - **Synthetic music and a simulated codec.** `tests/it/support/` in
   `fi-analysis` writes notes over noise, and codes them with a real MDCT and
   rounding, so that the right answer of each detector is known.
+- **The window** runs without a display (`egui_kittest`). Its tests click and
+  read what a screen reader is told, so they also check that it is told.
 - **Coverage.** CI runs the whole suite, and then a second time to measure
   coverage without the heaviest tests of `fi-analysis`: counting every step
   makes the transforms over twenty times slower. A new test that analyses

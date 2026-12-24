@@ -6,20 +6,32 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use egui::{Align, Key, Layout, Modifiers, RichText, Ui};
 use egui_phosphor::regular as icon;
-use fi_text::{Texts, Value};
+use fi_text::{Texts, Value, choose};
 
+use super::dialogs;
 use super::list::List;
 use super::result::{self, Asked, Shown};
 use super::spectrogram::Picture;
 use super::theme;
+use crate::paths;
 use crate::session::{Session, TrackId, TrackState};
+use crate::settings::{Problem, Saver, Settings};
 
-/// The levels that the colours of the spectrogram go over, in dBFS.
-const LEVELS: (f32, f32) = (-120.0, 0.0);
+#[derive(Clone, Copy, PartialEq)]
+enum Dialog {
+    Settings,
+    About,
+}
 
 pub struct InspectorApp {
     session: Session,
     texts: Texts,
+    settings: Settings,
+    saver: Option<Saver>,
+    dialog: Option<Dialog>,
+    /// Something that went wrong with the settings.
+    problem: Option<String>,
+    notices: Option<PathBuf>,
     list: List,
     selected: Option<TrackId>,
     shown: Option<Shown>,
@@ -29,18 +41,37 @@ pub struct InspectorApp {
 }
 
 impl InspectorApp {
-    /// `language` as `fi_text::choose` gives it.
-    pub fn new(ctx: &egui::Context, language: &str) -> io::Result<Self> {
-        let ctx = ctx.clone();
+    /// `file` is where the settings are kept, if they are.
+    pub fn new(ctx: &egui::Context, settings: Settings, file: Option<PathBuf>) -> io::Result<Self> {
+        let wake = || {
+            let ctx = ctx.clone();
+            move || ctx.request_repaint()
+        };
         Ok(Self {
-            session: Session::new(None, move || ctx.request_repaint())?,
-            texts: Texts::new(language),
+            session: Session::new(settings.threads, wake())?,
+            texts: texts(&settings),
+            saver: file.map(|file| Saver::new(file, wake())),
+            settings,
+            dialog: None,
+            problem: None,
+            notices: paths::notices(),
             list: List::default(),
             selected: None,
             shown: None,
             picture: Picture::default(),
             picked: channel(),
         })
+    }
+
+    /// Says that the settings of the last time could not be read.
+    pub fn with_problem(mut self, problem: Option<Problem>) -> Self {
+        let text = |Problem(error)| {
+            let error = Value::Text(error);
+            self.texts
+                .get("app-settings-unreadable", &[("error", error)])
+        };
+        self.problem = problem.map(text);
+        self
     }
 
     pub fn session(&self) -> &Session {
@@ -76,6 +107,11 @@ impl InspectorApp {
             self.session.add(dropped);
         }
         self.session.update();
+        if let Some(Err(error)) = self.saver.as_ref().and_then(Saver::result) {
+            tracing::warn!(%error, "the settings could not be saved");
+            let error = Value::Text(error.to_string());
+            self.problem = Some(self.texts.get("app-settings-unsaved", &[("error", error)]));
+        }
         if self.selected.is_none() {
             self.selected = self.session.tracks().first().map(|track| track.id);
         }
@@ -132,6 +168,15 @@ impl InspectorApp {
             let progress = self.session.progress();
             let busy = progress.listing || progress.done < progress.all;
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                for (icon, message, dialog) in [
+                    (icon::GEAR, "app-settings", Dialog::Settings),
+                    (icon::INFO, "app-about", Dialog::About),
+                ] {
+                    if icon_button(ui, icon, &self.text(message)) {
+                        self.dialog = Some(dialog);
+                    }
+                }
+                ui.add_space(8.0);
                 if busy {
                     if button(ui, icon::X, &self.text("app-cancel")).clicked() {
                         self.session.cancel();
@@ -159,6 +204,39 @@ impl InspectorApp {
         });
     }
 
+    fn dialogs(&mut self, ctx: &egui::Context) {
+        let open = match self.dialog {
+            None => return,
+            Some(Dialog::About) => dialogs::about(ctx, &self.texts, self.notices.as_deref()),
+            Some(Dialog::Settings) => {
+                let before = self.settings.clone();
+                let open = dialogs::settings(ctx, &self.texts, &mut self.settings);
+                if self.settings.language != before.language {
+                    self.texts = texts(&self.settings);
+                    self.shown = None;
+                }
+                if !open {
+                    self.keep_settings();
+                }
+                open
+            }
+        };
+        if !open {
+            self.dialog = None;
+        }
+    }
+
+    /// Puts the settings to use and saves them.
+    fn keep_settings(&mut self) {
+        if let Err(error) = self.session.set_threads(self.settings.threads) {
+            tracing::warn!(%error, "the threads could not be changed");
+        }
+        self.problem = None;
+        if let Some(saver) = &self.saver {
+            saver.save(self.settings.clone());
+        }
+    }
+
     fn empty(&self, ui: &mut Ui) {
         ui.vertical_centered(|ui| {
             ui.add_space(ui.available_height() * 0.32);
@@ -180,6 +258,13 @@ impl eframe::App for InspectorApp {
         egui::Panel::top("bar")
             .frame(frame)
             .show(ui, |ui| self.bar(ui));
+        if let Some(problem) = &self.problem {
+            let frame = egui::Frame::new().fill(theme::SURFACE).inner_margin(10.0);
+            egui::Panel::bottom("problem").frame(frame).show(ui, |ui| {
+                ui.label(format!("{}  {problem}", icon::WARNING));
+            });
+        }
+        self.dialogs(&ui.ctx().clone());
         if self.session.tracks().is_empty() {
             egui::CentralPanel::default().show(ui, |ui| self.empty(ui));
         } else {
@@ -200,7 +285,9 @@ impl eframe::App for InspectorApp {
                     .resizable(true)
                     .default_size(320.0)
                     .size_range(160.0..=ui.available_height() * 0.7)
-                    .show(ui, |ui| self.picture.show(ui, &self.texts, LEVELS));
+                    .show(ui, |ui| {
+                        self.picture.show(ui, &self.texts, self.settings.range_db)
+                    });
             }
             egui::CentralPanel::default().frame(frame).show(ui, |ui| {
                 let Some(track) = self.selected.and_then(|id| self.session.track(id)) else {
@@ -218,7 +305,8 @@ impl eframe::App for InspectorApp {
                     None => {}
                 }
             });
-            let delete = ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Delete));
+            let delete = self.dialog.is_none()
+                && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Delete));
             if let Some(id) = self.selected.filter(|_| delete) {
                 self.remove(id);
             }
@@ -244,6 +332,11 @@ impl eframe::App for InspectorApp {
             ui.ctx().request_repaint();
         }
     }
+}
+
+fn texts(settings: &Settings) -> Texts {
+    let system = sys_locale::get_locale();
+    Texts::new(choose(settings.language.as_deref(), system.as_deref()))
 }
 
 /// A button with an icon, which a screen reader names by its words alone.

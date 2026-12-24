@@ -155,3 +155,21 @@ fn dropping_the_session_ends_its_jobs() {
         std::thread::sleep(Duration::from_millis(5));
     }
 }
+
+#[test]
+fn analysing_leaves_the_file_unchanged() {
+    let (_dir, path) = folder(1, 5.0);
+    let file = path.join("1.wav");
+    let state = || {
+        let meta = std::fs::metadata(&file).unwrap();
+        (std::fs::read(&file).unwrap(), meta.modified().unwrap())
+    };
+    let before = state();
+    let mut session = session();
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| s.tracks().len() == 1 && idle(s));
+    let done = fi_analysis::spectrogram(&file, None, &false.into());
+    assert!(done.unwrap().is_some());
+    assert_eq!(state(), before);
+    assert_eq!(std::fs::read_dir(&path).unwrap().count(), 1);
+}

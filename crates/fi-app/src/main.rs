@@ -4,17 +4,29 @@
 
 use std::process::ExitCode;
 
+use fi_app::settings::Settings;
 use fi_app::ui::{InspectorApp, theme};
 
 fn main() -> ExitCode {
-    let language = fi_text::choose(None, sys_locale::get_locale().as_deref());
-    let viewport = egui::ViewportBuilder::default()
+    let folder = fi_app::paths::data_dir();
+    let _log = folder
+        .as_ref()
+        .and_then(|folder| fi_app::logging::init(&folder.join("logs")));
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "started");
+    let file = folder.as_ref().map(|folder| folder.join("settings.toml"));
+    let (settings, problem) = file.as_deref().map(Settings::load).unwrap_or_default();
+    let mut viewport = egui::ViewportBuilder::default()
         .with_title("Fauste Audio Inspector")
         .with_app_id("com.sanchezfauste.FausteAudioInspector")
         .with_inner_size([1200.0, 800.0])
         .with_min_inner_size([720.0, 480.0]);
+    if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")) {
+        viewport = viewport.with_icon(icon);
+    }
     let options = eframe::NativeOptions {
         viewport,
+        // The size and place of the window come back at the next start.
+        persistence_path: folder.map(|folder| folder.join("window.ron")),
         ..Default::default()
     };
     // Files given at the start, as when they are dropped on the icon.
@@ -24,7 +36,7 @@ fn main() -> ExitCode {
         options,
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
-            let mut app = InspectorApp::new(&cc.egui_ctx, language)?;
+            let mut app = InspectorApp::new(&cc.egui_ctx, settings, file)?.with_problem(problem);
             if !paths.is_empty() {
                 app.session_mut().add(paths);
             }
@@ -34,6 +46,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
+            tracing::error!(%error, "could not start");
             eprintln!("{error}");
             ExitCode::FAILURE
         }

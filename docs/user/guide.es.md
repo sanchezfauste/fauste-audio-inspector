@@ -5,7 +5,44 @@ solo se leen, y nada sale de tu ordenador.
 
 ## Cómo se usa
 
-Todavía no tiene ventana, solo una orden:
+Abre **Fauste Audio Inspector** y suelta encima archivos o una carpeta entera.
+El análisis empieza al momento. La lista muestra cada resultado en cuanto
+llega; elige una pista para ver su explicación:
+
+- **¿Por qué?** enumera lo que se ha encontrado. **Ver** lo marca en el
+  espectrograma.
+- **¿Qué más podría explicarlo?** da los motivos inocentes.
+- **¿Qué puedo hacer?** propone el siguiente paso.
+- Las palabras subrayadas se explican al señalarlas.
+
+Quitar una pista o vaciar la lista solo afecta a la lista: tus archivos se
+quedan donde están. Los resultados duran hasta que cierras la aplicación.
+
+### El espectrograma
+
+Dibuja el sonido: el tiempo de izquierda a derecha, la frecuencia de abajo
+arriba y, cuanto más claro, más fuerte. Señálalo para leer el tiempo, la
+frecuencia y el nivel.
+
+| Para | Con el ratón | Con el teclado |
+|---|---|---|
+| Ampliar el tiempo | rueda | + y − |
+| Ampliar la frecuencia | Ctrl y la rueda | Re Pág y Av Pág |
+| Moverse | arrastrar | flechas |
+| Verlo todo | el último botón | 0 |
+
+Para usar el teclado, haz antes clic en el espectrograma. En un archivo hecho a
+partir de un MP3, la parte de arriba suele estar negra desde una frecuencia,
+como cortada con tijeras.
+
+### Ajustes
+
+La rueda dentada cambia el idioma, cuántos archivos se analizan a la vez y los
+niveles que abarcan los colores. Se guardan en tu ordenador, igual que un
+registro de los últimos siete días con las rutas de los archivos que no se han
+podido analizar. Nunca se envía nada.
+
+### Como orden
 
 ```sh
 fauste-inspect "Mi disco"          # una carpeta con todo su contenido, o archivos
@@ -26,7 +63,7 @@ para otras cosas.
 | **Dañado** | Falta parte del audio, o no es lo que se codificó. |
 | **No evaluado** | No se ha podido comprobar. Se dice el motivo. |
 
-La última columna dice si el archivo está entero: **Íntegro**, **Dañado** o
+**Integridad** dice si el archivo está entero: **Íntegro**, **Dañado** o
 **No se puede verificar**. Solo un FLAC guarda lo necesario para saber que está
 íntegro. Que lo esté no dice nada de dónde viene el audio.
 
@@ -72,6 +109,6 @@ comprobar el nuevo.
 
 ## En scripts
 
-El código de salida es 0 si no se ha encontrado nada o no se ha podido evaluar,
+El código de salida de `fauste-inspect` es 0 si no se ha encontrado nada o no se ha podido evaluar,
 1 si algún archivo es sospechoso o está dañado, y 2 si alguno no se ha podido
 analizar o los argumentos son incorrectos.

@@ -3,6 +3,7 @@
 pub mod theme;
 
 mod app;
+mod dialogs;
 mod list;
 mod look;
 mod result;

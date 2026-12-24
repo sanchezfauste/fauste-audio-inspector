@@ -181,6 +181,25 @@ app-spectrogram-failed = The spectrogram cannot be shown: { $error }
 app-readout = { $time } · { $khz } kHz · { $db } dBFS
 app-marked = Evidence: { $text }
 
+app-close = Close
+app-settings = Settings
+app-language = Language
+app-language-system = That of the system
+app-threads = Files analysed at the same time
+app-threads-automatic = Automatic
+app-threads-help = Fewer files at the same time leave the computer freer for other things.
+app-range-low = Spectrogram, darkest level
+app-range-high = Spectrogram, lightest level
+app-settings-unsaved = The settings could not be saved, and will last until you close the application: { $error }
+app-settings-unreadable = The saved settings could not be read, so the usual ones are in use: { $error }
+app-about = About
+app-version = Version { $version }
+app-licence = Licence:
+app-disclaimer-evidence = A result is evidence, not proof. The application describes what a signal looks like; it cannot know who made a file, or why. Do not rely on a result alone to accuse a person or a seller, to ask for a refund or to throw a file away.
+app-disclaimer = Developed with substantial help from AI tools. It may contain errors and comes without any warranty: you use it at your own risk.
+app-notices = It includes these components and open-source Rust libraries, each under its own licence:
+app-notices-open = Licences of the libraries
+
 heading-figures = All figures
 
 figure-length = Length

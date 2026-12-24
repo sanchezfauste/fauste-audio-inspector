@@ -5,7 +5,42 @@ are only read, and nothing leaves your computer.
 
 ## Using it
 
-There is no window yet, only a command:
+Open **Fauste Audio Inspector** and drop files or a whole folder on it. The
+analysis starts at once. The list shows each result as it arrives; choose a
+track to see its explanation:
+
+- **Why?** lists what was found. **Show** marks it on the spectrogram.
+- **What else could explain it?** gives the innocent reasons.
+- **What can I do?** suggests the next step.
+- Underlined words are explained when you point at them.
+
+Removing a track, or clearing the list, only affects the list: your files stay
+where they are. The results last until you close the application.
+
+### The spectrogram
+
+It draws the sound: time from left to right, frequency from bottom to top, and
+the lighter, the louder. Point at it to read the time, the frequency and the
+level.
+
+| To | With the mouse | With the keyboard |
+|---|---|---|
+| Zoom time | wheel | + and − |
+| Zoom frequency | Ctrl and the wheel | Page Up and Page Down |
+| Move | drag | arrows |
+| See everything | the last button | 0 |
+
+For the keyboard, click on the spectrogram first. In a file made from an MP3,
+the top is often black from one frequency up, like a cut with scissors.
+
+### Settings
+
+The gear changes the language, how many files are analysed at the same time,
+and the levels that the colours go over. They are kept on your computer, as is
+a log of the last seven days with the paths of the files that could not be
+analysed. Nothing is ever sent.
+
+### As a command
 
 ```sh
 fauste-inspect "My album"          # a folder with everything inside, or files
@@ -26,7 +61,7 @@ for other things.
 | **Damaged** | Part of the audio is missing, or is not what was encoded. |
 | **Not assessed** | It could not be checked. The reason is given. |
 
-The last column says whether the file is whole: **Intact**, **Damaged** or
+**Integrity** says whether the file is whole: **Intact**, **Damaged** or
 **Cannot be verified**. Only a FLAC holds what is needed to call it intact.
 Being intact says nothing about where the audio comes from.
 
@@ -66,6 +101,6 @@ have checked the new one.
 
 ## In scripts
 
-The exit code is 0 if nothing was found or a file could not be assessed, 1 if a
+The exit code of `fauste-inspect` is 0 if nothing was found or a file could not be assessed, 1 if a
 file is suspicious or damaged, and 2 if one could not be analysed or the
 arguments are wrong.

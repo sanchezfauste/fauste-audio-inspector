@@ -4,6 +4,7 @@ use egui::Key;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use fi_app::settings::Settings;
 use fi_app::ui::{InspectorApp, theme};
 use tempfile::{TempDir, tempdir};
 
@@ -12,12 +13,20 @@ use crate::support::{idle, wav};
 type Window = Harness<'static, InspectorApp>;
 
 fn window(language: &'static str) -> Window {
+    let settings = Settings {
+        language: Some(language.to_owned()),
+        ..Settings::default()
+    };
+    window_with(settings, None)
+}
+
+fn window_with(settings: Settings, file: Option<PathBuf>) -> Window {
     Harness::builder()
         .with_size([900.0, 600.0])
         .with_max_steps(32)
         .build_eframe(move |cc| {
             theme::apply(&cc.egui_ctx);
-            InspectorApp::new(&cc.egui_ctx, language).unwrap()
+            InspectorApp::new(&cc.egui_ctx, settings, file).unwrap()
         })
 }
 
@@ -333,4 +342,77 @@ fn another_track_brings_its_own_spectrogram() {
     ready(&mut window);
     let view = window.state().picture().view().unwrap();
     assert_eq!(view.range().end, 441_000);
+}
+
+#[test]
+fn language_changes_at_once_and_is_kept() {
+    let dir = tempdir().unwrap();
+    let file = dir.path().join("settings.toml");
+    let settings = Settings {
+        language: Some("en-US".to_owned()),
+        ..Settings::default()
+    };
+    let mut window = window_with(settings, Some(file.clone()));
+    window.run_steps(2);
+    window.get_by_label("Settings").click();
+    window.run_steps(3);
+    window.get_by_role(Role::ComboBox).click();
+    window.run_steps(3);
+    window.get_by_label("Español").click();
+    window.run_steps(3);
+    assert!(says(&window, "Ajustes"), "{:?}", texts(&window));
+    window.get_by_label("Cerrar").click();
+    window.run_steps(3);
+    assert!(says(&window, "Suelta aquí un disco"));
+    // The file is written by the time the application has ended.
+    drop(window);
+    let (kept, problem) = Settings::load(&file);
+    assert_eq!(kept.language.as_deref(), Some("es-ES"));
+    assert!(problem.is_none());
+}
+
+#[test]
+fn settings_that_cannot_be_kept_are_said() {
+    let dir = tempdir().unwrap();
+    // A file where its folder should be.
+    std::fs::write(dir.path().join("in-the-way"), "").unwrap();
+    let file = dir.path().join("in-the-way/settings.toml");
+    let settings = Settings {
+        language: Some("en-US".to_owned()),
+        ..Settings::default()
+    };
+    let mut window = window_with(settings, Some(file));
+    window.run_steps(2);
+    window.get_by_label("Settings").click();
+    window.run_steps(3);
+    window.get_by_label("Close").click();
+    let start = std::time::Instant::now();
+    while !says(&window, "The settings could not be saved") {
+        window.step();
+        assert!(start.elapsed().as_secs() < 10, "{:?}", texts(&window));
+    }
+}
+
+#[test]
+fn about_shows_the_attribution_and_its_link() {
+    for (language, button) in [("en-US", "About"), ("es-ES", "Acerca de")] {
+        let mut window = window(language);
+        window.run_steps(2);
+        window.get_by_label(button).click();
+        window.run_steps(3);
+        // As NOTICE asks, in every language.
+        assert!(says(
+            &window,
+            "Fauste Audio Inspector by Marc Sánchez Fauste"
+        ));
+        assert!(says(
+            &window,
+            "https://github.com/sanchezfauste/fauste-audio-inspector"
+        ));
+        assert!(says(&window, "GPL-3.0-or-later"));
+        assert!(says(&window, env!("CARGO_PKG_VERSION")));
+        window.key_press(Key::Escape);
+        window.run_steps(3);
+        assert!(!says(&window, "GPL-3.0-or-later"));
+    }
 }

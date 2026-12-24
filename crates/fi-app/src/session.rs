@@ -196,6 +196,13 @@ impl Session {
             return;
         };
         track.job = None;
+        match &result {
+            JobResult::NotOpened(error) => {
+                tracing::info!(%error, path = %track.path.display(), "not analysed");
+            }
+            JobResult::Crashed => tracing::error!(path = %track.path.display(), "crashed"),
+            JobResult::Report(_) | JobResult::Cancelled => {}
+        }
         track.state = match result {
             JobResult::Report(report) => TrackState::Done(Arc::from(report)),
             JobResult::NotOpened(error) => TrackState::NotOpened(Arc::new(error)),

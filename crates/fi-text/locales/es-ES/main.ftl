@@ -180,6 +180,25 @@ app-spectrogram-failed = No se puede mostrar el espectrograma: { $error }
 app-readout = { $time } · { $khz } kHz · { $db } dBFS
 app-marked = Prueba: { $text }
 
+app-close = Cerrar
+app-settings = Ajustes
+app-language = Idioma
+app-language-system = El del sistema
+app-threads = Archivos que se analizan a la vez
+app-threads-automatic = Automático
+app-threads-help = Con menos archivos a la vez, el ordenador queda más libre para otras cosas.
+app-range-low = Espectrograma, nivel más oscuro
+app-range-high = Espectrograma, nivel más claro
+app-settings-unsaved = No se han podido guardar los ajustes y durarán hasta que cierres la aplicación: { $error }
+app-settings-unreadable = No se han podido leer los ajustes guardados, así que se usan los habituales: { $error }
+app-about = Acerca de
+app-version = Versión { $version }
+app-licence = Licencia:
+app-disclaimer-evidence = Un resultado es un indicio, no una demostración. La aplicación describe cómo es una señal; no puede saber quién hizo un archivo ni por qué. No te bases solo en un resultado para acusar a una persona o a un vendedor, pedir una devolución o deshacerte de un archivo.
+app-disclaimer = Desarrollado con mucha ayuda de herramientas de IA. Puede contener errores y no tiene ninguna garantía: lo usas por tu cuenta y riesgo.
+app-notices = Incluye estos componentes y bibliotecas de Rust de código abierto, cada uno con su licencia:
+app-notices-open = Licencias de las bibliotecas
+
 heading-figures = Todas las cifras
 
 figure-length = Duración
