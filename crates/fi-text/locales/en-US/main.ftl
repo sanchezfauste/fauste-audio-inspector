@@ -92,6 +92,15 @@ limit-gentle-upsampling = Upsampling with a gentle filter, or of a source withou
 limit-coverage = { $parts } of the { $of } parts of the track could be examined.
 limit-intact = Intact only means that the file holds what was encoded into it, wherever that came from.
 
+## How reliable the result is
+
+calibration-lossy = { $count ->
+    [0] In tests with { $tracks } genuine tracks from { $albums } albums, none gave this result.
+   *[other] In tests with { $tracks } genuine tracks from { $albums } albums, { $count } gave this result.
+}
+calibration-one-style = All of them were of one musical style. Others have not been tested, and could behave differently.
+calibration-upsampled = The upsampling check has not been tested with genuine high-resolution recordings.
+
 ## Files that could not be analysed
 
 error-io = The file could not be read: { $error }

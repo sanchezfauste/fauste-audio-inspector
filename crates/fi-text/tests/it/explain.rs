@@ -337,3 +337,25 @@ fn every_level_reason_and_limit_has_a_text() {
         }
     }
 }
+
+#[test]
+fn counts_are_shown_with_their_total() {
+    let said = english(&lossy(Level::AlmostCertain)).calibration;
+    assert_eq!(
+        said[0],
+        "In tests with 61 genuine tracks from 5 albums, none gave this result."
+    );
+    assert!(said[1].contains("one musical style"), "{said:?}");
+}
+
+#[test]
+fn upsampling_says_that_it_was_not_tested() {
+    let said = english(&raised(Level::Suspicious)).calibration;
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("has not been tested"), "{said:?}");
+}
+
+#[test]
+fn a_clean_result_claims_no_reliability() {
+    assert!(english(&report()).calibration.is_empty());
+}

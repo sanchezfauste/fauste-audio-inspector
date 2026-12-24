@@ -3,8 +3,8 @@
 use fi_analysis::{Limit, Report};
 use fi_decode::OpenError;
 use fi_model::{
-    Checksum, Codec, CodecFamily, DecodeFault, FrameRange, Headline, Integrity, Level, Reason,
-    Share,
+    CALIBRATION, Checksum, Codec, CodecFamily, DecodeFault, FrameRange, Headline, Integrity, Level,
+    Reason, Share,
 };
 
 use crate::Texts;
@@ -66,6 +66,7 @@ impl Texts {
             out.advice.push(self.get(advice, &[]));
         }
         self.limits(report, &mut out);
+        self.calibration(report, &mut out);
         out
     }
 
@@ -277,6 +278,27 @@ impl Texts {
         }));
         if report.integrity == Integrity::Intact {
             out.limits.push(self.get("limit-intact", &[]));
+        }
+    }
+
+    /// How often genuine recordings gave the same result (spec §4.3).
+    fn calibration(&self, report: &Report, out: &mut Explanation) {
+        let count = match report.lossy_origin {
+            Level::AlmostCertain => Some(CALIBRATION.lossy_almost_certain),
+            Level::Suspicious => Some(CALIBRATION.lossy_suspicious),
+            Level::NoIndications | Level::NotAssessed(_) => None,
+        };
+        if let Some(count) = count {
+            let values = [
+                ("count", Count(count.into())),
+                ("tracks", Count(CALIBRATION.genuine_tracks.into())),
+                ("albums", Count(CALIBRATION.genuine_albums.into())),
+            ];
+            out.calibration.push(self.get("calibration-lossy", &values));
+            out.calibration.push(self.get("calibration-one-style", &[]));
+        }
+        if matches!(report.upsampled, Level::AlmostCertain | Level::Suspicious) {
+            out.calibration.push(self.get("calibration-upsampled", &[]));
         }
     }
 

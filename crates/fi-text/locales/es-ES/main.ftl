@@ -91,6 +91,15 @@ limit-gentle-upsampling = No se detecta el sobremuestreo con un filtro suave, ni
 limit-coverage = Se han podido examinar { $parts } de las { $of } partes de la pista.
 limit-intact = Íntegro solo significa que el archivo contiene lo que se codificó, venga de donde venga.
 
+## How reliable the result is
+
+calibration-lossy = { $count ->
+    [0] En las pruebas con { $tracks } pistas auténticas de { $albums } discos, ninguna dio este resultado.
+   *[other] En las pruebas con { $tracks } pistas auténticas de { $albums } discos, { $count } dieron este resultado.
+}
+calibration-one-style = Todas eran de un solo estilo musical. Los demás no se han probado y podrían comportarse de otra manera.
+calibration-upsampled = La comprobación del sobremuestreo no se ha probado con grabaciones auténticas de alta resolución.
+
 ## Files that could not be analysed
 
 error-io = No se ha podido leer el archivo: { $error }
