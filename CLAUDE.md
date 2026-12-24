@@ -165,7 +165,7 @@ every locale file.
 | Path | Content |
 |---|---|
 | `crates/fi-model` | Domain types and pure rules: streams, integrity, evidence, the verdict rules |
-| `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
+| `crates/fi-decode` | Exact decoding, on symphonia (`symph.rs`) and part by part (`parts.rs`: WavPack, Monkey's Audio, DSD): every channel, original samples, faults with their position, checksums |
 | `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank, the checksums of rips |
 | `crates/fi-analysis` | Detectors D1–D9, the mastering meter, `analyze` (one pass, one report), `spectrogram`, and every threshold in `src/thresholds.rs` |
 | `crates/fi-album` | A folder as an album: reads rip logs and checksums (untrusted input) and compares them with the audio |
@@ -173,6 +173,7 @@ every locale file.
 | `crates/fi-cli` | The command `fauste-inspect` |
 | `crates/fi-app` | The window: `session` (tracks and their analysis), `settings`, and `ui` |
 | `crates/fi-calibration` | Developer tool, never shipped: reference recordings, their versions and the published tables. It needs `ffmpeg`; its tests do not |
+| `vendor/` | `opus-decoder` with a fast transform; its `VENDORED.md` says what changed |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |

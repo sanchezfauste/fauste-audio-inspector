@@ -44,7 +44,7 @@ fn describe(check: &FileCheck) -> String {
     let depth = match info.format {
         Some(SampleFormat::Int { bits }) => format!("{bits}-bit"),
         Some(SampleFormat::Float) => "float".to_owned(),
-        None => "lossy".to_owned(),
+        None => "-".to_owned(),
     };
     let time = |frame: u64| {
         let seconds = frame as f64 / f64::from(info.sample_rate);

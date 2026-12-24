@@ -7,7 +7,7 @@ use std::io::{BufReader, Read, Seek, SeekFrom};
 use ape_decoder::{ApeDecoder, ApeError, ApeFileInfo, format};
 use fi_model::{Codec, SampleFormat, StreamInfo};
 
-use crate::parts::{Part, Parts, read_at};
+use crate::parts::{Opened, Part, Parts, read_at};
 use crate::{OpenError, Samples};
 
 /// The fewest bytes a frame can take: its sum, and the state of its coder.
@@ -38,7 +38,7 @@ impl Seek for Whole {
     }
 }
 
-pub(crate) fn open(file: File, _start: u64) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> {
+pub(crate) fn open(file: File, _start: u64) -> Opened {
     let len = file.metadata()?.len();
     let layout = format::parse(&mut BufReader::new(file.try_clone()?)).map_err(refused)?;
     let malformed = |what: &str| OpenError::Malformed(what.to_owned());

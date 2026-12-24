@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// The files taken for audio inside a folder. The last ones are formats
-/// that cannot be read yet, from `ape` on: they are found so that they can be named, not
+/// that cannot be read, from `tta` on: they are found so that they can be named, not
 /// skipped in silence.
 pub const EXTENSIONS: &[&str] = &[
     "flac", "wav", "wave", "aif", "aiff", "aifc", "caf", "m4a", "m4b", "mp3", "aac", "ogg", "oga",

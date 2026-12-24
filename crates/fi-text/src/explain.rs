@@ -1,7 +1,7 @@
 //! From a report to sentences.
 
 use fi_analysis::{Limit, Report};
-use fi_decode::OpenError;
+use fi_decode::{OpenError, Variant};
 use fi_model::{
     CALIBRATION, Checksum, Codec, CodecFamily, DecodeFault, Finding, FrameRange, Headline,
     Integrity, Level, Reason, SampleFormat, Share,
@@ -102,6 +102,16 @@ impl Texts {
             OpenError::Io(error) => with("error-io", error.to_string()),
             OpenError::Unsupported => self.get("error-unsupported", &[]),
             OpenError::StereoFlac32 => self.get("error-stereo-flac-32", &[]),
+            OpenError::Variant(variant) => {
+                let message = match variant {
+                    Variant::HybridWavPack => "error-hybrid-wavpack",
+                    Variant::MultichannelWavPack => "error-multichannel-wavpack",
+                    Variant::DsdWavPack => "error-dsd-wavpack",
+                    Variant::CompressedDsd => "error-compressed-dsd",
+                    Variant::MultichannelOpus => "error-multichannel-opus",
+                };
+                self.get(message, &[])
+            }
             OpenError::NoAudio => self.get("error-no-audio", &[]),
             OpenError::Malformed(error) => with("error-malformed", error.to_string()),
         }
@@ -280,7 +290,9 @@ impl Texts {
             ("source", source.clone()),
             ("rate", Text(self.khz(report.info.sample_rate))),
         ];
+        let is_dsd = matches!(report.info.codec, Codec::Dsd { .. });
         let message = match report.upsampled {
+            Level::AlmostCertain | Level::Suspicious if is_dsd => Some("summary-dsd-from-pcm"),
             Level::AlmostCertain => Some("summary-upsampled-almost-certain"),
             Level::Suspicious => Some("summary-upsampled-suspicious"),
             Level::NoIndications | Level::NotAssessed(_) => None,
@@ -295,7 +307,9 @@ impl Texts {
                 out.advice.push(self.get("advice-compare", &[]));
             }
         }
-        let message = if wall.empty_above {
+        let message = if is_dsd {
+            "evidence-dsd-wall"
+        } else if wall.empty_above {
             "evidence-wall-empty"
         } else {
             "evidence-wall"
@@ -308,7 +322,12 @@ impl Texts {
             &wall.ranges,
             Some(wall.source_rate / 2),
         ));
-        out.alternatives.push(self.get("alternative-wall", &[]));
+        let alternative = if is_dsd {
+            "alternative-dsd-wall"
+        } else {
+            "alternative-wall"
+        };
+        out.alternatives.push(self.get(alternative, &[]));
     }
 
     /// Damage in the sound itself (phase 2 design, §4).
@@ -396,6 +415,8 @@ impl Texts {
                 Limit::FramingNotCovered => "limit-framing-not-covered",
                 Limit::HiddenPadding => "limit-hidden-padding",
                 Limit::GentleUpsampling => "limit-gentle-upsampling",
+                Limit::DsdNoise => "limit-dsd-noise",
+                Limit::DsdSource => "limit-dsd-source",
             };
             self.get(message, &[])
         }));

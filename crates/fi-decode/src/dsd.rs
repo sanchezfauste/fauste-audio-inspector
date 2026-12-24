@@ -5,7 +5,7 @@ use std::fs::File;
 use fi_dsp::Decimator;
 use fi_model::{Codec, StreamInfo};
 
-use crate::parts::{Part, Parts, read_at};
+use crate::parts::{Opened, Part, Parts, read_at};
 use crate::{OpenError, Samples, Variant};
 
 const MAX_CHANNELS: u32 = 6;
@@ -45,10 +45,7 @@ fn malformed() -> OpenError {
     OpenError::Malformed("its header is wrong".to_owned())
 }
 
-pub(crate) fn open_dsf(
-    mut file: File,
-    start: u64,
-) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> {
+pub(crate) fn open_dsf(mut file: File, start: u64) -> Opened {
     let mut h = [0; 92];
     if read_at(&mut file, start, &mut h)? < h.len() {
         return Err(malformed());
@@ -90,10 +87,7 @@ fn chunk(file: &mut File, at: u64) -> Result<Option<([u8; 4], u64, u64)>, OpenEr
     Ok(Some(([a, b, c, d], u64::from_be_bytes(size), at + 12)))
 }
 
-pub(crate) fn open_dff(
-    mut file: File,
-    start: u64,
-) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> {
+pub(crate) fn open_dff(mut file: File, start: u64) -> Opened {
     let (mut rate, mut channels) = (0, 0);
     let mut at = start + 16;
     while let Some((id, size, body)) = chunk(&mut file, at)? {
@@ -138,7 +132,7 @@ pub(crate) fn open_dff(
     Err(OpenError::NoAudio)
 }
 
-fn opened(file: File, layout: Layout) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> {
+fn opened(file: File, layout: Layout) -> Opened {
     if !(1..=MAX_CHANNELS).contains(&layout.channels) {
         return Err(malformed());
     }

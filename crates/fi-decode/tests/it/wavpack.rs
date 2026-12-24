@@ -116,7 +116,11 @@ fn a_damaged_block_is_a_gap_where_it_is() {
         let mut bytes = good.clone();
         bytes[blocks[1].0 + offset] ^= 0x55;
         let checked = check(&bytes);
-        assert_eq!(checked.outcome.faults, [gap.clone()], "byte {offset}");
+        assert_eq!(
+            checked.outcome.faults,
+            std::slice::from_ref(&gap),
+            "byte {offset}"
+        );
         assert_eq!(checked.outcome.decoded_frames, 400_000 - blocks[1].1);
         assert_eq!(checked.integrity, Integrity::Damaged);
     }

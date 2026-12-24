@@ -61,10 +61,12 @@ measured, and how the same result behaved on recordings of proven origin.
 
 ## Formats
 
-FLAC, ALAC, WAV, AIFF and CAF; MP3, AAC (M4A) and Ogg Vorbis are also read,
-to say what they are. Only FLAC carries a checksum of its audio, so only a
-FLAC can be called intact: for the others the answer is "damaged" or "cannot
-be verified". DSD, WavPack, Monkey's Audio and Opus are planned.
+FLAC, ALAC, WAV, AIFF, CAF, WavPack, Monkey's Audio and DSD (DSF and DSDIFF);
+MP3, AAC (M4A), Ogg Vorbis and Opus are also read, to say what they are. Only
+FLAC, WavPack and Monkey's Audio carry checksums of their audio, so only they
+can be called intact: for the others the answer is "damaged" or "cannot be
+verified". WavPack in hybrid mode, or with more than two channels, and DSD
+compressed with DST are not supported.
 
 ## Build from source
 

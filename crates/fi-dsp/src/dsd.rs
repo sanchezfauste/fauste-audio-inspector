@@ -183,7 +183,12 @@ impl Half {
 /// The length of both is a multiple of `LANES`.
 fn dot(a: &[f32], b: &[f32]) -> f32 {
     let mut sums = [0.0f32; LANES];
-    for (a, b) in a.chunks_exact(LANES).zip(b.chunks_exact(LANES)) {
+    for (a, b) in a
+        .as_chunks::<LANES>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<LANES>().0)
+    {
         for ((sum, a), b) in sums.iter_mut().zip(a).zip(b) {
             *sum += a * b;
         }
@@ -257,7 +262,8 @@ mod tests {
         Decimator::new(2_822_400)
             .unwrap()
             .push(&[0xFF; 4000], &mut out);
-        assert!((out[900] - 1.0).abs() < 1e-4, "{}", out[900]);
+        let settled = out.get(900).copied().unwrap();
+        assert!((settled - 1.0).abs() < 1e-4, "{settled}");
     }
 
     #[test]

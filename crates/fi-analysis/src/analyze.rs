@@ -82,6 +82,10 @@ pub enum Limit {
     HiddenPadding,
     /// A gentle filter, or a source without high frequencies, leaves no wall.
     GentleUpsampling,
+    /// The noise of DSD hides what else there is up there.
+    DsdNoise,
+    /// DSD made from audio of a high rate leaves no wall.
+    DsdSource,
 }
 
 /// Analyses a file. `None` when `cancel` was set; it is read between blocks.
@@ -205,8 +209,16 @@ fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
     {
         limits.push(Limit::HiddenPadding);
     }
+    let is_dsd = matches!(info.codec, Codec::Dsd { .. });
     if findings.upsampled == Level::NoIndications {
-        limits.push(Limit::GentleUpsampling);
+        limits.push(if is_dsd {
+            Limit::DsdSource
+        } else {
+            Limit::GentleUpsampling
+        });
+    }
+    if is_dsd {
+        limits.push(Limit::DsdNoise);
     }
     limits
 }

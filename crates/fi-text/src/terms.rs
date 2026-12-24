@@ -18,6 +18,7 @@ const TERMS: &[&str] = &[
     "term-lra",
     "term-dbtp",
     "term-mono",
+    "term-dsd",
 ];
 
 /// A stretch of a sentence.

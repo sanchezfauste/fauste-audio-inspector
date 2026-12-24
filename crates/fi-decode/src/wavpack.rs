@@ -9,7 +9,7 @@ use wavicle::error::Scope;
 use wavicle::format::MAX_BLOCK_SIZE;
 use wavicle::{BlockHeader, DecodedStream, Error};
 
-use crate::parts::{Part, Parts, read_at};
+use crate::parts::{Opened, Part, Parts, read_at};
 use crate::{OpenError, Samples, Variant};
 
 const MAGIC: &[u8] = b"wvpk";
@@ -31,7 +31,7 @@ struct WavPack {
     block: Vec<u8>,
 }
 
-pub(crate) fn open(file: File, start: u64) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> {
+pub(crate) fn open(file: File, start: u64) -> Opened {
     let len = file.metadata()?.len();
     let mut wavpack = WavPack {
         file,

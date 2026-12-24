@@ -31,6 +31,9 @@ pub(crate) trait Parts {
     fn is_summed(&self) -> bool;
 }
 
+/// What a file says about its audio, and what reads it.
+pub(crate) type Opened = Result<(StreamInfo, Box<dyn Parts>), OpenError>;
+
 /// Parts without audio in a row after which a file is given up.
 const MAX_WITHOUT_AUDIO: usize = 10_000;
 
@@ -52,14 +55,13 @@ pub(crate) fn open(path: &Path) -> Result<Option<PartsDecoder>, OpenError> {
     let start = after_tag(&mut file)?;
     let mut head = [0; 16];
     let read = read_at(&mut file, start, &mut head)?;
-    let open: fn(File, u64) -> Result<(StreamInfo, Box<dyn Parts>), OpenError> =
-        match head.get(..read).unwrap_or_default() {
-            [b'w', b'v', b'p', b'k', ..] => wavpack::open,
-            [b'M', b'A', b'C', b' ' | b'F', ..] => ape::open,
-            [b'D', b'S', b'D', b' ', ..] => dsd::open_dsf,
-            [b'F', b'R', b'M', b'8', .., b'D', b'S', b'D', b' '] => dsd::open_dff,
-            _ => return Ok(None),
-        };
+    let open: fn(File, u64) -> Opened = match head.get(..read).unwrap_or_default() {
+        [b'w', b'v', b'p', b'k', ..] => wavpack::open,
+        [b'M', b'A', b'C', b' ' | b'F', ..] => ape::open,
+        [b'D', b'S', b'D', b' ', ..] => dsd::open_dsf,
+        [b'F', b'R', b'M', b'8', .., b'D', b'S', b'D', b' '] => dsd::open_dff,
+        _ => return Ok(None),
+    };
     // The libraries are given any bytes at all.
     let opened = catch_unwind(AssertUnwindSafe(|| open(file, start)));
     let (info, parts) =
