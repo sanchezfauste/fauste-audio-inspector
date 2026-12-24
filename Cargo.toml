@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-exclude = ["fuzz"]
+exclude = ["fuzz", "vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -39,6 +39,9 @@ clap = { version = "4.6.10", default-features = false, features = ["std", "help"
 rayon = "1.12.0"
 sys-locale = "0.3.2"
 ebur128 = "0.1.11"
+ape-decoder = "0.3.2"
+opus-decoder = "0.1.1"
+wavicle = { version = "0.2.0", default-features = false, features = ["decode"] }
 realfft = "3.5.1"
 rustfft = "6.4.1"
 thiserror = "2.0.21"
@@ -75,5 +78,17 @@ opt-level = 2
 [profile.dev.package.ebur128]
 opt-level = 2
 
+[profile.dev.package.ape-decoder]
+opt-level = 2
+[profile.dev.package.opus-decoder]
+opt-level = 2
+[profile.dev.package.wavicle]
+opt-level = 2
+
 [profile.release]
 panic = "unwind"
+
+# `opus-decoder` 0.1.1 computes its transform in O(n²), at 4 times real time.
+# The vendored copy uses a fast one (see vendor/opus-decoder/VENDORED.md).
+[patch.crates-io]
+opus-decoder = { path = "vendor/opus-decoder" }

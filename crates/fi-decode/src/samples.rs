@@ -39,3 +39,20 @@ impl Samples {
         }
     }
 }
+
+/// Counts the samples that are not numbers, and keeps where the first one is.
+pub(crate) fn note_non_finite(seen: &mut Option<(u64, u64)>, start: u64, channels: &[Vec<f32>]) {
+    let invalid = |v: &f32| !v.is_finite();
+    let first = channels
+        .iter()
+        .filter_map(|c| c.iter().position(invalid))
+        .min();
+    if let Some(first) = first {
+        let count: usize = channels
+            .iter()
+            .map(|c| c.iter().filter(|v| invalid(v)).count())
+            .sum();
+        let (_, total) = seen.get_or_insert((start + first as u64, 0));
+        *total += count as u64;
+    }
+}
