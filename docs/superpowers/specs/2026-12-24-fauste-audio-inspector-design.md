@@ -134,7 +134,7 @@ Fluent, tracing, serde and the test tools follow Fauste Player. `chrono` is avoi
 
 - The UI thread never decodes, scans folders or waits. It sends requests and reads snapshots.
 - Each track is one job. Jobs run in a pool, by default one thread fewer than the available cores, and can be cancelled between blocks.
-- A track is decoded **once** and streamed through all detectors. Memory does not grow with the length of the file, apart from the bounded spectrogram overview.
+- A track is decoded **once** and streamed through all detectors. Memory does not grow with the length of the file.
 - A panic in a job becomes "could not be analysed" for that track; the others continue.
 
 ---
@@ -315,7 +315,7 @@ egui with the Nocturne theme of Fauste Player: dark, square corners, violet acce
 - **List:** disk order, grouped by folder. Each row has an icon **and** words, never colour alone. Removing a row affects only the list.
 - **Why?:** the four parts of §4.4. `[show]` moves the spectrogram to the evidence and marks it.
 - **Terms:** each technical term has a short explanation on hover and by keyboard focus.
-- **Spectrogram:** linear frequency axis, time axis, dBFS legend, perceptually uniform colours, zoom and pan in both axes, a readout under the pointer, one view per channel or their average. The overview comes from the analysis; a zoomed region is computed again from the file in the background.
+- **Spectrogram:** linear frequency axis, time axis, dBFS legend, perceptually uniform colours, zoom and pan in both axes, a readout under the pointer, one view per channel or their average. It is computed in the background when a track is chosen, and again for a zoomed region: keeping one for every track of a large collection would take gigabytes.
 - **Results last for the session.** The cache and library view arrive in Phase 4.
 - **Settings:** language, analysis threads, spectrogram range. Stored leniently in one file; `FAUSTE_INSPECTOR_HOME` moves all application data to one folder.
 - **About:** author attribution with its link, licence, disclaimer and third-party notices.
