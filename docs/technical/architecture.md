@@ -4,16 +4,17 @@
 
 | Crate | Responsibility | State |
 |---|---|---|
-| `fi-model` | Domain types and pure rules: streams, faults, integrity; later evidence and verdicts | built |
+| `fi-model` | Domain types and pure rules: streams, faults, integrity, evidence, verdicts | built |
 | `fi-decode` | Exact decoding on symphonia | built |
-| `fi-dsp` | Windows, spectra, MDCT | plan 2 |
-| `fi-analysis` | Detectors, the single-pass analysis, the job pool | plan 2 |
+| `fi-dsp` | Windows, spectra, the transforms of lossy codecs | built |
+| `fi-analysis` | Detectors, the single-pass analysis; the job pool in plan 4 | built |
 | `fi-calibration` | Developer tool: lossy variants and detector measurements | plan 3 |
 | `fi-text` | Fluent messages, reports as sentences | plan 4 |
 | `fi-cli` | The `fauste-inspect` binary | plan 4 |
 | `fi-app` | The egui application | plan 5 |
 
-Dependencies point one way: `fi-decode → fi-model`. `fi-model` depends on no
+Dependencies point one way: `fi-analysis →
+{fi-decode, fi-dsp, fi-model}` and `fi-decode → fi-model`. `fi-model` depends on no
 other workspace crate and does no I/O.
 
 ## Principles

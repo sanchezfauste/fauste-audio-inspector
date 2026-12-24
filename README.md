@@ -22,8 +22,9 @@ the graphs and the figures. Everything runs on your computer, and your files
 are never modified.
 
 > **In development: there is nothing to install yet.** Today the code reads
-> audio files exactly as they are and reports whether they are damaged. The
-> checks for a lossy origin come next; see the [Roadmap](#roadmap).
+> audio files exactly as they are, reports whether they are damaged, and
+> looks for a lossy origin with detectors that are not calibrated yet; see the
+> [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Audio Inspector and
 > its documentation were developed with substantial help from AI tools. It
@@ -85,6 +86,8 @@ cargo test --workspace
 |---|---|
 | [`fi-model`](crates/fi-model) | Domain types and pure rules: what was measured and what it means |
 | [`fi-decode`](crates/fi-decode) | Exact decoding: original samples of every channel, and every fault with its position |
+| [`fi-dsp`](crates/fi-dsp) | Windows, spectra, and the transforms of lossy codecs at any alignment |
+| [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
 
 ### Everyday commands
 
@@ -97,6 +100,10 @@ git config core.hooksPath .githooks                    # enable the Conventional
 
 # Check the integrity of your own files, one line for each
 cargo run --release -p fi-decode --example integrity -- <files or folders>
+
+# Look for traces of a lossy origin or a lower rate. Not calibrated yet: do
+# not judge a file by it
+cargo run --release -p fi-analysis --example report -- <files>
 ```
 
 ### Rules the code follows

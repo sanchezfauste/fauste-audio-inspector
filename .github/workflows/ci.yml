@@ -75,15 +75,29 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
         if: env.CODE == 'true'
         shell: bash
-      # The suite runs once, instrumented for test coverage (cargo-llvm-cov),
-      # and the report goes to the `sonarqube` job.
+      - run: cargo test --workspace --locked --no-fail-fast
+        if: env.CODE == 'true'
+        shell: bash
+      # A second run measures test coverage (cargo-llvm-cov); the report goes
+      # to the `sonarqube` job. Counting makes the transforms over twenty
+      # times slower, so the heaviest tests, which ran above, are left out.
       - run: rustup component add llvm-tools-preview
         if: env.CODE == 'true'
       - uses: taiki-e/install-action@v2
         if: env.CODE == 'true'
         with:
           tool: cargo-llvm-cov
-      - run: cargo llvm-cov --no-report --workspace --locked --no-fail-fast
+      - run: >-
+          cargo llvm-cov --no-report --workspace --locked --no-fail-fast --
+          --skip framing::untouched --skip framing::quantised
+          --skip framing::an_mp3 --skip framing::identical
+          --skip framing::a_side --skip framing::regular
+          --skip framing::sounds --skip framing::silence
+          --skip analyze::a_clean --skip analyze::a_mostly
+          --skip analyze::an_unknown --skip analyze::padded
+          --skip analyze::regular --skip analyze::the_report
+          --skip analyze::v5 --skip analyze::v6 --skip analyze::v8_a_short
+          --skip analyze::v8_the
         if: env.CODE == 'true'
         shell: bash
       # Coverage is informative: a failing test still leaves a report. Its
