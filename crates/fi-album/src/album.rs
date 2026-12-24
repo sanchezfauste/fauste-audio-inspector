@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use fi_analysis::Report;
-use fi_decode::is_audio;
+use fi_decode::{by_name, is_audio};
 use fi_dsp::{Crc32, crc32_combine, crc32_of_zeros};
 use fi_model::{
     Codec, Comparison, Integrity, Level, RipVerdict, SampleFormat, TrackSums, compare_tracks,
@@ -25,7 +25,7 @@ const SECTOR_BYTES: u64 = 2352;
 #[derive(Debug)]
 pub struct Album {
     pub folder: PathBuf,
-    /// In the order given.
+    /// In the order of their names.
     pub tracks: Vec<AlbumTrack>,
     /// In order of their names.
     pub papers: Vec<Checked>,
@@ -89,10 +89,13 @@ pub enum Odd {
     LossyOrigin,
 }
 
-/// Looks at a folder whose tracks have been analysed, in order. Reads its
+/// Looks at a folder whose tracks have been analysed. Reads its
 /// papers, and the files again if a paper has sums of whole files. `None`
 /// when `cancel` was set.
 pub fn album(folder: &Path, tracks: &[AlbumTrack], cancel: &AtomicBool) -> Option<Album> {
+    let mut tracks = tracks.to_vec();
+    tracks.sort_by(|a, b| by_name(&a.path, &b.path));
+    let tracks = tracks.as_slice();
     let mut papers: Vec<PathBuf> = std::fs::read_dir(folder)
         .into_iter()
         .flatten()
@@ -321,9 +324,9 @@ fn audio_md5(path: &Path) -> Option<[u8; 16]> {
 fn cut_at_end(tracks: &[AlbumTrack]) -> Vec<usize> {
     let is_cut = |at: &usize| {
         let track = tracks.get(*at)?.report.as_ref()?;
-        // A next track that could not be opened may start with sound.
+        // A next track that is lossy or did not open may start with sound.
         let next = match tracks.get(at + 1) {
-            Some(next) => next.report.as_ref()?.damage.as_ref(),
+            Some(next) => Some(next.report.as_ref()?.damage.as_ref()?),
             None => None,
         };
         // Audio that is missing at the end is reported as such.

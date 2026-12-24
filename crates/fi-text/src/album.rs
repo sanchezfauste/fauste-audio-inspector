@@ -64,7 +64,7 @@ impl Texts {
             Result::FilesDiffer => ("album-files-differ", Some("album-files-differ-note")),
             Result::FilesMatch => ("album-matches", None),
             Result::Nothing => ("album-nothing", None),
-            Result::CutAtEnd => ("heading-listen", None),
+            Result::CutAtEnd => ("album-cut", None),
             Result::NotAlike => ("album-not-alike", None),
         };
         Some(AlbumExplanation {

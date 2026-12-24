@@ -318,7 +318,7 @@ impl Texts {
                 "listen-dropouts",
                 "listen-dropouts-habit",
             ),
-            (damage.stuck(), "listen-stuck", ""),
+            (damage.stuck(), "listen-stuck", "listen-stuck-habit"),
             (damage.clicks(), "listen-clicks", "listen-clicks-habit"),
         ] {
             match found {

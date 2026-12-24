@@ -71,6 +71,9 @@ pub const STUCK_MAX_PEAK: f32 = 0.8;
 /// D7: how much the wave moves around, from sample to sample. A slow quiet
 /// wave stays at one value by itself.
 pub const STUCK_MIN_MOTION: f32 = 2.5e-4;
+/// D7: the fraction of flat samples around from which the wave is made so: a
+/// square, one held on purpose, or one of few bits.
+pub const STUCK_MAX_FLAT: f32 = 0.25;
 /// D8: how far the sample is from where its neighbours put it.
 pub const CLICK_MIN: f32 = 0.02;
 /// D8: how many times that of any other sample around, and how far that is.

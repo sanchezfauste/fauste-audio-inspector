@@ -8,7 +8,7 @@ fn marks(total: u32) -> Marks {
 }
 
 #[test]
-fn d6_and_d8_many_of_them_are_part_of_the_recording() {
+fn d6_to_d8_many_of_them_are_part_of_the_recording() {
     let of = |total| Damage {
         dropouts: marks(total),
         stuck: marks(total),
@@ -20,7 +20,8 @@ fn d6_and_d8_many_of_them_are_part_of_the_recording() {
     assert_eq!(of(9).dropouts(), Finding::Habit(9));
     assert_eq!(of(12).clicks(), Finding::Places(&marks(12)));
     assert_eq!(of(13).clicks(), Finding::Habit(13));
-    assert_eq!(of(13).stuck(), Finding::Places(&marks(13)));
+    assert_eq!(of(8).stuck(), Finding::Places(&marks(8)));
+    assert_eq!(of(9).stuck(), Finding::Habit(9));
 }
 
 #[test]

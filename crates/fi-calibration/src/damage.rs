@@ -206,7 +206,9 @@ pub fn damage(tracks: &[Track], set: Set) -> String {
         "cut at the end, with the next track in view: {}",
         cut.count()
     ));
-    line(format_args!("damage put in, and found in its place:"));
+    line(format_args!(
+        "damage put in, and how many more places were found:"
+    ));
     for (n, put) in PUT.iter().enumerate() {
         let (mut found, mut all) = (0, 0);
         for (_, _, damage) in &results {

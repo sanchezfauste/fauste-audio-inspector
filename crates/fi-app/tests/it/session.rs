@@ -257,3 +257,59 @@ fn part_of_a_folder_is_no_album() {
     session.update();
     assert!(!has_album(&session, &path));
 }
+
+fn album_names(session: &Session, folder: &Path) -> Vec<String> {
+    let tracks = &session.album(folder).unwrap().tracks;
+    let name =
+        |t: &fi_album::AlbumTrack| t.path.file_name().unwrap().to_string_lossy().into_owned();
+    tracks.iter().map(name).collect()
+}
+
+#[test]
+fn an_album_is_in_its_order_whatever_the_list_is_in() {
+    let (_dir, path) = folder(3, 0.1);
+    let mut session = session();
+    session.add(vec![path.join("3.wav")]);
+    until(&mut session, |s| s.tracks().len() == 1);
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| has_album(s, &path));
+    assert_eq!(names(&session)[0], "3.wav");
+    assert_eq!(album_names(&session, &path), ["1.wav", "2.wav", "3.wav"]);
+}
+
+#[test]
+fn a_folder_is_looked_at_again_after_a_removal() {
+    let (_dir, path) = folder(2, 0.1);
+    let mut session = session();
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| has_album(s, &path));
+    std::fs::remove_file(path.join("1.wav")).unwrap();
+    session.remove(session.tracks()[0].id);
+    until(&mut session, |s| has_album(s, &path));
+    assert_eq!(album_names(&session, &path), ["2.wav"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_track_added_again_through_a_link_renews_its_own_album() {
+    let (dir, path) = folder(2, 0.1);
+    let bad = path.join("2.wav");
+    let good = std::fs::read(&bad).unwrap();
+    std::fs::write(&bad, "nothing").unwrap();
+    let link = dir.path().parent().unwrap().join(format!(
+        "{}-link",
+        dir.path().file_name().unwrap().to_string_lossy()
+    ));
+    std::os::unix::fs::symlink(&path, &link).unwrap();
+    let mut session = session();
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| has_album(s, &path));
+    std::fs::write(&bad, good).unwrap();
+    session.add(vec![link.join("2.wav")]);
+    let is_whole = |s: &Session| {
+        let album = s.album(&path);
+        album.is_some_and(|album| album.tracks.iter().all(|t| t.report.is_some()))
+    };
+    until(&mut session, is_whole);
+    std::fs::remove_file(&link).unwrap();
+}

@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -75,6 +76,13 @@ impl Drop for Folder {
     }
 }
 
+/// A folder to look at.
+struct Look {
+    folder: PathBuf,
+    tracks: Vec<AlbumTrack>,
+    cancel: Arc<AtomicBool>,
+}
+
 struct Listed {
     path: PathBuf,
     real: PathBuf,
@@ -90,8 +98,13 @@ pub struct Session {
     tracks: Vec<Track>,
     known: HashMap<PathBuf, TrackId>,
     folders: HashMap<PathBuf, Folder>,
+    /// To the thread that looks at folders, one after another: each can read
+    /// whole files.
+    looks: Sender<Look>,
     /// Folders whose tracks changed since they were looked at.
     changed: HashSet<PathBuf>,
+    /// A track was removed, and no news will come of it.
+    is_removed: bool,
     /// How many analyses were started.
     analyses: u64,
     next: u64,
@@ -110,15 +123,23 @@ impl Session {
         wake: impl Fn() + Send + Sync + 'static,
     ) -> io::Result<Self> {
         let (sender, news) = channel();
+        let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
+        let (looks, asked) = channel();
+        let (answers, awake) = (sender.clone(), Arc::clone(&wake));
+        std::thread::Builder::new()
+            .name("albums".to_owned())
+            .spawn(move || look_at(&asked, &answers, &*awake))?;
         Ok(Self {
             pool: Pool::new(threads)?,
-            wake: Arc::new(wake),
+            wake,
+            looks,
             sender,
             news,
             tracks: Vec::new(),
             known: HashMap::new(),
             folders: HashMap::new(),
             changed: HashSet::new(),
+            is_removed: false,
             analyses: 0,
             next: 0,
             waiting: 0,
@@ -179,7 +200,7 @@ impl Session {
 
     /// Takes in what other threads have sent. Never waits.
     pub fn update(&mut self) {
-        let mut is_new = false;
+        let mut is_new = std::mem::take(&mut self.is_removed);
         while let Ok(news) = self.news.try_recv() {
             is_new = true;
             match news {
@@ -212,7 +233,7 @@ impl Session {
         }
     }
 
-    /// Looks at the folders whose last track is done, each in a thread.
+    /// Asks for a look at the folders whose last track is done.
     fn look_at_folders(&mut self) {
         let mut tracks: HashMap<&Path, Vec<&Track>> = HashMap::new();
         for track in &self.tracks {
@@ -220,6 +241,7 @@ impl Session {
                 tracks.entry(folder).or_default().push(track);
             }
         }
+        let left: HashSet<PathBuf> = tracks.keys().map(|folder| (*folder).to_owned()).collect();
         let is_waiting = |track: &&Track| matches!(track.state, TrackState::Waiting);
         let mut ready = Vec::new();
         for (folder, tracks) in tracks {
@@ -238,31 +260,25 @@ impl Session {
             let album = all.then(|| tracks.iter().map(of).collect::<Vec<_>>());
             ready.push((folder.to_owned(), album));
         }
+        // The others have no track any more.
+        self.changed.retain(|folder| left.contains(folder));
         for (folder, tracks) in ready {
             self.changed.remove(&folder);
             let Some(tracks) = tracks else {
                 continue;
             };
             let cancel = Arc::new(AtomicBool::new(false));
-            let looked = Arc::clone(&cancel);
-            self.folders.insert(
-                folder.clone(),
-                Folder {
-                    cancel,
-                    album: None,
-                },
-            );
-            let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
-            std::thread::spawn(move || {
-                let is_whole = is_whole(&folder, &tracks);
-                let album = is_whole.then(|| album(&folder, &tracks, &looked)).flatten();
-                let _ = sender.send(News::Album {
-                    folder,
-                    looked,
-                    album,
-                });
-                wake();
-            });
+            let known = Folder {
+                cancel: Arc::clone(&cancel),
+                album: None,
+            };
+            self.folders.insert(folder.clone(), known);
+            let look = Look {
+                folder,
+                tracks,
+                cancel,
+            };
+            let _ = self.looks.send(look);
         }
     }
 
@@ -285,7 +301,10 @@ impl Session {
         {
             return;
         }
-        self.change(&file.path);
+        // Through a link, its folder is not the one it has in the list.
+        let track = again.and_then(|at| self.tracks.get(at));
+        let path = track.map_or_else(|| file.path.clone(), |track| track.path.clone());
+        self.change(&path);
         let id = known.unwrap_or(TrackId(self.next));
         self.analyses += 1;
         let analysis = self.analyses;
@@ -361,6 +380,8 @@ impl Session {
         }
         self.known.remove(&track.real);
         self.change(&track.path);
+        self.is_removed = true;
+        (self.wake)();
     }
 
     /// Stops what is not finished. Its files stay in the list.
@@ -387,6 +408,33 @@ impl Session {
 
     fn position(&self, id: TrackId) -> Option<usize> {
         self.tracks.binary_search_by_key(&id, |track| track.id).ok()
+    }
+}
+
+/// Looks at folders until the session ends.
+fn look_at(asked: &Receiver<Look>, answers: &Sender<News>, wake: &(dyn Fn() + Send + Sync)) {
+    for look in asked {
+        let Look {
+            folder,
+            tracks,
+            cancel,
+        } = look;
+        // An error of the application costs one album, not all that follow.
+        let work = || {
+            let goes_on = !cancel.load(Ordering::Relaxed) && is_whole(&folder, &tracks);
+            goes_on.then(|| album(&folder, &tracks, &cancel)).flatten()
+        };
+        let album = catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| {
+            tracing::error!(path = %folder.display(), "the look at a folder crashed");
+            None
+        });
+        let looked = cancel;
+        let _ = answers.send(News::Album {
+            folder,
+            looked,
+            album,
+        });
+        wake();
     }
 }
 

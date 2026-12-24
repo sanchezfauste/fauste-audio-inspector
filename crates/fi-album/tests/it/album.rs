@@ -368,6 +368,26 @@ fn d9_a_track_cut_at_the_end_is_named_unless_the_next_goes_on() {
     std::fs::write(&disc.tracks[1].path, quiet).unwrap();
     disc.tracks[1] = track(disc.tracks[1].path.clone());
     assert_eq!(disc.album().cut_at_end, [0, 1]);
+    // Nothing is known of the start of a lossy one, or one that did not open.
+    let report = disc.tracks[1].report.clone().unwrap();
+    let report = fi_analysis::Report {
+        damage: None,
+        ..(*report).clone()
+    };
+    disc.tracks[1].report = Some(report.into());
+    assert!(disc.album().cut_at_end.is_empty());
     disc.tracks[1].report = None;
     assert!(disc.album().cut_at_end.is_empty());
+}
+
+#[test]
+fn tracks_are_taken_in_the_order_of_their_names() {
+    let mut disc = disc(1..=3);
+    disc.tracks.reverse();
+    let album = disc.album();
+    let names: Vec<_> = album.tracks.iter().map(|t| t.path.file_name()).collect();
+    assert_eq!(
+        names,
+        ["01.wav", "02.wav", "03.wav"].map(|n| Some(n.as_ref()))
+    );
 }

@@ -212,6 +212,9 @@ flagged 3 of the 69 tuning originals, at a step and at drum strokes; asking for
 the exact trace of one sample out of place removed them. With a clearance of 6
 instead of 10 it found 66 % of the largest clicks, and flagged 6 originals.
 
+What is found is counted by how many more places there are than before, not by
+their position.
+
 Real damage has other forms: a player that repeats a block, or fills it in. It
 was not tested, and is not found.
 

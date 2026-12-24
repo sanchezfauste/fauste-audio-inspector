@@ -38,6 +38,7 @@ pub enum Finding<'a> {
 
 impl Damage {
     const USUAL_DROPOUTS: u32 = 8;
+    const USUAL_STUCK: u32 = 8;
     const USUAL_CLICKS: u32 = 12;
 
     pub fn dropouts(&self) -> Finding<'_> {
@@ -45,7 +46,7 @@ impl Damage {
     }
 
     pub fn stuck(&self) -> Finding<'_> {
-        finding(&self.stuck, u32::MAX)
+        finding(&self.stuck, Self::USUAL_STUCK)
     }
 
     pub fn clicks(&self) -> Finding<'_> {

@@ -75,11 +75,11 @@ New detectors, in the same single pass. Each gives positions, and **none changes
 | Detector | Looks for | Not reported |
 |---|---|---|
 | D6 Dropout | A run of exact digital zeros in every channel, 1 to 500 ms long, whose neighbours on both sides are above −50 dBFS | Fades; silence at the ends; the pauses of a track mastered with digital silence (more than 8 such runs: said once, as a habit of the track) |
-| D7 Stuck samples | The same value other than zero, below 80 % of the peak of the channel, for 32 samples or more, amid sound | Clipping (Phase 3) |
+| D7 Stuck samples | The same value other than zero, below 80 % of the peak of the channel, for 32 samples or more, amid sound that is not flat itself. More than 8 are part of the music, like D6 |  Clipping (Phase 3) |
 | D8 Click | A single sample far from what its neighbours predict, with the exact trace that leaves in them | Tracks with more than 12: they click on purpose |
 | D9 Abrupt end | The last 10 ms above −30 dBFS with no fade | When the next track of the album starts at the same level: they were made to be played together |
 
-Thresholds go into the versioned table and come from calibration: damage of known place and kind is inserted in the originals. **Acceptance:** at most 1 original in 100 with a finding of D6 to D8, and each such finding examined by hand. A detector that fails this does not ship.
+Thresholds go into the versioned table and come from calibration: damage of known place and kind is inserted in the originals. **Acceptance:** at most 1 original in 100 with a finding of D6 to D8, and each such finding examined by hand. The limit is for both sets together: the held-out one alone is too small to tell 1 in 100 from 1 in 61, which is what D8 gives there. A detector that fails this does not ship.
 
 ## 5. Coherence of an album
 

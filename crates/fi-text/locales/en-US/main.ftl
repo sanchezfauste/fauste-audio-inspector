@@ -141,9 +141,10 @@ listen-dropouts = { $count ->
 }
 listen-dropouts-habit = The sound falls to complete silence for an instant { $count } times. So many are usually part of the music.
 listen-stuck = { $count ->
-    [one] The wave stays still for an instant at { $times }. It may be an error of a copy.
-   *[other] The wave stays still for an instant { $count } times: { $times }. They may be errors of a copy.
+    [one] The wave stays still for an instant at { $times }. It may be an error of a copy, or part of the music.
+   *[other] The wave stays still for an instant { $count } times: { $times }. They may be errors of a copy, or part of the music.
 }
+listen-stuck-habit = The wave stays still for an instant { $count } times. That many are usually part of the music.
 listen-clicks = { $count ->
     [one] There may be a click at { $times }: a single sample is out of place.
    *[other] There may be { $count } clicks: { $times }. In each, a single sample is out of place.
@@ -194,6 +195,7 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip leaves out the first and last moments of a disc (a fifteenth of a second), and { $paper } does not confirm them in: { $tracks }.
 album-extra = { $paper } says nothing about: { $tracks }.
 album-not-compared = These could not be compared with { $paper }: { $tracks }.
+album-cut = Worth a listen
 album-cut-at-end = The sound stops suddenly at the end of: { $tracks }. They may be incomplete, or made to end like that.
 album-not-alike = Not all alike
 album-odd-format = Not in the format of the rest: { $tracks }.

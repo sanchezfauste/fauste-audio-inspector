@@ -5,7 +5,8 @@ use fi_model::{Damage, FrameRange, Marks};
 
 use crate::thresholds::{
     CLICK_CLEARANCE, CLICK_MIN, CLICK_REACH, CUT_END, CUT_FADE, CUT_START, DROPOUT_MAX_MS,
-    DROPOUT_MIN_MS, DROPOUT_SOUND, MARKS_KEPT, STUCK_MAX_PEAK, STUCK_MIN_FRAMES, STUCK_MIN_MOTION,
+    DROPOUT_MIN_MS, DROPOUT_SOUND, MARKS_KEPT, STUCK_MAX_FLAT, STUCK_MAX_PEAK, STUCK_MIN_FRAMES,
+    STUCK_MIN_MOTION,
 };
 
 /// Looks along a whole track, holding about two seconds of it.
@@ -55,8 +56,10 @@ impl DamageDetector {
             Samples::Int(block) => {
                 self.gather(start, block, |v| (f64::from(*v) / 2f64.powi(31)) as f32)
             }
+            // Invalid samples are a fault, reported apart. No comparison is true
+            // of them, so nothing is found there.
             Samples::Float(block) => {
-                self.gather(start, block, |v| if v.is_finite() { *v } else { 0.0 });
+                self.gather(start, block, |v| if v.is_finite() { *v } else { f32::NAN });
             }
         }
     }
@@ -70,17 +73,16 @@ impl DamageDetector {
             (self.start, self.seen) = (start, 0);
         }
         let frames = block.first().map_or(0, Vec::len);
+        let full = (2 * self.rate).max(2 * self.ahead());
         let mut at = 0;
         while at < frames {
-            let take = (2 * self.rate)
-                .saturating_sub(self.held())
-                .clamp(1, frames - at);
+            let take = full.saturating_sub(self.held()).clamp(1, frames - at);
             for (channel, block) in self.channels.iter_mut().zip(block) {
                 let new = block.get(at..at + take).unwrap_or_default();
                 channel.extend(new.iter().map(&convert));
             }
             at += take;
-            if self.held() >= 2 * self.rate {
+            if self.held() >= full {
                 self.look(self.held() - self.ahead());
                 let done = self.seen.saturating_sub(self.around());
                 for channel in &mut self.channels {
@@ -187,16 +189,10 @@ impl DamageDetector {
     fn look_for_dropouts(&mut self, channels: &[Vec<f32>], from: usize, to: usize) {
         let around = self.rate / 200;
         let [shortest, longest] = [DROPOUT_MIN_MS, DROPOUT_MAX_MS].map(|ms| self.rate * ms / 1000);
-        let Some(first) = channels.first() else {
-            return;
-        };
-        for (at, run) in runs(first, from, to, |a, b| *a == 0.0 && *b == 0.0) {
-            // The other channels can narrow it.
-            let is_zero = |n: &usize| channels.iter().all(|c| c.get(*n) == Some(&0.0));
-            let Some(start) = (at..at + run).find(is_zero) else {
-                continue;
-            };
-            let end = (start..at + run).find(|n| !is_zero(n)).unwrap_or(at + run);
+        let is_zero = |n: usize| channels.iter().all(|c| c.get(n) == Some(&0.0));
+        let goes_on = |n: usize| is_zero(n) && n.checked_sub(1).is_some_and(is_zero);
+        for (start, run) in runs(from, to, goes_on) {
+            let end = start + run;
             if !(shortest..=longest).contains(&(end - start)) {
                 continue;
             }
@@ -216,7 +212,11 @@ impl DamageDetector {
 
     fn look_for_stuck(&mut self, n: usize, channel: &[f32], from: usize, to: usize) {
         let around = self.rate / 200;
-        for (at, run) in runs(channel, from, to, |a, b| a == b && *a != 0.0) {
+        let goes_on = |n: usize| {
+            let pair = n.checked_sub(1).and_then(|before| channel.get(before..=n));
+            matches!(pair, Some([a, b]) if a == b && *a != 0.0)
+        };
+        for (at, run) in runs(from, to, goes_on) {
             let long = STUCK_MIN_FRAMES.max(self.rate * STUCK_MIN_FRAMES / 44_100);
             if run < long || self.stuck.len() >= CANDIDATES {
                 continue;
@@ -226,7 +226,9 @@ impl DamageDetector {
                 .checked_sub(around)
                 .and_then(|from| channel.get(from..at));
             let after = channel.get(end..end + around);
-            let moves = |side: Option<&[f32]>| side.is_some_and(|v| motion(v) > STUCK_MIN_MOTION);
+            let moves = |side: Option<&[f32]>| {
+                side.is_some_and(|v| motion(v) > STUCK_MIN_MOTION && flat(v) < STUCK_MAX_FLAT)
+            };
             if moves(before) && moves(after) {
                 self.stuck.push(Stuck {
                     channel: n,
@@ -274,25 +276,17 @@ fn mark(marks: &mut Marks, range: FrameRange) {
 }
 
 /// Where samples that are alike begin, from one frame up to another, and how
-/// many there are. One that goes on from before does not count again.
-fn runs(
-    samples: &[f32],
-    from: usize,
-    to: usize,
-    alike: impl Fn(&f32, &f32) -> bool,
-) -> Vec<(usize, usize)> {
+/// many there are. `goes_on` says if one is like the one before, and is false
+/// past the end. A run that comes from before does not count again.
+fn runs(from: usize, to: usize, goes_on: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let mut start = from;
-    let is_same = |n: usize| {
-        let pair = n.checked_sub(1).and_then(|before| samples.get(before..=n));
-        matches!(pair, Some([a, b]) if alike(a, b))
-    };
     while start < to {
         let mut end = start + 1;
-        while end < samples.len() && is_same(end) {
+        while goes_on(end) {
             end += 1;
         }
-        if end - start > 1 && !is_same(start) {
+        if end - start > 1 && !goes_on(start) {
             found.push((start, end - start));
         }
         start = end;
@@ -310,4 +304,10 @@ fn motion(samples: &[f32]) -> f32 {
     let steps = samples.iter().zip(samples.iter().skip(1));
     let sum: f32 = steps.map(|(a, b)| (a - b).abs()).sum();
     sum / samples.len().max(1) as f32
+}
+
+/// The fraction of samples that are the same as the one before.
+fn flat(samples: &[f32]) -> f32 {
+    let pairs = samples.iter().zip(samples.iter().skip(1));
+    pairs.filter(|(a, b)| a == b).count() as f32 / samples.len().max(1) as f32
 }

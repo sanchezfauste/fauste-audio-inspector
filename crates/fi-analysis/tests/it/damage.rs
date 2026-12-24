@@ -171,3 +171,59 @@ impl MapFrames for Vec<Vec<f32>> {
         self
     }
 }
+
+#[test]
+fn a_very_low_rate_ends() {
+    for rate in [1, 50, 90, 1000] {
+        let mut detector = DamageDetector::new(rate, 1);
+        let samples = Samples::Float(music(9, RATE, 5000)[..1].to_vec());
+        detector.add(0, &samples);
+        detector.finish();
+    }
+}
+
+#[test]
+fn d7_flat_waves_are_not_stuck() {
+    let level = |n: usize| 0.9 - 0.2 * (n * 4 / SECOND % 4) as f32;
+    let square = |n: usize| {
+        if (n / 50).is_multiple_of(2) {
+            level(n)
+        } else {
+            -level(n)
+        }
+    };
+    let sine = |n: usize, level: f32| (n as f32 * 0.03).sin() * level;
+    let coarse = |n: usize| (sine(n, 0.1 + 0.1 * level(n)) * 128.0).round() / 128.0;
+    let held = |n: usize| sine(n / 40 * 40, level(n));
+    let of = |wave: &dyn Fn(usize) -> f32| vec![(0..8 * SECOND).map(wave).collect::<Vec<f32>>()];
+    for (name, track) in [
+        ("square", of(&square)),
+        ("8 bits", of(&coarse)),
+        ("held", of(&held)),
+    ] {
+        assert_eq!(damage(&track).stuck.total, 0, "{name}");
+    }
+}
+
+#[test]
+fn d6_a_dropout_is_found_beside_a_silent_channel() {
+    let mut track = music(10, RATE, 5 * SECOND);
+    silence(&mut track, 2 * SECOND, 441);
+    track[0].fill(0.0);
+    let found = damage(&track).dropouts;
+    assert_eq!(found.total, 1);
+    assert!(is_near(found.ranges[0], 2 * SECOND, 2 * SECOND + 441));
+}
+
+#[test]
+fn invalid_samples_are_not_silence() {
+    let mut track = music(11, RATE, 3 * SECOND);
+    for channel in &mut track {
+        channel[SECOND..SECOND + 441].fill(f32::NAN);
+    }
+    let mut detector = DamageDetector::new(RATE, 2);
+    detector.add(0, &Samples::Float(track));
+    let found = detector.finish();
+    assert_eq!((found.dropouts.total, found.clicks.total), (0, 0));
+    assert!(found.starts_with_sound && found.ends_with_sound);
+}
