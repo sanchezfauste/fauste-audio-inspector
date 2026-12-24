@@ -1,8 +1,14 @@
 //! Domain types and pure rules: what was measured and what it means.
 //! No I/O, no threads.
 
+mod evidence;
 mod integrity;
 mod stream;
+mod verdict;
 
+pub use evidence::{
+    BandHoles, CodecFamily, Cutoff, EffectiveBits, Framing, LossyEvidence, RateWall, Share,
+};
 pub use integrity::{Checksum, DecodeFault, Integrity, assess};
 pub use stream::{Codec, FrameRange, SampleFormat, StreamInfo};
+pub use verdict::{Headline, Level, Reason, Trust, headline, lossy_origin, upsampled};
