@@ -6,6 +6,7 @@ mod analyze;
 mod bits;
 mod damage;
 mod framing;
+mod mastering;
 mod spectrogram;
 mod spectrum;
 mod support;

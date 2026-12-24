@@ -1,0 +1,62 @@
+//! How a track was mastered: what was measured, and the rules that say what
+//! is worth telling (phase 3 design). None of it is better or worse, and none
+//! changes the result of a track.
+
+use crate::Marks;
+
+/// The highest value of something, and the frame where it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Peak {
+    pub value: f32,
+    pub at: u64,
+}
+
+/// ITU-R BS.1770 and EBU R 128.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Loudness {
+    /// Of the whole track, in LUFS.
+    pub integrated: f32,
+    /// Loudness range, in LU. Not known below 3 seconds.
+    pub range: Option<f32>,
+    /// The loudest 3 seconds, in LUFS, and where they start.
+    pub loudest: Option<Peak>,
+}
+
+/// A third of an octave of the average spectrum.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Band {
+    pub hz: f32,
+    /// Its power, where a full-scale sine is 0 dB.
+    pub db: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Mastering {
+    /// `None` in silence.
+    pub loudness: Option<Loudness>,
+    /// Between the samples, in dBTP.
+    pub true_peak: Option<Peak>,
+    /// Of the samples, in dBFS.
+    pub sample_peak_db: Option<f32>,
+    /// Before it is rounded. `None` in silence or below 3 seconds.
+    pub dynamic_range: Option<f32>,
+    /// Places where the wave is flat at its highest or lowest level.
+    pub clipping: Marks,
+    /// The longest of them, in samples.
+    pub clipped_longest: u32,
+    /// Of left and right, from -1 to 1.
+    pub correlation: Option<f32>,
+    /// How much louder the left channel is than the right one, in dB.
+    pub balance_db: Option<f32>,
+    /// Left and right are the same.
+    pub identical: bool,
+    /// For each channel, whether it is silent all along.
+    pub silent: Vec<bool>,
+    /// For each channel, the mean of its samples, with full scale at 1.
+    pub offset: Vec<f32>,
+    /// The quietest 0.4 seconds that are not complete silence, in dBFS.
+    pub quietest_db: Option<f32>,
+    pub spectrum: Vec<Band>,
+    /// The loudness of the 3 seconds that end at each second, in LUFS.
+    pub curve: Vec<Option<f32>>,
+}
