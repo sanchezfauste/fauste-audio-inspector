@@ -13,6 +13,14 @@ struct Row {
     errors: u32,
 }
 
+impl Row {
+    /// Whether any track got an answer.
+    fn is_assessed(&self) -> bool {
+        let answered = |([a, b, c, _], _): &([u32; 4], u32)| a + b + c > 0;
+        self.albums.values().any(answered)
+    }
+}
+
 /// Set, class and question of a table.
 type Key = (String, String, &'static str);
 
@@ -23,8 +31,9 @@ const LEVELS: [&str; 4] = [
     "NotAssessed",
 ];
 
-/// Markdown tables of lossy origin, upsampling and effective bits, by set
-/// and class, with 95 % intervals for "suspicious or more".
+/// Markdown tables of the overall result, lossy origin and upsampling, by
+/// set and class, with 95 % intervals for "suspicious or more". Versions that
+/// a question does not apply to are left out.
 pub fn summary(results: &str) -> String {
     let mut lines = results.lines();
     let columns: Vec<&str> = lines.next().unwrap_or_default().split('\t').collect();
@@ -37,7 +46,7 @@ pub fn summary(results: &str) -> String {
                 .copied()
                 .unwrap_or_default()
         };
-        for question in ["lossy_origin", "upsampled"] {
+        for question in ["headline", "lossy_origin", "upsampled"] {
             let key = (get("set").to_owned(), get("class").to_owned(), question);
             let rows = tables.entry(key).or_default();
             let variant = get("variant");
@@ -67,7 +76,11 @@ pub fn summary(results: &str) -> String {
     tables
         .iter_mut()
         .map(|((set, class, question), rows)| {
+            rows.retain(|(_, row)| row.errors > 0 || row.is_assessed());
             rows.sort_by_key(|(name, _)| order(name));
+            if rows.is_empty() {
+                return String::new();
+            }
             table(set, class, question, rows)
         })
         .collect()

@@ -59,3 +59,24 @@ fn errors_are_counted_apart() {
     assert!(row.contains("| 1 | 1 |"), "{row}");
     assert!(row.trim_end().ends_with("| 1 |"), "{row}");
 }
+
+#[test]
+fn padding_shows_in_the_overall_result() {
+    let mut text = results(&[(2, "padded-24", "NoIndications")]);
+    text = text.replacen("ok\tNoIndications", "ok\tSuspicious", 1);
+    let table = summary(&text);
+    let headline = table.split("\n### ").find(|t| t.starts_with("headline"));
+    let row = headline
+        .unwrap()
+        .lines()
+        .find(|l| l.contains("| padded-24 |"));
+    assert!(row.unwrap().contains("| 0 (0 %) | 1 (100 %) |"), "{row:?}");
+}
+
+#[test]
+fn a_question_that_does_not_apply_is_left_out() {
+    // The rate of these files cannot have been raised.
+    let table = summary(&results(&[(2, "mp3-128", "Suspicious")]));
+    assert!(!table.contains("### upsampled"), "{table}");
+    assert!(table.contains("### lossy_origin"), "{table}");
+}
