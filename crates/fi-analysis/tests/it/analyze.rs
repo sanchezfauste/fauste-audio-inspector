@@ -135,3 +135,14 @@ fn a_cancelled_analysis_returns_none() {
     let (_dir, path) = saved(RATE, 16, &music(9, RATE, SECONDS));
     assert!(analyze(&path, &AtomicBool::new(true)).unwrap().is_none());
 }
+
+#[test]
+fn the_report_keeps_what_each_part_showed() {
+    let track = coded(&music(10, RATE, 12 * SECONDS), 1.5);
+    let report = report_of(RATE, 16, &track);
+    let share = report.lossy.framing.unwrap().share;
+    assert!(report.parts.is_sorted_by_key(|p| p.range.start));
+    let assessed = report.parts.iter().filter_map(|p| p.framing);
+    assert_eq!(assessed.count(), share.of as usize);
+    assert!(report.parts.iter().any(|p| p.cutoff.is_some()));
+}

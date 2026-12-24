@@ -32,7 +32,20 @@ pub struct Report {
     pub headline: Headline,
     /// What the results cannot rule out (V10).
     pub limits: Vec<Limit>,
+    /// What each part showed, in order.
+    pub parts: Vec<PartFindings>,
     pub thresholds_version: u32,
+}
+
+/// What the detectors showed in one part. `None` where there was too little
+/// sound to tell.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PartFindings {
+    pub range: FrameRange,
+    pub framing: Option<PartFraming>,
+    pub cutoff: Option<PartCutoff>,
+    pub wall: Option<PartWall>,
+    pub holes: Option<PartHoles>,
 }
 
 /// Something the checks cannot see.
@@ -79,6 +92,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
             wall: None,
             upsampled: Level::NotAssessed(Reason::LossyFormat),
             bits: None,
+            parts: Vec::new(),
         },
     };
     Ok(Some(Report {
@@ -97,6 +111,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
         wall: findings.wall,
         upsampled: findings.upsampled,
         bits: findings.bits,
+        parts: findings.parts,
         thresholds_version: THRESHOLDS_VERSION,
     }))
 }
@@ -107,6 +122,7 @@ struct Findings {
     wall: Option<RateWall>,
     upsampled: Level,
     bits: Option<EffectiveBits>,
+    parts: Vec<PartFindings>,
 }
 
 fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
@@ -130,19 +146,14 @@ fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
     limits
 }
 
-/// What each part showed: the only record that grows with the track.
-type Found<T> = Vec<(FrameRange, Option<T>)>;
-
 /// The detectors, and the part being gathered for them.
 struct Track {
     framing: FramingDetector,
     spectrum: SpectrumDetector,
     holes: HoleDetector,
     bits: BitCounter,
-    found_framing: Found<PartFraming>,
-    found_cutoffs: Found<PartCutoff>,
-    found_walls: Found<PartWall>,
-    found_holes: Found<PartHoles>,
+    /// The only record that grows with the track.
+    found: Vec<PartFindings>,
     part: Part,
     /// From the start of one part to the next, in frames.
     step: u64,
@@ -160,10 +171,7 @@ impl Track {
             spectrum: SpectrumDetector::new(info.sample_rate),
             holes: HoleDetector::new(info.sample_rate),
             bits: BitCounter::default(),
-            found_framing: Vec::new(),
-            found_cutoffs: Vec::new(),
-            found_walls: Vec::new(),
-            found_holes: Vec::new(),
+            found: Vec::new(),
             part: Part {
                 start: 0,
                 channels: vec![Vec::new(); usize::from(info.channels)],
@@ -219,24 +227,28 @@ impl Track {
 
     /// Runs the detectors on a full part, and moves on to the next.
     fn detect(&mut self) {
-        let range = self.part.range();
         let spectrum = self.spectrum.part(&self.part);
-        self.found_framing
-            .push((range, self.framing.part(&self.part)));
-        self.found_cutoffs.push((range, spectrum.cutoff()));
-        self.found_walls.push((range, spectrum.rate_wall()));
-        self.found_holes.push((range, self.holes.part(&self.part)));
+        self.found.push(PartFindings {
+            range: self.part.range(),
+            framing: self.framing.part(&self.part),
+            cutoff: spectrum.cutoff(),
+            wall: spectrum.rate_wall(),
+            holes: self.holes.part(&self.part),
+        });
         self.part.channels.iter_mut().for_each(Vec::clear);
         self.part.start += self.step;
     }
 
     fn finish(self, info: &StreamInfo, frames: u64) -> Findings {
+        let framing = self.each(|part| part.framing);
+        let cutoffs = self.each(|part| part.cutoff);
+        let walls = self.each(|part| part.wall);
         let lossy = LossyEvidence {
-            cutoff: combine_cutoffs(&self.found_cutoffs),
-            framing: combine_framing(&self.found_framing),
-            holes: combine_holes(&self.found_holes),
+            cutoff: combine_cutoffs(&cutoffs),
+            framing: combine_framing(&framing),
+            holes: combine_holes(&self.each(|part| part.holes)),
         };
-        let wall = combine_walls(&self.found_walls);
+        let wall = combine_walls(&walls);
         let short = frames < MIN_SECONDS * u64::from(info.sample_rate);
         // Finding nothing means something only where there was enough to
         // look at (V8).
@@ -247,21 +259,16 @@ impl Track {
             }
             level => level,
         };
-        let framing = assessed(&self.found_framing);
-        let cutoffs = assessed(&self.found_cutoffs);
         // Above 48 kHz only the cutoff can be looked for.
         let covered = if info.sample_rate > FramingDetector::MAX_RATE {
-            cutoffs
+            assessed(&cutoffs)
         } else {
-            framing
+            assessed(&framing)
         };
         Findings {
             lossy_origin: checked(lossy_origin(&lossy, &TRUST), covered),
             upsampled: if SpectrumDetector::may_be_raised(info.sample_rate) {
-                checked(
-                    upsampled(wall.as_ref(), &TRUST),
-                    assessed(&self.found_walls),
-                )
+                checked(upsampled(wall.as_ref(), &TRUST), assessed(&walls))
             } else {
                 Level::NotAssessed(Reason::RateTooLow)
             },
@@ -271,10 +278,18 @@ impl Track {
             },
             lossy,
             wall,
+            parts: self.found,
         }
+    }
+
+    fn each<T>(&self, of: impl Fn(&PartFindings) -> Option<T>) -> Vec<(FrameRange, Option<T>)> {
+        self.found
+            .iter()
+            .map(|part| (part.range, of(part)))
+            .collect()
     }
 }
 
-fn assessed<T>(found: &Found<T>) -> usize {
+fn assessed<T>(found: &[(FrameRange, Option<T>)]) -> usize {
     found.iter().filter(|(_, part)| part.is_some()).count()
 }
