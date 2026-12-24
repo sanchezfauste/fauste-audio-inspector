@@ -314,7 +314,7 @@ impl Picture {
             Some(Ok(whole)) => whole.channels(),
             _ => 0,
         };
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             for (kind, message) in [
                 (Kind::Spectrogram, "app-spectrogram"),
                 (Kind::Loudness, "app-loudness"),

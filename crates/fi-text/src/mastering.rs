@@ -24,6 +24,7 @@ impl Texts {
             let message = match remark {
                 Remark::Silent => "mastering-silent",
                 Remark::TooShort => "mastering-too-short",
+                Remark::Dynamics(Dynamics::Pushed) => "mastering-pushed",
                 Remark::Dynamics(Dynamics::Narrow) => "mastering-narrow",
                 Remark::Dynamics(Dynamics::Moderate) => "mastering-moderate",
                 Remark::Dynamics(Dynamics::Wide) => "mastering-wide",
@@ -35,14 +36,17 @@ impl Texts {
                     ranges.clone_from(&marks.ranges);
                     "mastering-clipped"
                 }
-                Remark::OverLimit(peak) => {
+                Remark::OverLimit(peak) | Remark::SamplesOverLimit(peak) => {
                     values.push(("db", Text(self.decimal(peak.value, 1))));
                     values.push(("at", Text(clock(peak.at, rate))));
                     ranges.push(FrameRange {
                         start: peak.at,
                         end: peak.at + u64::from(rate) / 10,
                     });
-                    "mastering-over-limit"
+                    match remark {
+                        Remark::OverLimit(_) => "mastering-over-limit",
+                        _ => "mastering-samples-over-limit",
+                    }
                 }
                 Remark::Mono => "mastering-mono",
                 Remark::SilentChannel(0) => "mastering-silent-left",
@@ -182,7 +186,7 @@ impl Texts {
         let mean = all.iter().map(|(dr, _)| f64::from(*dr)).sum::<f64>() / all.len() as f64;
         let loudness = || all.iter().map(|(_, loudness)| *loudness);
         let values = [
-            ("dr", Text(format!("{mean:.0}"))),
+            ("dr", Text(format!("{}", mean.round()))),
             (
                 "low",
                 Text(self.decimal(loudness().fold(f32::MAX, f32::min), 1)),

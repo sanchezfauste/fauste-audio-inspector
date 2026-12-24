@@ -605,3 +605,21 @@ fn an_album_has_its_dynamic_range() {
     window.run_steps(3);
     assert!(says(&window, " of the whole is "));
 }
+
+#[test]
+fn everything_fits_in_the_smallest_window() {
+    let (_dir, path) = folder(&["a.wav"], 6.0);
+    for language in ["en-US", "es-ES"] {
+        let mut window = window(language);
+        window.set_size(egui::vec2(720.0, 480.0));
+        add(&mut window, path.clone(), 1);
+        ready(&mut window);
+        for role in [Role::Button, Role::Image, Role::ComboBox] {
+            for node in window.query_all_by_role(role) {
+                let rect = node.rect();
+                let name = node.accesskit_node().label();
+                assert!(rect.right() <= 720.0, "{language}: {name:?} at {rect:?}");
+            }
+        }
+    }
+}

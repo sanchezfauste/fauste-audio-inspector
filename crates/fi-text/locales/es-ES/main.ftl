@@ -154,8 +154,9 @@ listen-clicks-habit = Hay { $count } muestras sueltas fuera de sitio. Tantas sue
 
 heading-mastering = ¿Cómo está masterizado?
 mastering-silent = La pista está en silencio, así que no hay nada que medir.
-mastering-too-short = La pista es demasiado corta para medir su rango dinámico.
-mastering-narrow = Sus picos destacan poco sobre el resto del sonido: tiene un rango dinámico bajo. Es habitual en la música forzada para que suene fuerte.
+mastering-too-short = La pista es demasiado corta, o tiene muy poco sonido, para medir su rango dinámico.
+mastering-narrow = Sus picos destacan poco sobre el resto del sonido: tiene un rango dinámico bajo. También son así los sonidos sostenidos, como los de un órgano.
+mastering-pushed = Sus picos destacan poco sobre el resto del sonido: tiene un rango dinámico bajo y suena fuerte. Es habitual en la música forzada para que suene fuerte.
 mastering-moderate = Sus picos destacan algo sobre el resto del sonido: tiene un rango dinámico medio.
 mastering-wide = Sus picos destacan mucho sobre el resto del sonido: tiene un rango dinámico alto. Es habitual cuando no se fuerza el volumen.
 mastering-clipped = { $count ->
@@ -163,6 +164,7 @@ mastering-clipped = { $count ->
    *[other] Las crestas de la onda están recortadas en { $count } lugares, el primero en { $at }. Puede oírse como aspereza o ser intencionado.
 }
 mastering-over-limit = Entre sus muestras, la onda supera el límite en { $db } dB, en { $at }. Algunos equipos distorsionan ahí.
+mastering-samples-over-limit = La onda supera el límite en { $db } dB, en { $at }. Algunos equipos distorsionan ahí.
 mastering-mono = Los dos canales son idénticos: es mono, guardado como estéreo.
 mastering-silent-left = El canal izquierdo está en silencio de principio a fin.
 mastering-silent-right = El canal derecho está en silencio de principio a fin.
@@ -282,7 +284,7 @@ app-loudness = Sonoridad
 app-loudness-picture = Sonoridad a lo largo de la pista, entre { $low } y { $high } LUFS
 app-spectrum = Espectro medio
 app-spectrum-picture = Espectro medio, con más sonido alrededor de { $hz }
-app-picture-nothing = No hay nada que dibujar: la pista está en silencio o es demasiado corta.
+app-picture-nothing = No hay nada que dibujar: la pista está en silencio, es demasiado corta o su formato no se puede medir.
 app-whole-track = Toda la pista
 
 app-close = Cerrar
@@ -338,7 +340,10 @@ value-cutoff = { $khz } kHz, cae { $db } dB
 value-framing = { $codec }, puntuación { $score }
 value-from = desde { $khz } kHz
 value-at = { $value }, en { $at }
-value-clipping = { $count } lugares, de hasta { $longest } muestras
+value-clipping = { $count ->
+    [one] 1 lugar, de { $longest } muestras
+   *[other] { $count } lugares, de hasta { $longest } muestras
+}
 value-of = { $parts } de { $of }
 
 format-pcm = PCM

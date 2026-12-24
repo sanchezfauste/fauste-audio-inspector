@@ -308,3 +308,87 @@ fn the_curve_has_a_value_for_each_second_even_after_a_gap() {
     let known: Vec<bool> = curve.iter().map(Option::is_some).collect();
     assert!(!known[0] && known[4] && !known[6] && known[12], "{known:?}");
 }
+
+#[test]
+fn a_jump_of_years_does_not_take_memory() {
+    let rate = 8_000;
+    let mut meter = MasteringMeter::new(rate, 1);
+    let block = || Samples::Float(vec![noise(20, 5 * rate as usize, |_| 0.1)]);
+    meter.add(0, &block());
+    meter.add(1 << 43, &block());
+    let measured = meter.finish();
+    assert!(measured.curve.len() < 1_000_000);
+    assert!(measured.loudness.is_some());
+}
+
+#[test]
+fn rates_below_those_of_the_standard_have_no_loudness() {
+    for rate in [16, 17, 45, 99, 2_000, 7_999] {
+        let track = noise(21, 100 * rate as usize, |_| 0.1);
+        let measured = measure(&[track], rate);
+        assert_eq!((measured.loudness, measured.true_peak), (None, None));
+        assert!(measured.dynamic_range.is_some(), "{rate}");
+    }
+}
+
+#[test]
+fn a_channel_with_one_sound_does_not_hide_the_dynamic_range() {
+    let frames = 30 * RATE as usize;
+    let music = noise(22, frames, |_| 0.1);
+    let mut hit = vec![0.0; frames];
+    hit[4 * RATE as usize] = 0.5;
+    let alone = measure(std::slice::from_ref(&music), RATE)
+        .dynamic_range
+        .unwrap();
+    let both = measure(&[music, hit.clone()], RATE).dynamic_range.unwrap();
+    assert_near(both, alone, 1e-3);
+    // With nothing else there is no second peak to measure it by.
+    assert_eq!(measure(&[hit], RATE).dynamic_range, None);
+}
+
+#[test]
+fn a_dynamic_range_below_zero_means_nothing() {
+    let loud = 3 * RATE as usize;
+    let track = noise(23, 8 * RATE as usize, |n| if n < loud { 0.1 } else { 1e-3 });
+    assert_eq!(measure(&[track], RATE).dynamic_range, None);
+}
+
+#[test]
+fn the_bass_of_the_spectrum_does_not_depend_on_the_rate() {
+    let level = |rate: u32, hz: f64| {
+        let frames = 5 * rate as usize;
+        let tone = |n: usize| ((n as f64 * 63.0 / f64::from(rate)) * TAU).sin() as f32;
+        let bands = measure(&[(0..frames).map(tone).collect()], rate).spectrum;
+        let near = |b: &&fi_model::Band| (f64::from(b.hz) - hz).abs() < 2.0;
+        bands.iter().find(near).unwrap().db
+    };
+    for rate in [44_100, 96_000, 192_000, 384_000] {
+        assert_near(level(rate, 63.0), 0.0, 1.0);
+        assert!(level(rate, 31.5) < -40.0, "{rate}: {}", level(rate, 31.5));
+        assert!(level(rate, 125.0) < -40.0, "{rate}");
+    }
+}
+
+#[test]
+fn every_channel_of_6_1_and_7_1_counts_but_the_bass_one() {
+    let sound = noise(24, 5 * RATE as usize, |_| 0.1);
+    let of = |channels: usize, n: usize| {
+        let mut track = vec![vec![0.0; sound.len()]; channels];
+        track[n] = sound.clone();
+        measure(&track, RATE).loudness.map(|l| l.integrated)
+    };
+    let front = of(2, 0).unwrap();
+    // The sides count 1.5 dB more (ITU-R BS.1770-4, table 3).
+    let expected = [
+        (7, vec![0.0, 0.0, 0.0, f32::NAN, 0.0, 1.5, 1.5]),
+        (8, vec![0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, 1.5, 1.5]),
+    ];
+    for (channels, gains) in expected {
+        for (n, gain) in gains.into_iter().enumerate() {
+            match of(channels, n) {
+                Some(level) => assert_near(level, front + gain, 0.05),
+                None => assert!(gain.is_nan(), "{n} of {channels}"),
+            }
+        }
+    }
+}

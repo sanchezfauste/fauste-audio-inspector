@@ -116,7 +116,7 @@ descentrada. Si los picos se redondearon en lugar de recortarse, no se nota como
 recorte. **Todas las cifras** tiene el resto.
 
 Para comparar dos ediciones de un disco, compara su DR y su sonoridad. No lo hagas entre
-un vinilo y un CD: el vinilo da un DR más alto incluso con el mismo máster.
+un vinilo y un CD: el vinilo puede dar un DR más alto incluso con el mismo máster.
 
 ## Las copias de discos y sus registros
 

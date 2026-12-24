@@ -75,6 +75,7 @@ pub fn loudness(ui: &mut Ui, texts: &Texts, report: &Report) {
     let x = |n: usize| rect.left() + (n + 1) as f32 / seconds * rect.width();
     let steps = [
         1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0, 7200.0,
+        21_600.0, 86_400.0,
     ];
     let every = step(f64::from(seconds), f64::from(rect.width()) / 80.0, &steps);
     let mut time = 0.0;

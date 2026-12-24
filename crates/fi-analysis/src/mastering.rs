@@ -2,15 +2,21 @@
 
 use std::collections::BTreeSet;
 
-use ebur128::{EbuR128, Mode};
+use ebur128::{Channel as Place, EbuR128, Mode};
 use fi_decode::Samples;
 use fi_dsp::PowerSpectrum;
 use fi_model::{Band, FrameRange, Loudness, Marks, Mastering, Peak};
 
 use crate::thresholds::{CLIP_LEVEL, CLIP_MIN_FRAMES, MARKS_KEPT};
 
-/// The length of the frames of the average spectrum.
+/// The length of the frames of the average spectrum up to 48 kHz. It grows
+/// with the rate, so that the bass is told apart as well in every file.
 const SPECTRUM: usize = 8192;
+/// The rates that the meter is made for.
+const METER_RATES: std::ops::RangeInclusive<u32> = 8_000..=768_000;
+/// How much of the curve is kept: a hundred hours. The place of the audio
+/// after a gap is what the file says, and may be any.
+const CURVE_SECONDS: usize = 360_000;
 
 /// Measures a whole track, holding a tenth of a second of it.
 pub struct MasteringMeter {
@@ -34,6 +40,7 @@ pub struct MasteringMeter {
     tenths: Vec<f64>,
     quietest: Option<f64>,
     spectrum: PowerSpectrum,
+    spectrum_len: usize,
     power: Vec<f32>,
     power_sum: Vec<f64>,
     spectra: u64,
@@ -68,12 +75,12 @@ struct Clips {
 
 impl MasteringMeter {
     pub fn new(rate: u32, channels: usize) -> Self {
-        let mode = Mode::I | Mode::LRA | Mode::TRUE_PEAK | Mode::HISTOGRAM;
-        let meter = u32::try_from(channels).ok();
-        let spectrum = PowerSpectrum::new(SPECTRUM);
+        let times = rate.div_ceil(48_000).next_power_of_two().min(16);
+        let spectrum_len = SPECTRUM * times as usize;
+        let spectrum = PowerSpectrum::new(spectrum_len);
         Self {
             rate: rate as usize,
-            meter: meter.and_then(|channels| EbuR128::new(channels, rate, mode).ok()),
+            meter: meter(rate, channels),
             channels: (0..channels).map(|_| Channel::default()).collect(),
             held: vec![Vec::new(); channels],
             start: 0,
@@ -88,6 +95,7 @@ impl MasteringMeter {
             power: vec![0.0; spectrum.bins()],
             power_sum: vec![0.0; spectrum.bins()],
             spectrum,
+            spectrum_len,
             spectra: 0,
         }
     }
@@ -187,7 +195,7 @@ impl MasteringMeter {
         }
         // The value of a second is that of its last tenth.
         let second = ((end - 1) / self.rate.max(1) as u64) as usize;
-        if self.curve.len() <= second {
+        if self.curve.len() <= second && second < CURVE_SECONDS {
             self.curve.resize(second + 1, None);
         }
         if let Some(now) = self.curve.get_mut(second) {
@@ -221,8 +229,8 @@ impl MasteringMeter {
     fn average_spectrum(&mut self, held: &[Vec<f32>]) {
         for (channel, samples) in self.channels.iter_mut().zip(held) {
             channel.waiting.extend(samples);
-            let whole = channel.waiting.len() / SPECTRUM * SPECTRUM;
-            for frame in channel.waiting.as_chunks::<SPECTRUM>().0 {
+            let whole = channel.waiting.len() / self.spectrum_len * self.spectrum_len;
+            for frame in channel.waiting.chunks_exact(self.spectrum_len) {
                 self.power.fill(0.0);
                 self.spectrum.add(frame, &mut self.power);
                 let sums = self.power_sum.iter_mut().zip(&self.power);
@@ -255,16 +263,14 @@ impl MasteringMeter {
                 range: range.map(|v| v as f32).filter(|_| self.loudest.is_some()),
                 loudest: self.loudest,
             });
-        let ranges: Option<Vec<f64>> = self
-            .channels
-            .iter()
-            .filter(|channel| channel.peak > 0.0)
-            .map(|channel| channel.dynamic_range(3 * self.rate))
+        let channels = self.channels.iter();
+        let ranges: Vec<f64> = channels
+            .filter_map(|channel| channel.dynamic_range(3 * self.rate))
             .collect();
-        let dynamic_range = ranges.filter(|all| !all.is_empty()).map(|all| {
-            let sum: f64 = all.iter().sum();
-            (sum / all.len() as f64) as f32
-        });
+        let mean = ranges.iter().sum::<f64>() / ranges.len() as f64;
+        // Below 0, the second highest peak is not of the loud passages: there
+        // are too few of them. NaN if no channel has it.
+        let dynamic_range = (mean >= 0.0).then_some(mean as f32);
         let clips = self.channels.iter().flat_map(|channel| &channel.clips);
         let places: BTreeSet<u32> = clips
             .clone()
@@ -309,7 +315,7 @@ impl MasteringMeter {
         if self.spectra == 0 {
             return Vec::new();
         }
-        let width = self.rate as f64 / SPECTRUM as f64;
+        let width = self.rate as f64 / self.spectrum_len as f64;
         // A sine of full scale leaves 1 in its bin, and 1.5 in all of them.
         let full = 1.5 * self.spectra as f64;
         let mut bands = Vec::new();
@@ -390,7 +396,8 @@ impl Channel {
         }
     }
 
-    /// The DR of the channel. `None` without a whole block.
+    /// The DR of the channel. `None` without a whole block, or without two
+    /// that have sound.
     fn dynamic_range(&self, block: usize) -> Option<f64> {
         if self.count < block as u64 {
             return None;
@@ -405,6 +412,26 @@ impl Channel {
         let range = 20.0 * (f64::from(peak) / mean.sqrt()).log10();
         range.is_finite().then_some(range)
     }
+}
+
+/// `None` if the standard says nothing of the rate or the channels.
+fn meter(rate: u32, channels: usize) -> Option<EbuR128> {
+    if !METER_RATES.contains(&rate) {
+        return None;
+    }
+    let mode = Mode::I | Mode::LRA | Mode::TRUE_PEAK | Mode::HISTOGRAM;
+    let mut meter = EbuR128::new(u32::try_from(channels).ok()?, rate, mode).ok()?;
+    let front = [Place::Left, Place::Right, Place::Center, Place::Unused];
+    let sides = [Place::Mp090, Place::Mm090];
+    // The order of WAV and FLAC. The library knows up to 5.1.
+    let places = match channels {
+        0..=6 => return Some(meter),
+        7 => [&front[..], &[Place::Mp180], &sides].concat(),
+        8 => [&front[..], &[Place::Mp135, Place::Mm135], &sides].concat(),
+        _ => return None,
+    };
+    meter.set_channel_map(&places).ok()?;
+    Some(meter)
 }
 
 fn decibels(amplitude: f64) -> f32 {

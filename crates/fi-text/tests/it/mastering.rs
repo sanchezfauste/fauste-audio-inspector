@@ -94,6 +94,24 @@ fn what_is_remarkable_is_said_with_its_place() {
 }
 
 #[test]
+fn only_music_that_is_loud_is_said_to_be_pushed() {
+    let mut report = full();
+    assert!(said("en-US", &report)[1].contains("pushed"));
+    report.mastering.loudness.as_mut().unwrap().integrated = -34.0;
+    let quiet = &said("en-US", &report)[1];
+    assert!(quiet.contains("low dynamic range") && !quiet.contains("pushed"));
+}
+
+#[test]
+fn samples_over_the_limit_are_not_said_to_be_between_samples() {
+    let mut report = full();
+    report.mastering.sample_peak_db = Some(1.1);
+    let all = said("en-US", &report).join("\n");
+    assert!(all.contains("goes over the limit by 1.2 dB"), "{all}");
+    assert!(!all.contains("Between its samples"), "{all}");
+}
+
+#[test]
 fn silence_and_short_tracks_say_why_there_is_no_figure() {
     let mut report = report();
     assert_eq!(said("en-US", &report).len(), 1);
@@ -177,6 +195,9 @@ fn the_dr_of_an_album_is_the_mean_of_its_tracks() {
         said.contains("DR 10.") && said.contains("−13.0 to −11.0 LUFS"),
         "{said}"
     );
+    // Halves go up, as in the published values.
+    let said = texts.album_mastering(&album(&[Some(8.0), Some(9.0)]));
+    assert!(said.unwrap().contains("DR 9."));
     assert_eq!(texts.album_mastering(&album(&[Some(8.0)])), None);
     assert_eq!(texts.album_mastering(&album(&[Some(8.0), None])), None);
 }

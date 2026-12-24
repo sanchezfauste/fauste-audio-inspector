@@ -108,7 +108,7 @@ is off centre. A loud master whose peaks were rounded instead of cut is not noti
 cut. **All the figures** has the rest.
 
 To compare two editions of an album, compare their DR and their loudness. Do not do it
-between a vinyl and a CD: the vinyl gives a higher DR even from the same master.
+between a vinyl and a CD: the vinyl can give a higher DR even from the same master.
 
 ## Rips and their logs
 

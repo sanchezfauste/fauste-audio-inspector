@@ -1,4 +1,4 @@
-use fi_model::{Dynamics, Marks, Mastering, Peak, Remark};
+use fi_model::{Dynamics, Loudness, Marks, Mastering, Peak, Remark};
 
 /// A usual track, of which nothing is said but its dynamics.
 fn usual() -> Mastering {
@@ -48,6 +48,27 @@ fn m2_a_peak_over_the_limit_is_said_beyond_the_error_of_the_measure() {
     let peak = |value| said(|m| m.true_peak = Some(Peak { value, at: 7 }));
     assert_eq!(peak(0.3), []);
     assert_eq!(peak(0.9), [Remark::OverLimit(Peak { value: 0.9, at: 7 })]);
+}
+
+#[test]
+fn m2_samples_over_the_limit_are_told_apart() {
+    let peak = Peak { value: 1.0, at: 7 };
+    let found = said(|m| (m.true_peak, m.sample_peak_db) = (Some(peak), Some(0.9)));
+    assert_eq!(found, [Remark::SamplesOverLimit(peak)]);
+}
+
+#[test]
+fn m3_only_loud_music_is_said_to_be_pushed() {
+    for (integrated, expected) in [(-9.0, Dynamics::Pushed), (-14.1, Dynamics::Narrow)] {
+        let mut mastering = usual();
+        mastering.dynamic_range = Some(5.0);
+        mastering.loudness = Some(Loudness {
+            integrated,
+            range: None,
+            loudest: None,
+        });
+        assert_eq!(mastering.remarks(), [Remark::Dynamics(expected)]);
+    }
 }
 
 #[test]

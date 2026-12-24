@@ -38,7 +38,8 @@ pub struct Mastering {
     pub true_peak: Option<Peak>,
     /// Of the samples, in dBFS.
     pub sample_peak_db: Option<f32>,
-    /// Before it is rounded. `None` in silence or below 3 seconds.
+    /// Before it is rounded. `None` below 3 seconds, and where there is too
+    /// little sound for it to mean something.
     pub dynamic_range: Option<f32>,
     /// Places where the wave is flat at its highest or lowest level.
     pub clipping: Marks,
@@ -57,13 +58,16 @@ pub struct Mastering {
     /// The quietest 0.4 seconds that are not complete silence, in dBFS.
     pub quietest_db: Option<f32>,
     pub spectrum: Vec<Band>,
-    /// The loudness of the 3 seconds that end at each second, in LUFS.
+    /// The loudness of the 3 seconds that end at each second, in LUFS, for
+    /// the first hundred hours.
     pub curve: Vec<Option<f32>>,
 }
 
 /// How much louder the loud moments are than the rest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dynamics {
+    /// Narrow, and loud as well.
+    Pushed,
     Narrow,
     Moderate,
     Wide,
@@ -74,7 +78,7 @@ pub enum Dynamics {
 pub enum Remark {
     /// M8: nothing was measured.
     Silent,
-    /// M8: too short for its dynamic range.
+    /// M8: too short, or with too little sound, for its dynamic range.
     TooShort,
     /// M3.
     Dynamics(Dynamics),
@@ -82,6 +86,8 @@ pub enum Remark {
     Clipped,
     /// M2: the peak between the samples.
     OverLimit(Peak),
+    /// M2: the same peak, when the samples themselves go over.
+    SamplesOverLimit(Peak),
     /// M4.
     Mono,
     /// M5.
@@ -101,6 +107,8 @@ impl Mastering {
     const CLIPPED_SAMPLES: u32 = 10;
     /// The error that the standard allows is of some tenths.
     const OVER_LIMIT_DB: f32 = 0.3;
+    /// As loud as streaming services play it, or more, in LUFS.
+    const LOUD: f32 = -14.0;
     const QUIETER_DB: f32 = 6.0;
     const OPPOSITE: f32 = -0.5;
     const OFFSET: f32 = 0.005;
@@ -115,8 +123,10 @@ impl Mastering {
         if self.silent.iter().all(|silent| *silent) {
             return vec![Remark::Silent];
         }
+        let is_loud = self.loudness.is_some_and(|l| l.integrated >= Self::LOUD);
         let mut out = vec![match self.dr() {
             None => Remark::TooShort,
+            Some(..=7) if is_loud => Remark::Dynamics(Dynamics::Pushed),
             Some(..=7) => Remark::Dynamics(Dynamics::Narrow),
             Some(8..=13) => Remark::Dynamics(Dynamics::Moderate),
             Some(14..) => Remark::Dynamics(Dynamics::Wide),
@@ -129,7 +139,12 @@ impl Mastering {
         let over = self
             .true_peak
             .filter(|peak| peak.value > Self::OVER_LIMIT_DB);
-        out.extend(over.map(Remark::OverLimit));
+        let of_samples = self.sample_peak_db.is_some_and(|peak| peak > 0.0);
+        out.extend(over.map(if of_samples {
+            Remark::SamplesOverLimit
+        } else {
+            Remark::OverLimit
+        }));
         if self.identical {
             out.push(Remark::Mono);
         }

@@ -155,8 +155,9 @@ listen-clicks-habit = There are { $count } single samples out of place. So many 
 
 heading-mastering = How is it mastered?
 mastering-silent = The track is silent, so there is nothing to measure.
-mastering-too-short = The track is too short to measure its dynamic range.
-mastering-narrow = Its peaks stand out little from the rest of the sound: it has a low dynamic range. That is usual in music pushed to sound loud.
+mastering-too-short = The track is too short, or has too little sound, to measure its dynamic range.
+mastering-pushed = Its peaks stand out little from the rest of the sound: it is loud, with a low dynamic range. That is usual in music pushed to sound loud.
+mastering-narrow = Its peaks stand out little from the rest of the sound: it has a low dynamic range. That is also how steady sounds are, such as an organ.
 mastering-moderate = Its peaks stand out somewhat from the rest of the sound: it has a medium dynamic range.
 mastering-wide = Its peaks stand out a lot from the rest of the sound: it has a high dynamic range. That is usual where the volume was not pushed.
 mastering-clipped = { $count ->
@@ -164,6 +165,7 @@ mastering-clipped = { $count ->
    *[other] The tops of the wave are cut flat in { $count } places, the first at { $at }. It can be heard as harshness, or be on purpose.
 }
 mastering-over-limit = Between its samples the wave goes over the limit by { $db } dB, at { $at }. Some equipment distorts there.
+mastering-samples-over-limit = The wave goes over the limit by { $db } dB, at { $at }. Some equipment distorts there.
 mastering-mono = Both channels are identical: it is mono, stored as stereo.
 mastering-silent-left = The left channel is silent all along.
 mastering-silent-right = The right channel is silent all along.
@@ -283,7 +285,7 @@ app-loudness = Loudness
 app-loudness-picture = Loudness along the track, between { $low } and { $high } LUFS
 app-spectrum = Average spectrum
 app-spectrum-picture = Average spectrum, with the most sound around { $hz }
-app-picture-nothing = There is nothing to draw: the track is silent or too short.
+app-picture-nothing = There is nothing to draw: the track is silent or too short, or its format is not one that can be measured.
 app-whole-track = The whole track
 
 app-close = Close
@@ -339,7 +341,10 @@ value-cutoff = { $khz } kHz, falls { $db } dB
 value-framing = { $codec }, score { $score }
 value-from = from { $khz } kHz
 value-at = { $value }, at { $at }
-value-clipping = { $count } places, up to { $longest } samples
+value-clipping = { $count ->
+    [one] 1 place, of { $longest } samples
+   *[other] { $count } places, up to { $longest } samples
+}
 value-of = { $parts } of { $of }
 
 format-pcm = PCM
