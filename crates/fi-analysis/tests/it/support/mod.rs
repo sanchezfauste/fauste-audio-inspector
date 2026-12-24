@@ -123,3 +123,37 @@ pub fn parts(channels: &[Vec<f32>], step: usize) -> Vec<Part> {
         })
         .collect()
 }
+
+/// A steep low-pass at `hz`, 240 Hz wide at 44.1 kHz and 90 dB deep.
+pub fn low_pass(channels: &[Vec<f32>], rate: u32, hz: f64) -> Vec<Vec<f32>> {
+    const TAPS: usize = 1023;
+    let cut = hz / f64::from(rate);
+    let filter: Vec<f32> = (0..TAPS)
+        .map(|n| {
+            let t = n as f64 - (TAPS / 2) as f64;
+            let sinc = if t == 0.0 {
+                2.0 * cut
+            } else {
+                (TAU * cut * t).sin() / (PI * t)
+            };
+            let phase = TAU * n as f64 / (TAPS - 1) as f64;
+            let blackman = 0.42 - 0.5 * phase.cos() + 0.08 * (2.0 * phase).cos();
+            (sinc * blackman) as f32
+        })
+        .collect();
+    let filtered = |c: &Vec<f32>| {
+        let padded = [&[0.0; TAPS / 2][..], c, &[0.0; TAPS / 2]].concat();
+        let sum = |w: &[f32]| w.iter().zip(&filter).map(|(a, b)| a * b).sum();
+        padded.windows(TAPS).map(sum).collect()
+    };
+    channels.iter().map(filtered).collect()
+}
+
+/// Twice the sample rate, with nothing new above the old highest frequency.
+pub fn doubled(channels: &[Vec<f32>], rate: u32) -> Vec<Vec<f32>> {
+    let stuffed: Vec<Vec<f32>> = channels
+        .iter()
+        .map(|c| c.iter().flat_map(|v| [2.0 * v, 0.0]).collect())
+        .collect();
+    low_pass(&stuffed, 2 * rate, 0.48 * f64::from(rate))
+}

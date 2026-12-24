@@ -22,3 +22,34 @@ pub const FRAMING_MIN_SCORE: f32 = 3.5;
 /// of the parts assessed.
 pub const FRAMING_MIN_PARTS: u32 = 3;
 pub const FRAMING_MIN_SHARE: f32 = 0.1;
+
+/// D1 and D4: how far the level falls at a wall, in dB.
+pub const WALL_DROP_DB: f32 = 18.0;
+/// D1 and D4: nothing above a wall may be this much louder than its foot.
+pub const WALL_RISE_DB: f32 = 6.0;
+/// D1 and D4: the sound needed below, in dB over rounding noise.
+pub const CUTOFF_MIN_SOUND_DB: f32 = 20.0;
+/// D1: where a wall is looked for. Higher up, converters have their own.
+pub const CUTOFF_MIN_HZ: f32 = 10_000.0;
+pub const CUTOFF_MAX_HZ: f32 = 20_500.0;
+/// D1: how far the wall may move along the track.
+pub const CUTOFF_SPREAD_HZ: f32 = 300.0;
+/// D1 and D4: the parts that must show it, and as a fraction.
+pub const CUTOFF_MIN_PARTS: u32 = 3;
+pub const CUTOFF_MIN_SHARE: f32 = 0.5;
+
+/// D3: the lowest band watched.
+pub const HOLE_MIN_HZ: f32 = 10_000.0;
+/// D3: a band is on, or off, at these levels over rounding noise.
+pub const HOLE_ON_DB: f32 = 18.0;
+pub const HOLE_OFF_DB: f32 = 3.0;
+/// D3: falls per second that make a part count.
+pub const HOLE_MIN_RATE: f32 = 2.0;
+pub const HOLE_MIN_PARTS: u32 = 3;
+pub const HOLE_MIN_SHARE: f32 = 0.25;
+
+/// D4: where the wall of a lower rate lies, as a fraction of its highest
+/// frequency.
+pub const RATE_WALL_REACH: (f32, f32) = (0.94, 1.01);
+/// D4: a band is empty below this level over rounding noise to 16 bits.
+pub const EMPTY_MAX_DB: f32 = 6.0;

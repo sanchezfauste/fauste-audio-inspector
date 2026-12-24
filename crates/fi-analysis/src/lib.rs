@@ -3,10 +3,18 @@
 
 #![deny(clippy::indexing_slicing)]
 
+mod bits;
 mod framing;
+mod holes;
 mod part;
+mod spectrum;
 mod thresholds;
 
+pub use bits::BitCounter;
 pub use framing::{FramingDetector, PartFraming, combine_framing};
+pub use holes::{HoleDetector, PartHoles, combine_holes};
 pub use part::Part;
+pub use spectrum::{
+    PartCutoff, PartSpectrum, PartWall, SpectrumDetector, combine_cutoffs, combine_walls,
+};
 pub use thresholds::THRESHOLDS_VERSION;
