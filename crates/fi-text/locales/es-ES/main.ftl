@@ -99,3 +99,24 @@ error-stereo-flac-32 = El FLAC estéreo de 32 bits todavía no es compatible.
 error-no-audio = El archivo no tiene audio.
 error-malformed = El archivo está mal formado: { $error }
 error-crashed = No se ha podido analizar el archivo por un error de la aplicación.
+
+## Headings of the explanation
+
+heading-why = ¿Por qué?
+heading-alternatives = ¿Qué más podría explicarlo?
+heading-advice = ¿Qué puedo hacer?
+heading-limits = Lo que esto no puede descartar
+heading-calibration = ¿Cuánto me puedo fiar?
+
+## Command line
+
+cli-about = Examina archivos de audio y explica lo que muestra su sonido. Los archivos solo se leen, y nada sale de este ordenador.
+cli-paths = Archivos, o carpetas con todo su contenido
+cli-why = Explica cada resultado por completo
+cli-lang = Idioma de los resultados: { $languages }
+cli-jobs = Archivos que se analizan a la vez
+cli-help = Muestra esta ayuda
+cli-version = Muestra la versión
+cli-exit-codes = Código de salida: 0 si no se ha encontrado nada, 1 si algún archivo es sospechoso o está dañado, 2 si alguno no se ha podido analizar.
+cli-no-audio = Aquí no hay archivos de audio.
+cli-not-analysed = No analizado

@@ -100,3 +100,24 @@ error-stereo-flac-32 = Stereo FLAC of 32 bits is not supported yet.
 error-no-audio = The file has no audio.
 error-malformed = The file is malformed: { $error }
 error-crashed = The file could not be analysed because of an error in the application.
+
+## Headings of the explanation
+
+heading-why = Why?
+heading-alternatives = What else could explain it?
+heading-advice = What can I do?
+heading-limits = What this cannot rule out
+heading-calibration = How reliable is this?
+
+## Command line
+
+cli-about = Examines audio files and explains what their sound shows. Files are only read, and nothing leaves this computer.
+cli-paths = Files, or folders with everything inside them
+cli-why = Explain each result in full
+cli-lang = Language of the results: { $languages }
+cli-jobs = Files analysed at the same time
+cli-help = Show this help
+cli-version = Show the version
+cli-exit-codes = Exit code: 0 if nothing was found, 1 if a file is suspicious or damaged, 2 if one could not be analysed.
+cli-no-audio = There are no audio files here.
+cli-not-analysed = Not analysed
