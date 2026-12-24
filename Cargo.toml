@@ -16,6 +16,7 @@ fi-decode = { path = "crates/fi-decode" }
 fi-dsp = { path = "crates/fi-dsp" }
 fi-analysis = { path = "crates/fi-analysis" }
 fi-calibration = { path = "crates/fi-calibration" }
+fi-text = { path = "crates/fi-text" }
 symphonia = { version = "0.6.1", default-features = false, features = [
   "aac", "aiff", "alac", "caf", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav",
   "all-meta", "opt-simd",
@@ -25,6 +26,9 @@ realfft = "3.5.1"
 rustfft = "6.4.1"
 thiserror = "2.0.21"
 md-5 = "0.11.0"
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
+unic-langid = "0.9.6"
 proptest = "1.11.0"
 tempfile = "3.27.0"
 
