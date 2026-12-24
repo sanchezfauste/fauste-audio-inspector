@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run it supersedes; every push to
+# master keeps its own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  changes:
+    name: changes
+    # A pull request that changes only documentation skips the Rust work
+    # below: skipped jobs count as passed for the required checks. No Rust
+    # code reads these paths. Pushes to master run everything, and so does a
+    # pull request when the filter or this job fails (the jobs below test for
+    # 'false') or when it changes more files than the API lists (3000).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ github.event_name != 'pull_request' || github.event.pull_request.changed_files > 2900 || steps.filter.outcome != 'success' || steps.filter.outputs.code == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!*.md'
+              - '!.github/**/*.md'
+              - '!crates/**/*.md'
+
+  test:
+    name: test (${{ matrix.os }})
+    needs: changes
+    # A matrix job skipped as a whole reports one check named after the
+    # unexpanded matrix, never the three required ones: on a docs-only pull
+    # request the job runs on every system and skips its steps instead.
+    if: ${{ !cancelled() }}
+    env:
+      CODE: ${{ needs.changes.outputs.code != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CODE == 'true'
+      - name: Install the pinned toolchain
+        if: env.CODE == 'true'
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        if: env.CODE == 'true'
+      - run: cargo fmt --all --check
+        if: env.CODE == 'true'
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        if: env.CODE == 'true'
+        shell: bash
+      # The suite runs once, instrumented for test coverage (cargo-llvm-cov),
+      # and the report goes to the `sonarqube` job.
+      - run: rustup component add llvm-tools-preview
+        if: env.CODE == 'true'
+      - uses: taiki-e/install-action@v2
+        if: env.CODE == 'true'
+        with:
+          tool: cargo-llvm-cov
+      - run: cargo llvm-cov --no-report --workspace --locked --no-fail-fast
+        if: env.CODE == 'true'
+        shell: bash
+      # Coverage is informative: a failing test still leaves a report. Its
+      # paths are made relative to the repository root so the three systems'
+      # reports match the same files, and hit counts are capped at the
+      # largest 32-bit integer, the most SonarQube reads (a hot DSP loop runs
+      # billions of times).
+      - name: Write the coverage report
+        if: ${{ !cancelled() && env.CODE == 'true' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          cargo llvm-cov report --lcov --output-path "lcov-$RUNNER_OS.info"
+          ROOT="${GITHUB_WORKSPACE//\\//}" perl -pi -e \
+            'if (/^SF:/) { s{\\}{/}g; s{^SF:\Q$ENV{ROOT}\E/}{SF:}i }
+             s{^(?:DA:\d+,|FNDA:|BRDA:[^,]+,[^,]+,[^,]+,)\K(\d+)}{$1 > 2147483647 ? 2147483647 : $1}e' \
+            "lcov-$RUNNER_OS.info"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && env.CODE == 'true' }}
+        continue-on-error: true
+        with:
+          name: lcov-${{ runner.os }}
+          path: lcov-${{ runner.os }}.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  sonarqube:
+    name: SonarQube
+    # Informative only: the analysis never blocks a pull request. Pull
+    # requests from forks and Dependabot get no secrets, so they skip it.
+    needs: [changes, test]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, for blame and new-code detection
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lcov-*
+          path: coverage
+          merge-multiple: true
+      - uses: actions/cache@v6
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      - name: SonarQube scan
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@v8
+
+  deny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
