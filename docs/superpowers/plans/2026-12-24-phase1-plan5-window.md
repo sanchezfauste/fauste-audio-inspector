@@ -4,7 +4,7 @@
 
 **Goal:** `fauste-audio-inspector`, a window in which a person drops an album, reads what each file shows, and sees the evidence on a spectrogram; and the machinery to publish releases once the calibration allows it.
 
-**Architecture:** `fi-analysis` gains a bounded spectrogram, filled in the same pass as the detectors, and a function that computes one region again. `fi-app` splits into a state without egui (`session`), which owns the pool and receives results through a channel, and views that only read it. Texts come from `fi-text`.
+**Architecture:** `fi-analysis` gains a bounded spectrogram of a file or of a region of it, computed on demand. `fi-app` splits into a state without egui (`session`), which owns the pool and receives results through a channel, and views that only read it. Texts come from `fi-text`.
 
 **Tech Stack:** Rust 1.98.1, eframe and egui 0.38, egui-phosphor 0.15, egui_kittest 0.38, rfd 0.18, serde and toml, tracing with tracing-appender, release-please v5.
 
@@ -27,27 +27,26 @@ Those of plans 1 to 4, and:
 
 1. **A whole collection dropped at once (thousands of files).** Expect: the window answers while it is listed and analysed; the list draws only the rows in view; memory stays bounded. Tasks 1, 2 and 3.
 2. **A row removed, or everything cancelled, while its file is analysed.** Expect: a late result does not bring the row back or reach another row. Task 2.
-3. **A file that is moved or deleted after its analysis.** Expect: the result stays; the zoom says that the file cannot be read. Tasks 1 and 4.
+3. **A file that is moved or deleted after its analysis.** Expect: the result stays; the spectrogram says that the file cannot be read. Tasks 1 and 4.
 4. **A person without a mouse, or with a screen reader.** Expect: rows, `[show]`, the folded parts and the terms can be reached by keyboard and have names. Tasks 3 and 4.
 5. **A damaged settings file, or a folder that cannot be written.** Expect: the window opens with defaults and says that settings are not kept. Task 5.
 
 ---
 
-### Task 1: Spectrogram (`fi-analysis::Spectrogram`)
+### Task 1: Spectrogram (`fi-analysis::spectrogram`)
 
-**Files:** create `crates/fi-analysis/src/spectrogram.rs`, `crates/fi-analysis/tests/it/spectrogram.rs`; modify `analyze.rs`, `lib.rs`.
+**Files:** create `crates/fi-analysis/src/spectrogram.rs`, `crates/fi-analysis/tests/it/spectrogram.rs`; modify `lib.rs`.
 
 **Produces:**
-- `pub struct Spectrogram { pub range: FrameRange, pub columns: usize, pub rows: usize, pub channels: usize, .. }` with `level(channel: Option<usize>, column: usize, row: usize) -> Option<f32>` in dBFS; `None` as channel is the average power of all. Row 0 is 0 Hz and the last one half of the sample rate.
-- `pub const MAX_COLUMNS: usize = 1024`, `pub const ROWS: usize = 512`; one byte per cell, 0.5 dB steps from 0 to −127.5 dBFS.
-- `Report::spectrogram: Spectrogram`.
-- `pub fn region(path: &Path, range: FrameRange, columns: usize, cancel: &AtomicBool) -> Result<Option<Spectrogram>, OpenError>`.
+- `pub fn spectrogram(path: &Path, range: Option<FrameRange>, cancel: &AtomicBool) -> Result<Option<Spectrogram>, OpenError>`; without a range, the whole file.
+- `pub struct Spectrogram { pub range: FrameRange, pub sample_rate: u32, .. }` with `columns() -> usize`, `channels() -> usize`, `column_range(column) -> FrameRange` and `level(channel: Option<usize>, column, row) -> Option<f32>` in dBFS; `None` as channel is the average power of all. Row 0 is 0 Hz and the last one half of the sample rate.
+- `Spectrogram::MAX_COLUMNS: usize = 1024`, `Spectrogram::ROWS: usize = 513`; one byte per cell, 0.5 dB steps from 0 to −127.5 dBFS.
 
-A column covers a number of frames that doubles, joining columns in pairs by their highest level, whenever the 1024 are full: the length need not be known. A full-scale sine reads 0 dBFS.
+It is computed when a track is chosen, and not kept in the report: 1 MB for each track of a large collection would take gigabytes. A column covers a number of frames that doubles, joining columns in pairs by their highest level, whenever the 1024 are full: the length need not be known. A full-scale sine reads 0 dBFS.
 
-- [ ] **Step 1: Failing tests:** `a_full_scale_sine_reads_0_dbfs_in_its_row`; `a_cutoff_shows_at_its_frequency`; `a_click_is_not_averaged_away` (one loud block survives the joining); `a_long_signal_keeps_at_most_1024_columns`; `silence_is_the_lowest_level`; `channels_are_apart_and_the_average_is_of_power`; `a_region_agrees_with_the_overview`; `a_region_of_a_missing_file_is_an_error`; `a_cancelled_region_is_none`; `an_empty_file_has_no_columns`.
-- [ ] **Step 2–4:** FAIL, implement, PASS, gate. The speed of `analyze` may fall by 10 % at most; measure before and after.
-- [ ] **Step 5: Commit** `feat(analysis): keep a spectrogram of each file`
+- [ ] **Step 1: Failing tests:** `a_full_scale_sine_reads_0_dbfs_in_its_row`; `a_click_is_seen_at_its_time` (one loud sample in a long silence survives the joining); `a_long_signal_keeps_at_most_1024_columns`; `silence_is_the_lowest_level`; `channels_are_apart_and_the_average_is_of_power`; `a_region_agrees_with_the_whole`; `a_missing_file_is_an_error`; `a_cancelled_one_is_none`; `an_empty_file_has_no_columns`; `damage_does_not_move_what_follows`.
+- [ ] **Step 2–4:** FAIL, implement, PASS, gate. A five-minute CD track in under 2 s in release.
+- [ ] **Step 5: Commit** `feat(analysis): compute spectrograms`
 
 ### Task 2: Session (`fi-app::session`)
 
@@ -75,9 +74,9 @@ An empty window invites to drop files, with the two buttons. Rows are grouped by
 
 **Produces:** `pub struct View { pub range: FrameRange, pub hz: (f32, f32), pub channel: Option<usize> }`; `View::{zoom, pan, reset}` as pure functions; `[show]` sets `range` to that of the evidence and marks it, and marks its frequency when it has one.
 
-Colours: a perceptually uniform dark-to-light scale, with a dBFS legend. Wheel zooms time, Ctrl + wheel frequency, dragging moves; buttons and keys do the same. A zoom below the detail of the overview asks for `region` in the background and shows the overview meanwhile; a newer request cancels the older.
+Colours: a perceptually uniform dark-to-light scale, with a dBFS legend. Wheel zooms time, Ctrl + wheel frequency, dragging moves; buttons and keys do the same. A zoom below the detail of the whole asks for its region in the background and shows the whole meanwhile; a newer request cancels the older.
 
-- [ ] **Step 1: Failing tests:** `zoom_keeps_the_point_under_the_pointer`; `a_view_never_leaves_the_track`; `show_moves_to_the_evidence_and_marks_it`; `the_readout_gives_time_frequency_and_level`; `a_newer_zoom_replaces_the_older`; `a_missing_file_is_said_and_the_overview_stays`; `keys_do_what_the_wheel_does`; `the_colour_scale_grows_in_lightness`.
+- [ ] **Step 1: Failing tests:** `zoom_keeps_the_point_under_the_pointer`; `a_view_never_leaves_the_track`; `show_moves_to_the_evidence_and_marks_it`; `the_readout_gives_time_frequency_and_level`; `a_newer_zoom_replaces_the_older`; `a_missing_file_is_said_and_the_result_stays`; `keys_do_what_the_wheel_does`; `the_colour_scale_grows_in_lightness`.
 - [ ] **Step 2–4:** FAIL, implement, PASS, gate; screenshot. **Step 5: Commit** `feat(app): show the evidence on a spectrogram`
 
 ### Task 5: Settings, About, logs and documents
@@ -104,4 +103,4 @@ As in Fauste Player, without its stores, site, signing or phone parts. The archi
 ## Self-Review
 
 - **Coverage:** §8 adding, list, why and terms → tasks 2 and 3; spectrogram → 1 and 4; settings and about → 5; §9 unchanged files and logs → 5; §10 UI tests → 3 to 5; §11 releases → 6. Installers are Phase 5 of the roadmap.
-- **Types:** `Spectrogram` and `region` (task 1) are what task 4 uses; `Session` and `Track` (task 2) what tasks 3 and 4 use.
+- **Types:** `Spectrogram` and `spectrogram` (task 1) are what task 4 uses; `Session` and `Track` (task 2) what tasks 3 and 4 use.
