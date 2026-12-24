@@ -89,7 +89,31 @@ memory. None of them changes the result of the track.
 - **D9 cut end:** sound in the last 10 ms that does not fade. It is said only of a
   whole folder, when the next track does not start with sound.
 
-More than 8 dropouts or 12 clicks are taken as part of the recording.
+More than 8 dropouts, 8 stuck places or 12 clicks are taken as part of the
+recording. So is a wave that is flat around the stuck place as well: a square, one held
+on purpose, or audio of few bits.
+
+## Mastering (`mastering.rs`)
+
+`MasteringMeter` takes every block, of lossy files too, and holds a tenth of a second.
+What to say of its figures is decided in `fi-model::mastering` (rules M1 to M8 of the
+[phase 3 design](../superpowers/specs/2026-12-24-phase3-mastering-design.md)).
+
+- **Loudness, its range and the true peak** come from the `ebur128` crate. The tests make
+  signals 1 to 5, 9, 10 and 15 to 19 of EBU Tech 3341 and 1 to 4 of Tech 3342, and
+  ask for the tolerances of those documents. The ones that need audio of the EBU are
+  not covered.
+- **Dynamic range:** blocks of 3 s; per channel, its second highest peak over the
+  quadratic mean of the loudest fifth of the blocks; the mean of the channels that have
+  sound. Against 40 published values of three albums, 37 are the same and three differ by one.
+  Those albums are DSD, so the comparison goes through a conversion to PCM that was not the same.
+- **Clipping:** 3 equal samples or more at the highest or lowest level of the channel, if
+  that is above −1 dBFS, counted in places of 10 ms. Of the 130 reference recordings,
+  one has enough to be told.
+- **Average spectrum:** frames of 8192 samples with a Hann window, added by thirds of an
+  octave, where a sine of full scale is 0 dB.
+
+It adds about 7 % to the time of an analysis.
 
 ## What the results cannot rule out
 

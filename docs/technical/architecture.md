@@ -44,8 +44,8 @@ I/O.
 - **The sum of a whole disc** is combined from those of its tracks, with the
   silence that the log states before the first one.
 - Sums of files are kept apart: editing a tag changes a file, not its audio.
-- **In the window** a folder is looked at in a thread of its own once its last
-  track is done, and again whenever one of its tracks changes. Only a folder with
+- **In the window** folders are looked at one after another in a thread of their own,
+  each once its last track is done, and again whenever one of its tracks changes. Only a folder with
   all of its audio files in the list is an album.
 
 ## The window

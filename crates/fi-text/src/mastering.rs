@@ -223,7 +223,7 @@ impl Texts {
     /// A frequency as it is read: `63 Hz`, `1.3 kHz`.
     pub fn hz(&self, hz: f32) -> String {
         if hz < 1000.0 {
-            format!("{hz:.0} Hz")
+            format!("{:.0} Hz", hz.round())
         } else {
             format!("{} kHz", self.decimal(hz / 1000.0, 1))
         }

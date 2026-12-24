@@ -13,6 +13,8 @@ track to see its explanation:
 - **Worth a listen** points at moments that may be damage: an instant of complete
   silence, a wave that stays still, or a click. Music does all of that on purpose
   too, so it does not change the result. Most small clicks are not found.
+- **How is it mastered?** gives the usual figures and what stands out. See
+  [below](#how-it-was-mastered).
 - **What else could explain it?** gives the innocent reasons.
 - **What can I do?** suggests the next step.
 - Underlined words are explained when you point at them, or reach them with Tab.
@@ -37,6 +39,12 @@ level.
 
 For the keyboard, first go to the spectrogram with Tab or a click. In a file made from an MP3,
 the top is often black from one frequency up, like a cut with scissors.
+
+### Loudness and average spectrum
+
+The same place shows two more pictures. **Loudness** draws how loud each moment is
+to the ear, with a line for the whole track. **Average spectrum** shows how much
+sound there is in the low, middle and high frequencies.
 
 ### Settings
 
@@ -81,6 +89,26 @@ Being intact says nothing about where the audio comes from.
 - **Upsampling.** A file at 96 kHz whose sound stops where that of a CD does
   may have been raised. It is never more than suspicious for now.
 - **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
+
+## How it was mastered
+
+It does not change the result: a genuine record can be loud, and a wide one can come
+from an MP3. There is no mark, because which one sounds better is for you to say.
+
+| Figure | What it tells |
+|---|---|
+| **DR** (dynamic range) | How far the peaks are above the loudest passages. Up to 7 is called low here, 8 to 13 medium, and 14 or more high; the limits are ours. It is worked out like the values published for many albums, and may differ from them by one. |
+| **LUFS** (loudness) | How loud it is. Closer to zero is louder: −8 is a very loud record, −20 a quiet one. |
+| **LRA** (loudness range) | How much the loudness changes along the track. |
+| **dBTP** (true peak) | The highest point of the wave, also between samples. Above 0, some equipment distorts. |
+
+It also says, when it happens, that the peaks are cut flat, that both channels are the
+same, that one is silent or much quieter, that they cancel each other, or that the wave
+is off centre. A loud master whose peaks were rounded instead of cut is not noticed as
+cut. **All the figures** has the rest.
+
+To compare two editions of an album, compare their DR and their loudness. Do not do it
+between a vinyl and a CD: the vinyl gives a higher DR even from the same master.
 
 ## Rips and their logs
 
