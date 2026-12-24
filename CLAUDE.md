@@ -62,6 +62,8 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run (one integration binary per crate)
 cargo deny check                                # after dependency changes
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
+cargo run --release -p fi-decode --example integrity -- <files or folders>   # one line per file
+(cd fuzz && cargo +nightly fuzz run decode corpus/decode ../crates/fi-decode/tests/fixtures -- -max_total_time=60)
 ```
 
 Only commit when fmt, clippy and the whole test suite pass:
@@ -156,10 +158,11 @@ every locale file.
 |---|---|
 | `crates/fi-model` | Domain types and pure rules: streams, integrity (verdicts from plan 2) |
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
+| `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |
 | `docs/technical` | Technical documentation |
-| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), Dependabot, the PR and issue templates |
+| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), Dependabot, the PR and issue templates |
 | `scripts/` | `check-commits.sh` |
 
 ## Testing notes

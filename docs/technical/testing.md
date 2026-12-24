@@ -1,0 +1,41 @@
+# Testing
+
+```sh
+cargo test --workspace                    # no audio device or display needed
+cargo test -p fi-decode --test it faults::  # one test file
+```
+
+## Layout
+
+Each crate has one integration test binary, `tests/it/main.rs`, with one
+module per topic. Pure rules in `fi-model` have one test each.
+
+## Test audio
+
+- **Written by the tests.** `tests/it/support/` in `fi-decode` has a WAV
+  writer and an uncompressed FLAC writer. The FLAC writer knows where each
+  frame starts, so a test damages a known frame and expects its exact
+  position.
+- **Fixtures.** `crates/fi-decode/tests/fixtures/` holds half a second of a
+  synthetic signal in every format. Its README has the commands that made it.
+- **Reference recordings** are never committed (spec §6.1).
+
+## Fuzzing
+
+`fuzz/` is a workspace of its own with one target, `decode`: any bytes must
+give a result or a named error. The fixtures are its seeds. The `fuzz`
+workflow runs it for five minutes every night.
+
+```sh
+cd fuzz && cargo +nightly fuzz run decode corpus/decode \
+  ../crates/fi-decode/tests/fixtures -- -max_total_time=60
+```
+
+## Checking against your own files
+
+```sh
+cargo run --release -p fi-decode --example integrity -- <files or folders>
+```
+
+It prints one line per file. For FLAC, the reference tool must agree:
+`flac -ts <files>`.

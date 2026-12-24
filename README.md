@@ -32,7 +32,7 @@ are never modified.
 
 ## Contents
 
-[What it will tell you](#what-it-will-tell-you) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Sibling projects](#sibling-projects) · [Working with AI agents](#working-with-ai-agents) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
+[What it will tell you](#what-it-will-tell-you) · [Formats](#formats) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Sibling projects](#sibling-projects) · [Working with AI agents](#working-with-ai-agents) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
 
 ## What it will tell you
 
@@ -51,6 +51,13 @@ are never modified.
 It never shows a "probability of being fake". That depends on how common
 fakes are among your own files, which no program can know. It shows what it
 measured, and how the same result behaved on recordings of proven origin.
+
+## Formats
+
+FLAC, ALAC, WAV, AIFF and CAF; MP3, AAC (M4A) and Ogg Vorbis are also read,
+to say what they are. Only FLAC carries a checksum of its audio, so only a
+FLAC can be called intact: for the others the answer is "damaged" or "cannot
+be verified". DSD, WavPack, Monkey's Audio and Opus are planned.
 
 ## Build from source
 
@@ -87,6 +94,9 @@ cargo clippy --workspace --all-targets -- -D warnings  # lint (CI fails on any w
 cargo test --workspace                                 # all tests: no audio device or display needed
 cargo deny check                                       # licences, advisories, sources
 git config core.hooksPath .githooks                    # enable the Conventional Commits hook
+
+# Check the integrity of your own files, one line for each
+cargo run --release -p fi-decode --example integrity -- <files or folders>
 ```
 
 ### Rules the code follows

@@ -7,6 +7,8 @@ These pages describe what is **implemented** and how.
 | Document | Content |
 |---|---|
 | [Architecture](architecture.md) | Crates, dependency direction, design principles |
+| [Decoding](decoding.md) | How samples stay exact, which faults are found and how, known limits |
+| [Testing](testing.md) | Test layout, fixtures, fuzzing, checks against local audio |
 
 The implementation plans in [`docs/superpowers/plans`](../superpowers/plans)
 record how each part was built.
