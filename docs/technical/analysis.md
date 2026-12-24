@@ -1,0 +1,78 @@
+# Analysis
+
+`fi-analysis` streams a file once through the detectors of spec §5 and returns
+a `Report`. The detectors measure; the rules in `fi-model` decide what it
+means.
+
+> **Not calibrated.** Every threshold is provisional until plan 3, and
+> `TRUST` is off for every detector, so nothing can be "almost certain" yet
+> (rule V9).
+
+## Parts
+
+A track is looked at in parts of 32 768 frames, one every 10 s, or closer
+together in short tracks to have about 8. Every detector answers for each
+part: found, not found, or *too little sound to tell*. The last is never
+counted as "not found". A track under 5 s, or with fewer than 4 parts that
+could be assessed, is `NotAssessed` (V8). Effective bits are counted over
+every sample instead.
+
+## Detectors
+
+### D1 Cutoff (`spectrum.rs`)
+
+The mean spectrum of a part, in dB over the noise of rounding to 16 bits. A
+wall is the steepest fall between 10 kHz and the top, over 300 Hz, if nothing
+rises again after it. Levels are averaged in dB, so that one tone does not
+pass for a band with sound. It counts when it is steep, below 20.5 kHz, and
+at the same frequency in most parts.
+
+### D2 Codec framing (`framing.rs`)
+
+A lossy encoder transforms the audio in blocks and rounds each line, most of
+the weak ones to zero. The same transform on the decoded audio, with its
+blocks in the same place, gives those zeros back. One sample to the side they
+are gone.
+
+- For each of the 576 (MP3) or 1024 (AAC, Vorbis) alignments, the statistic is
+  the mean of ln(1 + |line| / rounding noise) between 6 and 15.5 kHz over
+  eight blocks. Zeros count for almost nothing, however loud the rest is.
+- The score is how far the lowest alignment lies below the median of all, in
+  robust standard deviations.
+- It is measured on each channel and, for stereo, on the sum and the
+  difference: joint-stereo encoders round those.
+- AAC is tried with its two windows. Vorbis moves its blocks by multiples of
+  128 samples, so its alignments are compared modulo 128.
+- Evidence needs one alignment shared by several parts.
+
+Two things that are not a codec can look like one, and are left out: a dip
+shared by the neighbouring alignments, and a sound that repeats after one or
+two blocks, such as a steady click.
+
+### D3 Band holes (`holes.rs`)
+
+A 1 kHz band above 10 kHz that falls from clear sound to rounding noise within
+two hops of 512 samples while the band below goes on. Sound that dies away
+takes longer.
+
+### D4 Upsampling (`spectrum.rs`)
+
+For files above 44.1 kHz: a wall between 94 % and 101 % of the highest
+frequency of a lower rate, and whether anything lies above it. 32 kHz is not
+among the lower rates: its wall at 16 kHz is also what an MP3 at 128 kbps
+leaves.
+
+### D5 Effective bits (`bits.rs`)
+
+The lowest bit that any sample of any channel uses.
+
+## What the results cannot rule out
+
+`Report::limits` lists it for each file: high-bitrate lossy sources, lossy
+sources whose sample rate was changed, codecs without a detector, codec
+framing above 48 kHz, and padding hidden by gain or dither.
+
+## Speed
+
+About 0.3 s of work per part. A CD of 9 tracks took 19 s with three
+processes on a desktop computer.

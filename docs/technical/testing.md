@@ -19,6 +19,9 @@ module per topic. Pure rules in `fi-model` have one test each.
 - **Unusual healthy files.** `tests/it/healthy.rs` collects files that are
   whole but odd (tags at the end, unknown length, several streams). None may
   be called damaged. A false alarm found later gets its test there.
+- **Synthetic music and a simulated codec.** `tests/it/support/` in
+  `fi-analysis` writes notes over noise, and codes them with a real MDCT and
+  rounding, so that the right answer of each detector is known.
 - **Fixtures.** `crates/fi-decode/tests/fixtures/` holds half a second of a
   synthetic signal in every format. Its README has the commands that made it.
 - **Reference recordings** are never committed (spec §6.1).

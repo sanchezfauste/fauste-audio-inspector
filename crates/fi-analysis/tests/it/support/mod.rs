@@ -157,3 +157,31 @@ pub fn doubled(channels: &[Vec<f32>], rate: u32) -> Vec<Vec<f32>> {
         .collect();
     low_pass(&stuffed, 2 * rate, 0.48 * f64::from(rate))
 }
+
+/// Writes a WAV of 16 or 24 bits; 24 bits get the exact value of the sample.
+pub fn wav(path: &std::path::Path, rate: u32, bits: u16, channels: &[Vec<f32>]) {
+    let full = f64::from(1u32 << (bits - 1));
+    let bytes = usize::from(bits / 8);
+    let mut data: Vec<u8> = Vec::new();
+    for n in 0..channels[0].len() {
+        for channel in channels {
+            let v = (f64::from(channel[n]) * full)
+                .round()
+                .clamp(-full, full - 1.0) as i32;
+            data.extend(&v.to_le_bytes()[..bytes]);
+        }
+    }
+    let align = channels.len() as u32 * u32::from(bits / 8);
+    let mut out = b"RIFF".to_vec();
+    out.extend((36 + data.len() as u32).to_le_bytes());
+    out.extend(b"WAVEfmt \x10\0\0\0\x01\0");
+    out.extend((channels.len() as u16).to_le_bytes());
+    out.extend(rate.to_le_bytes());
+    out.extend((rate * align).to_le_bytes());
+    out.extend((align as u16).to_le_bytes());
+    out.extend(bits.to_le_bytes());
+    out.extend(b"data");
+    out.extend((data.len() as u32).to_le_bytes());
+    out.extend(data);
+    std::fs::write(path, out).unwrap();
+}

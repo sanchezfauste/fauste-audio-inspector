@@ -3,6 +3,7 @@
 
 #![deny(clippy::indexing_slicing)]
 
+mod analyze;
 mod bits;
 mod framing;
 mod holes;
@@ -10,6 +11,7 @@ mod part;
 mod spectrum;
 mod thresholds;
 
+pub use analyze::{Limit, Report, analyze};
 pub use bits::BitCounter;
 pub use framing::{FramingDetector, PartFraming, combine_framing};
 pub use holes::{HoleDetector, PartHoles, combine_holes};

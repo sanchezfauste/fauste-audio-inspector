@@ -1,6 +1,8 @@
 //! Every threshold of the detectors, in one versioned table (spec §5). They
 //! are not configuration: changing one means calibrating again.
 
+use fi_model::Trust;
+
 /// Raised with every change below. Version 0 is not calibrated.
 pub const THRESHOLDS_VERSION: u32 = 0;
 
@@ -53,3 +55,19 @@ pub const HOLE_MIN_SHARE: f32 = 0.25;
 pub const RATE_WALL_REACH: (f32, f32) = (0.94, 1.01);
 /// D4: a band is empty below this level over rounding noise to 16 bits.
 pub const EMPTY_MAX_DB: f32 = 6.0;
+
+/// Parts of a track: one every so many seconds, or closer together in short
+/// tracks to have about this many.
+pub const PART_SECONDS: u64 = 10;
+pub const USUAL_PARTS: u64 = 8;
+/// V8: a shorter track, or fewer parts with enough sound, is not assessed.
+pub const MIN_SECONDS: u64 = 5;
+pub const MIN_ASSESSED_PARTS: usize = 4;
+
+/// V9: no detector has passed calibration yet.
+pub const TRUST: Trust = Trust {
+    cutoff: false,
+    framing: false,
+    holes: false,
+    upsampling: false,
+};

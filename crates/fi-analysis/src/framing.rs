@@ -28,8 +28,6 @@ const BLOCKS: usize = 8;
 const BLOCK_LENGTHS: [usize; 4] = [MP3_LINES, 2 * MP3_LINES, LINES, 2 * LINES];
 /// Vorbis moves its long blocks by multiples of a short one.
 const VORBIS_STEP: u64 = 128;
-/// The highest sample rate these codecs are commonly used at.
-const MAX_RATE: u32 = 48_000;
 
 /// The alignment that stands out most in one part.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,6 +47,9 @@ pub struct FramingDetector {
 }
 
 impl FramingDetector {
+    /// The highest sample rate these codecs are commonly used at.
+    pub const MAX_RATE: u32 = 48_000;
+
     pub fn new(rate: u32) -> Self {
         Self {
             rate,
@@ -64,7 +65,7 @@ impl FramingDetector {
     /// `None` when the part cannot be assessed: too short, or without enough
     /// sound in the band.
     pub fn part(&mut self, part: &Part) -> Option<PartFraming> {
-        if self.rate > MAX_RATE {
+        if self.rate > Self::MAX_RATE {
             return None;
         }
         let mut best: Option<PartFraming> = None;

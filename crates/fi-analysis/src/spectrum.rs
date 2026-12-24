@@ -47,6 +47,11 @@ pub enum PartWall {
 }
 
 impl SpectrumDetector {
+    /// Whether a file at this rate can have been raised from a lower one.
+    pub fn may_be_raised(rate: u32) -> bool {
+        SOURCE_RATES.iter().any(|source| *source < rate)
+    }
+
     pub fn new(rate: u32) -> Self {
         Self {
             rate,

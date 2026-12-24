@@ -63,6 +63,7 @@ cargo test -p <crate> --test it <file>::<name>  # focused run (one integration b
 cargo deny check                                # after dependency changes
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 cargo run --release -p fi-decode --example integrity -- <files or folders>   # one line per file
+cargo run --release -p fi-analysis --example report -- <files>                # the detectors, not calibrated yet
 (cd fuzz && cargo +nightly fuzz run decode corpus/decode ../crates/fi-decode/tests/fixtures -- -max_total_time=60)
 ```
 
@@ -156,8 +157,10 @@ every locale file.
 
 | Path | Content |
 |---|---|
-| `crates/fi-model` | Domain types and pure rules: streams, integrity (verdicts from plan 2) |
+| `crates/fi-model` | Domain types and pure rules: streams, integrity, evidence, the verdict rules |
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
+| `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank |
+| `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), and every threshold in `src/thresholds.rs` |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |
