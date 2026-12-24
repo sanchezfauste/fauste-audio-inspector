@@ -1,0 +1,12 @@
+# Fauste Audio Inspector — Technical documentation
+
+For developers and maintainers. The binding design is the spec,
+[`docs/superpowers/specs/2026-12-24-fauste-audio-inspector-design.md`](../superpowers/specs/2026-12-24-fauste-audio-inspector-design.md).
+These pages describe what is **implemented** and how.
+
+| Document | Content |
+|---|---|
+| [Architecture](architecture.md) | Crates, dependency direction, design principles |
+
+The implementation plans in [`docs/superpowers/plans`](../superpowers/plans)
+record how each part was built.
