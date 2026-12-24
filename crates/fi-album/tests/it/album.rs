@@ -9,10 +9,11 @@ use fi_model::{Level, RipVerdict, TrackSums};
 use md5::{Digest, Md5};
 use tempfile::{TempDir, tempdir};
 
-/// A second of noise that no other seed gives.
+/// 0.7 s of noise that no other seed gives: less than one part, so that the
+/// detectors, which are not tested here, have nothing to do.
 fn wav(seed: u32, rate: u32) -> Vec<u8> {
     let mut state = seed * 2 + 1;
-    let data: Vec<u8> = (0..rate * 4)
+    let data: Vec<u8> = (0..rate * 7 / 10 * 4)
         .map(|_| {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (state >> 24) as u8

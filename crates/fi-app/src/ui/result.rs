@@ -45,7 +45,7 @@ pub fn show(
     texts: &Texts,
     track: &Track,
     shown: Option<&Shown>,
-    album: Option<&AlbumExplanation>,
+    (album, album_mastering): (Option<&AlbumExplanation>, Option<&str>),
 ) -> Option<Asked> {
     let mut asked = None;
     let look = look(texts, &track.state);
@@ -99,6 +99,7 @@ pub fn show(
     for (heading, found) in [
         ("heading-why", &explanation.evidence),
         ("heading-listen", &explanation.listen),
+        ("heading-mastering", &explanation.mastering),
     ] {
         if !found.is_empty() {
             part(ui, texts, heading, true, |ui| {
@@ -110,11 +111,16 @@ pub fn show(
             });
         }
     }
-    if let Some(album) = album {
+    if album.is_some() || album_mastering.is_some() {
         part(ui, texts, "heading-album", true, |ui| {
-            let title = RichText::new(&album.headline);
-            ui.label(title.family(FontFamily::Name(theme::SEMIBOLD.into())));
-            for line in album.lines.iter().chain(&album.notes) {
+            if let Some(album) = album {
+                let title = RichText::new(&album.headline);
+                ui.label(title.family(FontFamily::Name(theme::SEMIBOLD.into())));
+            }
+            let said = album
+                .into_iter()
+                .flat_map(|a| a.lines.iter().chain(&a.notes));
+            for line in said.map(String::as_str).chain(album_mastering) {
                 sentence(ui, texts, line);
                 ui.add_space(4.0);
             }

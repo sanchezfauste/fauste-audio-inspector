@@ -147,6 +147,7 @@ impl Texts {
                 ("figure-thresholds", report.thresholds_version.to_string()),
             ]);
         }
+        figures.extend(self.mastering_figures(report));
         figures
             .into_iter()
             .map(|(name, value)| (text(name), value))

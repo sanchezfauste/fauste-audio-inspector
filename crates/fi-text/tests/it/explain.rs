@@ -47,6 +47,7 @@ pub fn report() -> Report {
         thresholds_version: 1,
         damage: None,
         sums: None,
+        mastering: fi_model::Mastering::default(),
     }
 }
 
@@ -108,6 +109,7 @@ fn everything(explanation: &Explanation) -> String {
         summary,
         evidence,
         listen,
+        mastering,
         alternatives,
         advice,
         limits,
@@ -115,7 +117,8 @@ fn everything(explanation: &Explanation) -> String {
     } = explanation;
     let mut all = vec![headline.clone()];
     all.extend(summary.clone());
-    all.extend(evidence.iter().chain(listen).map(|e| e.text.clone()));
+    let found = evidence.iter().chain(listen).chain(mastering);
+    all.extend(found.map(|e| e.text.clone()));
     for more in [alternatives, advice, limits, calibration] {
         all.extend(more.clone());
     }

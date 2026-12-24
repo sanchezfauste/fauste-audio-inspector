@@ -84,6 +84,10 @@ pub const CUT_START: f32 = 1e-2;
 pub const CUT_END: f32 = 3.2e-2;
 /// D9: how much of the sound just before is left, if it does not fade.
 pub const CUT_FADE: f32 = 0.5;
+/// Clipping: how many equal samples in a row, at the highest or lowest level
+/// of a channel, and how high that is at least: -1 dBFS.
+pub const CLIP_MIN_FRAMES: u32 = 3;
+pub const CLIP_LEVEL: f32 = 0.891;
 /// Places kept of each kind; the rest are counted.
 pub const MARKS_KEPT: usize = 16;
 

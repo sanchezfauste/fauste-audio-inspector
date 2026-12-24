@@ -12,6 +12,12 @@ const TERMS: &[&str] = &[
     "term-checksum",
     "term-bits",
     "term-master",
+    "term-dynamics",
+    "term-dr",
+    "term-lufs",
+    "term-lra",
+    "term-dbtp",
+    "term-mono",
 ];
 
 /// A stretch of a sentence.

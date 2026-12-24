@@ -7,6 +7,7 @@
 mod album;
 mod explain;
 mod figures;
+mod mastering;
 mod terms;
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};

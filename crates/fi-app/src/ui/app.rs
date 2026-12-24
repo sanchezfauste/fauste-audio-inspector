@@ -2,6 +2,7 @@
 
 use std::io;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use egui::{Align, Key, Layout, Modifiers, RichText, Ui};
@@ -288,14 +289,20 @@ impl eframe::App for InspectorApp {
                     self.selected = self.list.show(ui, &self.texts, &self.session, chosen);
                 });
             let frame = egui::Frame::new().fill(theme::BG).inner_margin(16.0);
-            if self.shown.as_ref().map(|shown| shown.id) == self.selected {
+            let chosen = self.selected.and_then(|id| self.session.track(id));
+            let report = chosen.and_then(|track| match &track.state {
+                TrackState::Done(report) => Some(Arc::clone(report)),
+                _ => None,
+            });
+            if let Some(report) = report {
                 egui::Panel::bottom("spectrogram")
                     .frame(egui::Frame::new().fill(theme::BG).inner_margin(12.0))
                     .resizable(true)
                     .default_size(320.0)
                     .size_range(160.0..=ui.available_height() * 0.7)
                     .show(ui, |ui| {
-                        self.picture.show(ui, &self.texts, self.settings.range_db)
+                        self.picture
+                            .show(ui, &self.texts, &report, self.settings.range_db)
                     });
             }
             egui::CentralPanel::default().frame(frame).show(ui, |ui| {
@@ -306,12 +313,14 @@ impl eframe::App for InspectorApp {
                 let shown = self.shown.as_ref().filter(|shown| shown.id == track.id);
                 let folder = track.path.parent();
                 let album = folder.and_then(|folder| self.session.album(folder));
+                let mastering = album.and_then(|album| self.texts.album_mastering(album));
                 let album = album.and_then(|album| self.texts.explain_album(album));
                 let asked = egui::ScrollArea::vertical()
                     .id_salt(track.id)
                     .auto_shrink(false)
                     .show(ui, |ui| {
-                        result::show(ui, &self.texts, track, shown, album.as_ref())
+                        let album = (album.as_ref(), mastering.as_deref());
+                        result::show(ui, &self.texts, track, shown, album)
                     });
                 match asked.inner {
                     Some(Asked::Remove) => self.remove(track.id),

@@ -5,6 +5,7 @@ mod calibration;
 mod damage;
 mod evidence;
 mod integrity;
+mod mastering;
 mod rip;
 mod stream;
 mod verdict;
@@ -15,6 +16,7 @@ pub use evidence::{
     BandHoles, CodecFamily, Cutoff, EffectiveBits, Framing, LossyEvidence, RateWall, Share,
 };
 pub use integrity::{Checksum, DecodeFault, Integrity, assess};
+pub use mastering::{Band, Dynamics, Loudness, Mastering, Peak, Remark};
 pub use rip::{
     ArEntry, ArSum, ArVersion, Comparison, PaperTrack, RipVerdict, TrackSums, compare_tracks,
 };

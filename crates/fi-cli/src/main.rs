@@ -249,22 +249,24 @@ impl<W: Write> Screen<'_, W> {
         let Some(album) = album(folder, tracks, &AtomicBool::new(false)) else {
             return Ok(());
         };
-        let Some(explanation) = self.texts.explain_album(&album) else {
+        let explanation = self.texts.explain_album(&album);
+        let mastering = self.texts.album_mastering(&album).filter(|_| self.why);
+        if explanation.is_none() && mastering.is_none() {
             return Ok(());
-        };
+        }
+        let (headline, lines, notes) = explanation
+            .map(|said| (said.headline, said.lines, said.notes))
+            .unwrap_or_default();
         if album.differs() {
             self.code = self.code.max(1);
         }
         let name = folder.file_name().map_or(folder, Path::new);
         let name = [("name", Value::Text(clean(name)))];
-        self.line(
-            &self.texts.get("cli-folder", &name),
-            &explanation.headline,
-            "",
-        )?;
-        self.list(explanation.lines.iter().map(|line| printable(line)))?;
+        self.line(&self.texts.get("cli-folder", &name), &headline, "")?;
+        self.list(lines.iter().map(|line| printable(line)))?;
         if self.why {
-            self.list(&explanation.notes)?;
+            self.list(&notes)?;
+            self.list(&mastering)?;
             writeln!(self.out)?;
         }
         self.out.flush()
@@ -275,10 +277,12 @@ impl<W: Write> Screen<'_, W> {
         let texts =
             |found: &[Evidence]| -> Vec<String> { found.iter().map(|e| e.text.clone()).collect() };
         let (evidence, listen) = (texts(&explanation.evidence), texts(&explanation.listen));
+        let mastering = texts(&explanation.mastering);
         for (heading, lines) in [
             ("heading-why", &evidence),
             ("heading-alternatives", &explanation.alternatives),
             ("heading-listen", &listen),
+            ("heading-mastering", &mastering),
             ("heading-advice", &explanation.advice),
             ("heading-limits", &explanation.limits),
             ("heading-calibration", &explanation.calibration),

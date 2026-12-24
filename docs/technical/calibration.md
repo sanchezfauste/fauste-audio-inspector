@@ -206,7 +206,8 @@ each. The limit is one original in 100 with a finding of D6 to D8.
 | Clicks of 5, 10 and 30 % of full scale found | 10, 20 and 50 % | 10, 19 and 49 % |
 
 The one finding makes 1 in 130 over both sets, and 1 in 61 in the held-out
-one alone, so the limit is met only with both together. **Most clicks are
+one alone, so the limit is met only with both together. By its samples it is a
+real click of the recording: one sample at half the level of all those around. **Most clicks are
 missed:** in loud music they hide in the sound itself. The first version of D8
 flagged 3 of the 69 tuning originals, at a step and at drum strokes; asking for
 the exact trace of one sample out of place removed them. With a clearance of 6

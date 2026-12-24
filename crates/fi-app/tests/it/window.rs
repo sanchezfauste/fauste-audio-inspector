@@ -553,3 +553,77 @@ fn an_album_and_what_is_worth_a_listen_are_shown() {
         .count();
     assert_eq!(shows, 1);
 }
+
+#[test]
+fn the_mastering_is_shown_and_the_picture_can_be_changed() {
+    let (mut window, _dir, _) = with_spectrogram();
+    ready(&mut window);
+    assert!(says(&window, "How is it mastered?"));
+    assert!(says(&window, "Its peaks stand out"));
+    for (choice, picture) in [
+        ("Loudness", "Loudness along the track, between"),
+        (
+            "Average spectrum",
+            "Average spectrum, with the most sound around",
+        ),
+        ("Spectrogram", "Spectrogram"),
+    ] {
+        window.get_by_role_and_label(Role::Button, choice).click();
+        window.run_steps(3);
+        let images = window.query_all_by_role(Role::Image);
+        let named = |n: egui_kittest::Node<'_>| {
+            n.accesskit_node()
+                .label()
+                .is_some_and(|label| label.contains(picture))
+        };
+        assert_eq!(images.filter(|n| named(*n)).count(), 1, "{picture}");
+    }
+}
+
+#[test]
+fn a_track_too_short_to_draw_says_so() {
+    let (_dir, path) = folder(&["a.wav"], 0.3);
+    let mut window = window("en-US");
+    add(&mut window, path, 1);
+    window
+        .get_by_role_and_label(Role::Button, "Loudness")
+        .click();
+    window.run_steps(3);
+    assert!(says(&window, "There is nothing to draw"));
+}
+
+#[test]
+fn an_album_has_its_dynamic_range() {
+    let (_dir, path) = folder(&[], 0.0);
+    for name in ["a.wav", "b.wav"] {
+        std::fs::write(path.join(name), light_wav(4.0)).unwrap();
+    }
+    let mut window = window("en-US");
+    add(&mut window, path.clone(), 2);
+    let start = std::time::Instant::now();
+    while window.state().session().album(&path).is_none() {
+        window.step();
+        assert!(start.elapsed().as_secs() < 60, "it never ended");
+    }
+    window.run_steps(3);
+    assert!(says(&window, " of the whole is "));
+}
+
+#[test]
+fn everything_fits_in_the_smallest_window() {
+    let (_dir, path) = folder(&[], 0.0);
+    std::fs::write(path.join("a.wav"), light_wav(6.0)).unwrap();
+    for language in ["en-US", "es-ES"] {
+        let mut window = window(language);
+        window.set_size(egui::vec2(720.0, 480.0));
+        add(&mut window, path.clone(), 1);
+        ready(&mut window);
+        for role in [Role::Button, Role::Image, Role::ComboBox] {
+            for node in window.query_all_by_role(role) {
+                let rect = node.rect();
+                let name = node.accesskit_node().label();
+                assert!(rect.right() <= 720.0, "{language}: {name:?} at {rect:?}");
+            }
+        }
+    }
+}

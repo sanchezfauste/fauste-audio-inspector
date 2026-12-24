@@ -22,8 +22,8 @@ the graphs and the figures. Everything runs on your computer, and your files
 are never modified.
 
 > **In development: there is nothing to install yet.** Built from source, the
-> window and the command `fauste-inspect` already say whether files are damaged
-> and whether they show a lossy origin. The detectors have been
+> window and the command `fauste-inspect` already say whether files are damaged,
+> whether they show a lossy origin and how they were mastered. The detectors have been
 > [measured](docs/technical/calibration.md) on recordings by one artist only;
 > see the [Roadmap](#roadmap).
 
@@ -51,7 +51,7 @@ are never modified.
 - **How sure it is, and why:** "no indications", "suspicious" or "lossy
   almost certain", always with the evidence, what else could explain it and
   what you can do.
-- **How it was mastered** (a later phase): dynamics, loudness, true peak,
+- **How it was mastered:** dynamics, loudness, true peak,
   clipping and more, as concrete findings with their time, never as a single
   score.
 
@@ -140,7 +140,7 @@ green on every OS. Deviations and decisions are recorded as rulings.
 |---|---|---|
 | 1. Is it genuine? | Lossy origin, upsampling, effective bits, FLAC integrity; calibration on recordings of proven origin; command line and window | done |
 | 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | done |
-| 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | planned |
+| 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | done |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | planned |
 | 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | planned |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | planned |

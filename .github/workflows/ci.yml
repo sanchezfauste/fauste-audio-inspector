@@ -81,6 +81,8 @@ jobs:
       # A second run measures test coverage (cargo-llvm-cov); the report goes
       # to the `sonarqube` job. Counting makes the transforms over twenty
       # times slower, so the heaviest tests, which ran above, are left out.
+      # All threads write to the same counters: more than two only wait for
+      # each other, and tests run into their time limits.
       - run: rustup component add llvm-tools-preview
         if: env.CODE == 'true'
       - uses: taiki-e/install-action@v2
@@ -89,7 +91,7 @@ jobs:
           tool: cargo-llvm-cov
       - run: >-
           cargo llvm-cov --no-report --workspace --locked --no-fail-fast --
-          --skip framing::calibrated --skip framing::untouched
+          --test-threads 2 --skip framing::calibrated --skip framing::untouched
           --skip framing::quantised
           --skip framing::an_mp3 --skip framing::identical
           --skip framing::a_side --skip framing::regular

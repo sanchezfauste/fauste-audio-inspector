@@ -15,6 +15,8 @@ llega; elige una pista para ver su explicación:
   total, una onda que se queda quieta o un chasquido. La música también hace todo
   eso a propósito, así que no cambia el resultado. La mayoría de los chasquidos
   pequeños no se encuentran.
+- **¿Cómo está masterizado?** da las cifras habituales y lo que llama la atención.
+  Está explicado [más abajo](#cómo-está-masterizado).
 - **¿Qué más podría explicarlo?** da los motivos inocentes.
 - **¿Qué puedo hacer?** propone el siguiente paso.
 - Las palabras subrayadas se explican al señalarlas o al llegar a ellas con el
@@ -41,6 +43,12 @@ frecuencia y el nivel.
 Para usar el teclado, ve antes al espectrograma con el tabulador o con un clic. En un archivo hecho a
 partir de un MP3, la parte de arriba suele estar negra desde una frecuencia,
 como cortada con tijeras.
+
+### Sonoridad y espectro medio
+
+En el mismo sitio hay otras dos imágenes. **Sonoridad** dibuja lo fuerte que se
+percibe cada momento, con una línea para toda la pista. **Espectro medio** muestra
+cuánto sonido hay en los graves, los medios y los agudos.
 
 ### Ajustes
 
@@ -89,6 +97,26 @@ para otras cosas.
   sospechoso.
 - **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
   contiene 16.
+
+## Cómo está masterizado
+
+No cambia el resultado: un disco auténtico puede sonar muy fuerte, y uno con mucha
+dinámica puede venir de un MP3. Tampoco hay nota, porque cuál suena mejor lo decides tú.
+
+| Cifra | Qué dice |
+|---|---|
+| **DR** (rango dinámico) | Cuánto sobresalen los picos sobre los pasajes más fuertes. Aquí se llama bajo hasta 7, medio de 8 a 13 y alto desde 14; los límites son nuestros. Se calcula como los valores que se publican para muchos discos, y puede diferir de ellos en uno. |
+| **LUFS** (sonoridad) | Lo fuerte que suena. Más cerca de cero es más fuerte: −8 es un disco muy fuerte y −20 uno suave. |
+| **LRA** (variación de la sonoridad) | Cuánto cambia la sonoridad a lo largo de la pista. |
+| **dBTP** (pico real) | El punto más alto de la onda, también entre muestras. Por encima de 0, algunos equipos distorsionan. |
+
+También avisa, cuando ocurre, de que los picos están recortados, los dos canales son
+iguales, uno está en silencio o suena mucho más bajo, se anulan entre sí, o la onda está
+descentrada. Si los picos se redondearon en lugar de recortarse, no se nota como
+recorte. **Todas las cifras** tiene el resto.
+
+Para comparar dos ediciones de un disco, compara su DR y su sonoridad. No lo hagas entre
+un vinilo y un CD: el vinilo puede dar un DR más alto incluso con el mismo máster.
 
 ## Las copias de discos y sus registros
 

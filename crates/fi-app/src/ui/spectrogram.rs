@@ -1,4 +1,5 @@
-//! The spectrogram of the chosen track.
+//! The pictures of the chosen track: its spectrogram, and the graphs of its
+//! mastering.
 
 use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -13,12 +14,13 @@ use egui::{
     TextureHandle, TextureOptions, Ui, WidgetInfo, pos2, vec2,
 };
 use egui_phosphor::regular as icon;
-use fi_analysis::{Spectrogram, spectrogram};
+use fi_analysis::{Report, Spectrogram, spectrogram};
 use fi_decode::OpenError;
 use fi_model::FrameRange;
 use fi_text::{Evidence, Texts, Value};
 
 use super::app::{icon_button, name as control};
+use super::graphs;
 use super::theme;
 use super::view::View;
 use crate::session::TrackId;
@@ -49,8 +51,18 @@ enum Failure {
 /// An answer, with the number of its request.
 type Numbered = (u64, Answer);
 
+/// What the picture shows. The choice stays from one track to the next.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+enum Kind {
+    #[default]
+    Spectrogram,
+    Loudness,
+    Spectrum,
+}
+
 /// The picture of one track, and what is being computed for it.
 pub struct Picture {
+    kind: Kind,
     track: Option<(TrackId, PathBuf)>,
     whole: Option<Answer>,
     detail: Option<Spectrogram>,
@@ -92,6 +104,7 @@ struct Drawn {
 impl Default for Picture {
     fn default() -> Self {
         Self {
+            kind: Kind::default(),
             track: None,
             whole: None,
             detail: None,
@@ -150,6 +163,7 @@ impl Picture {
 
     /// Brings evidence into view and marks it.
     pub fn see(&mut self, evidence: Evidence) {
+        self.kind = Kind::Spectrogram;
         self.marked = Some(evidence);
         self.pending = true;
     }
@@ -254,11 +268,16 @@ impl Picture {
         Some(self.detail.as_ref().filter(covers).unwrap_or(whole))
     }
 
-    pub fn show(&mut self, ui: &mut Ui, texts: &Texts, levels: (f32, f32)) {
+    pub fn show(&mut self, ui: &mut Ui, texts: &Texts, report: &Report, levels: (f32, f32)) {
         // The panel keeps its height while there is nothing to draw.
         ui.set_min_height(ui.available_height());
         let before = self.view;
         self.controls(ui, texts);
+        match self.kind {
+            Kind::Spectrogram => {}
+            Kind::Loudness => return graphs::loudness(ui, texts, report),
+            Kind::Spectrum => return graphs::spectrum(ui, texts, report),
+        }
         match &self.whole {
             None => {
                 ui.horizontal(|ui| {
@@ -295,9 +314,21 @@ impl Picture {
             Some(Ok(whole)) => whole.channels(),
             _ => 0,
         };
-        ui.horizontal(|ui| {
-            let title = ui.label(texts.get("app-spectrogram", &[]));
-            title.on_hover_text(texts.get("app-spectrogram-help", &[]));
+        ui.horizontal_wrapped(|ui| {
+            for (kind, message) in [
+                (Kind::Spectrogram, "app-spectrogram"),
+                (Kind::Loudness, "app-loudness"),
+                (Kind::Spectrum, "app-spectrum"),
+            ] {
+                let words = texts.get(message, &[]);
+                let choice = ui.selectable_value(&mut self.kind, kind, words);
+                if kind == Kind::Spectrogram {
+                    choice.on_hover_text(texts.get("app-spectrogram-help", &[]));
+                }
+            }
+            if self.kind != Kind::Spectrogram {
+                return;
+            }
             let Some(view) = &mut self.view else {
                 return;
             };
@@ -586,7 +617,7 @@ fn oklab(l: f32, a: f32, b: f32) -> Color32 {
 }
 
 /// A round step that leaves between `count` / 2 and `count` marks.
-fn step(span: f64, count: f64, steps: &[f64]) -> f64 {
+pub fn step(span: f64, count: f64, steps: &[f64]) -> f64 {
     let fits = |step: &&f64| span / **step <= count;
     steps
         .iter()
@@ -713,7 +744,7 @@ fn mark(ui: &Ui, rect: Rect, view: &View, marked: &Evidence) {
     }
 }
 
-fn readout(ui: &mut Ui, rect: Rect, at: Pos2, text: &str) {
+pub fn readout(ui: &mut Ui, rect: Rect, at: Pos2, text: &str) {
     let font = FontId::proportional(12.0);
     let galley = ui
         .painter()
