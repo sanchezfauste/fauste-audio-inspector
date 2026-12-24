@@ -7,16 +7,21 @@
 use std::fs::File;
 use std::path::Path;
 
-use fi_model::{Checksum, Codec, DecodeFault, SampleFormat, StreamInfo};
+use fi_model::{Checksum, Codec, DecodeFault, FrameRange, SampleFormat, StreamInfo};
 use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error;
 use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::well_known::FORMAT_ID_FLAC;
 use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 
+mod faults;
 mod samples;
 
+use faults::FaultLog;
+
+pub use faults::MAX_FAULTS;
 pub use samples::Samples;
 
 /// Why a file could not be opened.
@@ -78,6 +83,12 @@ pub struct Decoder {
     decoded_frames: u64,
     /// The stream was read to its end.
     ended: bool,
+    /// Packet timestamps are exact sample counts. Only native FLAC
+    /// guarantees it; other containers may round them.
+    exact_timestamps: bool,
+    faults: FaultLog,
+    /// The first NaN or infinite sample, and how many there are.
+    non_finite: Option<(u64, u64)>,
 }
 
 impl Decoder {
@@ -102,6 +113,9 @@ impl Decoder {
             position: 0,
             decoded_frames: 0,
             ended: false,
+            exact_timestamps: format.format_info().format == FORMAT_ID_FLAC,
+            faults: FaultLog::default(),
+            non_finite: None,
             format,
         })
     }
@@ -120,13 +134,35 @@ impl Decoder {
                     self.ended = true;
                     return None;
                 }
-                Err(_) => return None,
+                Err(error) => {
+                    // A lossless file that ends early is a truncation, which
+                    // `finish` works out from the declared length.
+                    if !(ends_early(&error) && self.lossless_length().is_some()) {
+                        self.corrupt_packet();
+                    }
+                    return None;
+                }
             };
             if packet.track_id != self.track_id {
                 continue;
             }
-            let Ok(buf) = self.decoder.decode(&packet) else {
-                continue;
+            if self.exact_timestamps {
+                self.follow_timestamp(packet.pts.get());
+            }
+            let buf = match self.decoder.decode(&packet) {
+                Ok(buf)
+                    if buf.spec().channels().count() == usize::from(self.info.channels)
+                        && !(self.exact_timestamps
+                            && flac_frame_channels(&packet.data)
+                                .is_some_and(|c| c != self.info.channels)) =>
+                {
+                    buf
+                }
+                _ => {
+                    self.corrupt_packet();
+                    self.position += packet.dur.get();
+                    continue;
+                }
             };
             let frames = buf.frames();
             if frames == 0 {
@@ -134,6 +170,9 @@ impl Decoder {
             }
             self.samples.fill(&buf);
             let start = self.position;
+            if let Samples::Float(channels) = &self.samples {
+                note_non_finite(&mut self.non_finite, start, channels);
+            }
             self.position += frames as u64;
             self.decoded_frames += frames as u64;
             return Some(Block {
@@ -144,12 +183,54 @@ impl Decoder {
         }
     }
 
+    /// symphonia drops a FLAC frame with a wrong checksum without saying so:
+    /// the jump in the next frame's timestamp is the only sign of it.
+    fn follow_timestamp(&mut self, timestamp: i64) {
+        let Ok(timestamp) = u64::try_from(timestamp) else {
+            return;
+        };
+        if timestamp > self.position {
+            self.faults.push(DecodeFault::Gap(FrameRange {
+                start: self.position,
+                end: timestamp,
+            }));
+            self.position = timestamp;
+        } else if timestamp < self.position {
+            // Audio that repeats an earlier position does not belong here.
+            self.corrupt_packet();
+        }
+    }
+
+    fn corrupt_packet(&mut self) {
+        self.faults
+            .push(DecodeFault::CorruptPacket { at: self.position });
+    }
+
+    /// The declared length, where it is an exact promise.
+    fn lossless_length(&self) -> Option<u64> {
+        self.info
+            .declared_frames
+            .filter(|_| self.info.codec.is_lossless() == Some(true))
+    }
+
     pub fn finish(mut self) -> Outcome {
+        let length = self.lossless_length();
         // A checksum covers the whole stream: a part of it proves nothing.
-        let verified = self
-            .ended
-            .then(|| self.decoder.finalize().verify_ok)
-            .flatten();
+        // Bytes after the last frame, such as an old tag, do not count.
+        let whole = self.ended || length == Some(self.decoded_frames);
+        let verified = whole.then(|| self.decoder.finalize().verify_ok).flatten();
+        if let Some((first_at, count)) = self.non_finite {
+            self.faults.push(DecodeFault::NonFinite { first_at, count });
+        }
+        if let Some(expected) = length
+            && self.position < expected
+        {
+            self.faults.push(DecodeFault::Truncated {
+                expected,
+                decoded: self.position,
+            });
+        }
+        let (faults, faults_omitted) = self.faults.into_parts();
         Outcome {
             checksum: match verified {
                 Some(true) => Checksum::Match,
@@ -157,9 +238,40 @@ impl Decoder {
                 None => Checksum::Absent,
             },
             decoded_frames: self.decoded_frames,
-            faults: Vec::new(),
-            faults_omitted: 0,
+            faults,
+            faults_omitted,
         }
+    }
+}
+
+fn ends_early(error: &Error) -> bool {
+    matches!(error, Error::IoError(e) if e.kind() == std::io::ErrorKind::UnexpectedEof)
+}
+
+/// How many channels a FLAC frame holds, from its header (RFC 9639, 9.1.3).
+/// The decoder does not notice a frame with fewer than the stream.
+fn flac_frame_channels(frame: &[u8]) -> Option<u16> {
+    match frame.get(3)? >> 4 {
+        independent @ 0..=7 => Some(u16::from(independent) + 1),
+        // Left/side, side/right and mid/side.
+        8..=10 => Some(2),
+        _ => None,
+    }
+}
+
+fn note_non_finite(seen: &mut Option<(u64, u64)>, start: u64, channels: &[Vec<f32>]) {
+    let invalid = |v: &f32| !v.is_finite();
+    let first = channels
+        .iter()
+        .filter_map(|c| c.iter().position(invalid))
+        .min();
+    if let Some(first) = first {
+        let count: usize = channels
+            .iter()
+            .map(|c| c.iter().filter(|v| invalid(v)).count())
+            .sum();
+        let (_, total) = seen.get_or_insert((start + first as u64, 0));
+        *total += count as u64;
     }
 }
 

@@ -16,7 +16,6 @@ pub enum Md5 {
 pub struct FlacFile {
     pub bytes: Vec<u8>,
     /// Where each frame starts in `bytes`.
-    #[allow(dead_code)]
     pub frame_offsets: Vec<usize>,
 }
 
