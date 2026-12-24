@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use fi_analysis::Report;
+use fi_decode::is_audio;
 use fi_dsp::{Crc32, crc32_combine, crc32_of_zeros};
 use fi_model::{Codec, Comparison, Level, RipVerdict, SampleFormat, TrackSums, compare_tracks};
 use md5::{Digest, Md5};
@@ -31,14 +32,39 @@ pub struct Album {
 #[derive(Debug, Clone)]
 pub struct AlbumTrack {
     pub path: PathBuf,
-    pub report: Arc<Report>,
+    /// `None` if the file could not be opened.
+    pub report: Option<Arc<Report>>,
 }
 
 /// A paper, and how it compares with the audio.
 #[derive(Debug)]
 pub struct Checked {
     pub path: PathBuf,
-    pub result: Result<(Comparison, RipVerdict), PaperError>,
+    /// Whether its sums are those of files, which change with their tags, and
+    /// not those of the audio.
+    pub is_of_files: bool,
+    pub result: Result<Comparison, PaperError>,
+}
+
+impl Album {
+    /// Whether some audio is not what a paper says.
+    pub fn differs(&self) -> bool {
+        self.papers.iter().any(|paper| {
+            let result = paper.result.as_ref();
+            !paper.is_of_files && result.is_ok_and(|result| !result.differing.is_empty())
+        })
+    }
+}
+
+/// Whether the tracks are all the audio files of a folder. An album is only
+/// judged whole.
+pub fn is_whole(folder: &Path, tracks: &[AlbumTrack]) -> bool {
+    let files = std::fs::read_dir(folder).into_iter().flatten();
+    let mut files = files.filter_map(|entry| entry.ok().map(|entry| entry.path()));
+    files.all(|path| {
+        let is_track = tracks.iter().any(|track| track.path == path);
+        is_track || !is_audio(&path) || !path.is_file()
+    })
 }
 
 /// The tracks, by position, that are not like most of the album.
@@ -67,16 +93,38 @@ pub fn album(folder: &Path, tracks: &[AlbumTrack], cancel: &AtomicBool) -> Optio
         .filter(|path| is_paper(path) && path.is_file())
         .collect();
     papers.sort();
+    let papers: Vec<(PathBuf, Result<Paper, PaperError>)> = papers
+        .into_iter()
+        .map(|path| (path.clone(), read_paper(&path)))
+        // The log of something else.
+        .filter(|(_, paper)| !matches!(paper, Err(PaperError::NoSums)))
+        .collect();
+    let sums = tracks.iter().map(|track| track.report.as_ref()?.sums);
+    let sums: Vec<Option<TrackSums>> = sums.collect();
+    // First what each one matches, so that a track of one is not said to
+    // differ from another.
+    let matched: Vec<Vec<usize>> = papers
+        .iter()
+        .map(|(_, paper)| match paper {
+            Ok(paper) if paper.files.is_empty() => check_audio(paper, &sums, &[]).matched,
+            _ => Vec::new(),
+        })
+        .collect();
     let mut checked = Vec::new();
     let mut hashes = Hashes::default();
-    for path in papers {
-        let result = match read_paper(&path) {
-            // The log of something else.
-            Err(PaperError::NoSums) => continue,
-            Err(error) => Err(error),
-            Ok(paper) => Ok(check(&paper, tracks, &mut hashes, cancel)?),
-        };
-        checked.push(Checked { path, result });
+    for (n, (path, paper)) in papers.into_iter().enumerate() {
+        let others = matched.iter().enumerate().filter(|(other, _)| *other != n);
+        let known: Vec<usize> = others.flat_map(|(_, at)| at).copied().collect();
+        let is_of_file = |file: &FileSum| !matches!(file.hash, FileHash::AudioMd5(_));
+        checked.push(Checked {
+            path,
+            is_of_files: paper.as_ref().is_ok_and(|p| p.files.iter().any(is_of_file)),
+            result: match paper {
+                Err(error) => Err(error),
+                Ok(paper) if paper.files.is_empty() => Ok(check_audio(&paper, &sums, &known)),
+                Ok(paper) => Ok(check_files(&paper.files, tracks, &mut hashes, cancel)?),
+            },
+        });
     }
     Some(Album {
         folder: folder.to_owned(),
@@ -86,37 +134,26 @@ pub fn album(folder: &Path, tracks: &[AlbumTrack], cancel: &AtomicBool) -> Optio
     })
 }
 
-fn check(
-    paper: &Paper,
-    tracks: &[AlbumTrack],
-    hashes: &mut Hashes,
-    cancel: &AtomicBool,
-) -> Option<(Comparison, RipVerdict)> {
-    if !paper.files.is_empty() {
-        let result = check_files(&paper.files, tracks, hashes, cancel)?;
-        let verdict = result.verdict();
-        return Some((result, verdict));
-    }
-    let sums: Vec<Option<TrackSums>> = tracks.iter().map(|track| track.report.sums).collect();
+fn check_audio(paper: &Paper, sums: &[Option<TrackSums>], known: &[usize]) -> Comparison {
+    let mut result = compare_tracks(sums, &paper.tracks, known);
     let whole: Option<Vec<TrackSums>> = sums.iter().copied().collect();
-    let whole = whole.filter(|whole| !whole.is_empty());
-    let is_disc = whole.map(|whole| is_disc(paper, &whole));
-    if is_disc == Some(true) {
-        let result = Comparison {
-            matched: tracks.len(),
-            confidence: compare_tracks(&sums, &paper.tracks).confidence,
-            ..Comparison::default()
-        };
-        return Some((result, RipVerdict::Matches));
-    }
-    let result = compare_tracks(&sums, &paper.tracks);
-    let verdict = match result.verdict() {
-        RipVerdict::NothingToCompare if is_disc == Some(false) && paper.disc_crc.is_some() => {
-            RipVerdict::DiscDiffers
+    let whole = whole.filter(|whole| !whole.is_empty() && paper.disc_crc.is_some());
+    match whole.map(|whole| is_disc(paper, &whole)) {
+        Some(true) => {
+            let confidence = result.confidence;
+            result = Comparison {
+                verdict: RipVerdict::Matches,
+                matched: (0..sums.len()).collect(),
+                confidence,
+                ..Comparison::nothing()
+            };
         }
-        verdict => verdict,
-    };
-    Some((result, verdict))
+        Some(false) if result.verdict == RipVerdict::NothingToCompare => {
+            result.verdict = RipVerdict::DiscDiffers;
+        }
+        _ => {}
+    }
+    result
 }
 
 /// Whether the tracks, one after another, are the disc of the paper. What
@@ -143,7 +180,7 @@ fn check_files(
     hashes: &mut Hashes,
     cancel: &AtomicBool,
 ) -> Option<Comparison> {
-    let mut result = Comparison::default();
+    let mut result = Comparison::nothing();
     let mut named = vec![false; tracks.len()];
     for (number, sum) in (1..).zip(sums) {
         // The name may come with a folder, in the way of either system.
@@ -154,7 +191,7 @@ fn check_files(
         };
         let Some(at) = tracks.iter().position(is_named) else {
             // Sums of covers and texts are not the business of the album.
-            if fi_decode::is_audio(Path::new(name)) {
+            if is_audio(Path::new(name)) {
                 result.missing.push(number);
             }
             continue;
@@ -166,13 +203,19 @@ fn check_files(
             *named = true;
         }
         match hashes.is_same(&track.path, sum.hash, cancel)? {
-            Some(true) => result.matched += 1,
+            Some(true) => result.matched.push(at),
             Some(false) => result.differing.push(at),
             None => result.not_compared.push(at),
         }
     }
     let unnamed = named.iter().enumerate().filter(|(_, named)| !**named);
     result.extra = unnamed.map(|(at, _)| at).collect();
+    result.verdict = match (result.matched.is_empty(), result.differing.is_empty()) {
+        (true, true) => RipVerdict::NothingToCompare,
+        (_, true) => RipVerdict::Matches,
+        (true, false) => RipVerdict::OtherAudio,
+        (false, false) => RipVerdict::Differs,
+    };
     Some(result)
 }
 
@@ -244,7 +287,8 @@ fn audio_md5(path: &Path) -> Option<[u8; 16]> {
 }
 
 fn coherence(tracks: &[AlbumTrack]) -> Coherence {
-    let reports: Vec<&Report> = tracks.iter().map(|track| track.report.as_ref()).collect();
+    let reports: Vec<Option<&Report>> =
+        tracks.iter().map(|track| track.report.as_deref()).collect();
     let codec = |report: &&Report| {
         let mut name = String::new();
         match &report.info.codec {
@@ -265,13 +309,22 @@ fn coherence(tracks: &[AlbumTrack]) -> Coherence {
         Level::Suspicious | Level::AlmostCertain => Some(true),
     };
     let all = [
-        (Odd::Codec, odd(reports.iter().map(codec).map(Some))),
+        (
+            Odd::Codec,
+            odd(reports.iter().map(|r| r.as_ref().map(codec))),
+        ),
         (
             Odd::SampleRate,
-            odd(reports.iter().map(|r| Some(r.info.sample_rate))),
+            odd(reports.iter().map(|r| r.map(|r| r.info.sample_rate))),
         ),
-        (Odd::Bits, odd(reports.iter().map(bits))),
-        (Odd::LossyOrigin, odd(reports.iter().map(origin))),
+        (
+            Odd::Bits,
+            odd(reports.iter().map(|r| r.as_ref().and_then(bits))),
+        ),
+        (
+            Odd::LossyOrigin,
+            odd(reports.iter().map(|r| r.as_ref().and_then(origin))),
+        ),
     ];
     Coherence {
         odd: all.into_iter().filter(|(_, odd)| !odd.is_empty()).collect(),

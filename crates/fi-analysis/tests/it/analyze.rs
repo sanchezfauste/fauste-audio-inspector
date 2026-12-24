@@ -48,7 +48,6 @@ fn v6_a_coded_file_is_suspicious_with_its_ranges() {
     let framing = report.lossy.framing.as_ref().unwrap();
     assert_eq!(framing.family, CodecFamily::Aac);
     assert_eq!(framing.ranges.len(), framing.share.parts as usize);
-    // Not calibrated yet (V9).
     assert_eq!(report.lossy_origin, Level::Suspicious);
     assert_eq!(report.headline, Headline::Suspicious);
 }

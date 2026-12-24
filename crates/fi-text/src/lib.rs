@@ -4,6 +4,7 @@
 //! The strings are Fluent messages. `en-US` is the source; another language
 //! is one file, `locales/<tag>/main.ftl`, and one entry in [`LOCALES`].
 
+mod album;
 mod explain;
 mod figures;
 mod terms;
@@ -11,6 +12,7 @@ mod terms;
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 use unic_langid::LanguageIdentifier;
 
+pub use album::AlbumExplanation;
 pub use explain::{Evidence, Explanation};
 pub use terms::Piece;
 
@@ -44,19 +46,25 @@ pub const LOCALES: &[Locale] = &[
 /// BCP-47 or as `es_AR.UTF-8`: the same tag, else the same language, else
 /// English.
 pub fn choose(wanted: Option<&str>, system: Option<&str>) -> &'static str {
-    let pick = |tag: &str| {
-        let tag = tag.split(['.', '@']).next().unwrap_or_default();
-        let tag = tag.replace('_', "-");
-        let language = |t: &str| t.split('-').next().map(str::to_ascii_lowercase);
-        let same = |l: &&Locale| l.tag.eq_ignore_ascii_case(&tag);
-        let alike = |l: &&Locale| language(l.tag) == language(&tag);
-        let found = LOCALES.iter().find(same);
-        found.or_else(|| LOCALES.iter().find(alike))
-    };
     wanted
         .and_then(pick)
         .or_else(|| system.and_then(pick))
         .map_or(ENGLISH.tag, |locale| locale.tag)
+}
+
+/// Whether there is a language for a tag, in either of those forms.
+pub fn is_known(tag: &str) -> bool {
+    pick(tag).is_some()
+}
+
+fn pick(tag: &str) -> Option<&'static Locale> {
+    let tag = tag.split(['.', '@']).next().unwrap_or_default();
+    let tag = tag.replace('_', "-");
+    let language = |t: &str| t.split('-').next().map(str::to_ascii_lowercase);
+    let same = |l: &&Locale| l.tag.eq_ignore_ascii_case(&tag);
+    let alike = |l: &&Locale| language(l.tag) == language(&tag);
+    let found = LOCALES.iter().find(same);
+    found.or_else(|| LOCALES.iter().find(alike))
 }
 
 /// The messages of one language, with English behind them.

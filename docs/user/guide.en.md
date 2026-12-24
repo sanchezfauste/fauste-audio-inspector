@@ -79,6 +79,25 @@ Being intact says nothing about where the audio comes from.
   may have been raised. It is never more than suspicious for now.
 - **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
 
+## Rips and their logs
+
+Rips of CDs often come with a log (`.log`, `.accurip`) or a list of checksums
+(`.md5`, `.ffp`, `.sfv`). Give `fauste-inspect` the whole folder, and it
+compares them with the audio. The window does not show this yet.
+
+| Result | What it means |
+|---|---|
+| **Matches what was recorded** | The audio is exactly that of the rip. |
+| **Differs from what was recorded** | Some tracks, or all of them, are not. A log copied from another rip gives this, and so do a change of volume, a trimmed silence or another pressing. |
+| **Files changed since** | The files are not the same, which editing their tags is enough for. |
+| **Nothing to compare** | For example, a log of a CD next to files at 96 kHz. |
+
+A match says that the copy is exact, not that the disc had a good master. A log
+can be written by hand, and its signature is not checked.
+
+It also names the tracks that are not like the rest: another format, sample
+rate or number of bits, or another result about a lossy origin.
+
 ## What it cannot tell
 
 - **Lossy files of high quality, or whose sample rate was changed later**, may
@@ -104,5 +123,5 @@ have checked the new one.
 ## In scripts
 
 The exit code of `fauste-inspect` is 0 if nothing was found or a file could not be assessed, 1 if a
-file is suspicious or damaged, and 2 if one could not be analysed or the
+file is suspicious or damaged or its audio is not what a log records, and 2 if one could not be analysed or the
 arguments are wrong.

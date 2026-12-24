@@ -52,20 +52,21 @@ pub struct ArEntry {
     pub confidence: Option<u32>,
 }
 
-/// How the sums of a paper compare with the audio of an album.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// How the sums of a paper compare with the audio of an album. Tracks of the
+/// album are given by position, and those of the paper by number.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Comparison {
-    /// How many tracks of the paper are in the album, exactly.
-    pub matched: usize,
-    /// Tracks of the album, by position, whose audio is not what the paper
-    /// says.
+    pub verdict: RipVerdict,
+    /// The tracks that are what the paper says.
+    pub matched: Vec<usize>,
+    /// Tracks whose audio is not what the paper says.
     pub differing: Vec<usize>,
-    /// Tracks of the paper, by number, that the album does not have.
+    /// Tracks of the paper that the album does not have.
     pub missing: Vec<u32>,
-    /// Tracks of the album that the paper does not speak of.
+    /// Tracks that no paper speaks of.
     pub extra: Vec<usize>,
-    /// Tracks of the album that cannot be compared: they were not read whole,
-    /// or are not CD audio.
+    /// Tracks that cannot be compared: they were not read whole, or are not
+    /// CD audio.
     pub not_compared: Vec<usize>,
     /// The fewest others who had the same rip, as recorded, when it is so for
     /// every track that matches.
@@ -87,12 +88,16 @@ pub enum RipVerdict {
 }
 
 impl Comparison {
-    pub fn verdict(&self) -> RipVerdict {
-        match (self.matched, self.differing.len()) {
-            (0, 0) => RipVerdict::NothingToCompare,
-            (0, _) => RipVerdict::OtherAudio,
-            (_, 0) => RipVerdict::Matches,
-            _ => RipVerdict::Differs,
+    /// Without a track that could be compared.
+    pub fn nothing() -> Self {
+        Self {
+            verdict: RipVerdict::NothingToCompare,
+            matched: Vec::new(),
+            differing: Vec::new(),
+            missing: Vec::new(),
+            extra: Vec::new(),
+            not_compared: Vec::new(),
+            confidence: None,
         }
     }
 }
@@ -125,45 +130,91 @@ fn is_same(sums: &TrackSums, paper: &PaperTrack) -> Option<bool> {
 
 /// Compares the tracks of an album, in order, with those of a paper. They are
 /// paired by their audio, so a second disc or another order does no harm.
-/// `None` stands for a track without sums.
-pub fn compare_tracks(album: &[Option<TrackSums>], paper: &[PaperTrack]) -> Comparison {
-    let mut free: Vec<usize> = (0..album.len()).collect();
+/// `None` stands for a track without sums; `known` are the tracks that other
+/// papers of the album match.
+pub fn compare_tracks(
+    album: &[Option<TrackSums>],
+    paper: &[PaperTrack],
+    known: &[usize],
+) -> Comparison {
     let sums = |at: usize| album.get(at).and_then(Option::as_ref);
-    let mut result = Comparison::default();
-    let mut unmatched = Vec::new();
+    let mut free: Vec<usize> = (0..album.len()).collect();
+    // For each track of the paper, that of the album.
+    let mut pairs: Vec<Option<usize>> = Vec::new();
     let mut confidence = Vec::new();
     for track in paper {
         let same = |at: &usize| sums(*at).and_then(|sums| is_same(sums, track)) == Some(true);
-        if let Some(at) = free.iter().position(same) {
-            free.remove(at);
-            result.matched += 1;
+        let pair = free.iter().position(same).map(|n| free.remove(n));
+        if pair.is_some() {
             let recorded = track
                 .accuraterip
                 .iter()
                 .filter_map(|entry| entry.confidence);
             confidence.push(recorded.chain(track.ctdb).max());
-        } else if track.has_audio_sums() {
-            unmatched.push(track.number);
+        }
+        pairs.push(pair);
+    }
+    let mut result = Comparison::nothing();
+    result.matched = pairs.iter().copied().flatten().collect();
+    result.matched.sort_unstable();
+    free.retain(|at| !known.contains(at));
+    let can_compare = (0..album.len()).any(|at| sums(at).is_some())
+        && paper.iter().any(PaperTrack::has_audio_sums);
+    let (comparable, silent): (Vec<_>, Vec<_>) =
+        free.into_iter().partition(|at| sums(*at).is_some());
+    result.not_compared = silent;
+    if !can_compare {
+        return result;
+    }
+    if result.matched.is_empty() {
+        result.verdict = RipVerdict::OtherAudio;
+        result.differing = comparable;
+        return result;
+    }
+    let unmatched = paper.iter().enumerate().zip(&pairs);
+    let unmatched = unmatched.filter(|((_, track), pair)| pair.is_none() && track.has_audio_sums());
+    for ((n, track), _) in unmatched {
+        match place(n, &pairs, album.len()) {
+            Some(at) if comparable.contains(&at) => result.differing.push(at),
+            Some(at) if result.not_compared.contains(&at) => {}
+            _ => result.missing.push(track.number),
         }
     }
-    let (mut comparable, silent): (Vec<_>, Vec<_>) =
-        free.into_iter().partition(|at| sums(*at).is_some());
-    // Those left on both sides differ, one for one.
-    let differing = comparable.len().min(unmatched.len());
-    result.extra = comparable.split_off(differing);
-    result.differing = comparable;
-    // Then a track that could not be read is one of those not found.
-    result.missing = unmatched.split_off((differing + silent.len()).min(unmatched.len()));
-    result.not_compared = silent;
-    if result.matched + result.differing.len() == 0 {
-        // Nothing was compared, so nothing is missing either.
-        (result.missing, result.extra) = (Vec::new(), Vec::new());
-    }
-    result.confidence = confidence
-        .into_iter()
-        .collect::<Option<Vec<_>>>()
-        .and_then(|all| all.into_iter().min());
+    let is_extra = |at: &usize| !result.differing.contains(at);
+    result.extra = comparable.into_iter().filter(is_extra).collect();
+    result.verdict = if result.differing.is_empty() {
+        RipVerdict::Matches
+    } else {
+        RipVerdict::Differs
+    };
+    let confidence: Option<Vec<u32>> = confidence.into_iter().collect();
+    result.confidence = confidence.and_then(|all| all.into_iter().min());
     result
+}
+
+/// Where the track `n` of a paper should be in the album, if the tracks that
+/// match on both sides, or the ends, agree on it. Without that, it could be
+/// missing and another one be in its place.
+fn place(n: usize, pairs: &[Option<usize>], tracks: usize) -> Option<usize> {
+    let (before, after) = (pairs.get(..n)?, pairs.get(n + 1..)?);
+    let from_before = match before
+        .iter()
+        .rev()
+        .enumerate()
+        .find_map(|(d, at)| Some((d, (*at)?)))
+    {
+        Some((distance, at)) => at + distance + 1,
+        None => n,
+    };
+    let from_after = match after
+        .iter()
+        .enumerate()
+        .find_map(|(d, at)| Some((d, (*at)?)))
+    {
+        Some((distance, at)) => at.checked_sub(distance + 1)?,
+        None => tracks.checked_sub(after.len() + 1)?,
+    };
+    (from_before == from_after).then_some(from_before)
 }
 
 impl PaperTrack {

@@ -5,7 +5,11 @@ use tempfile::{TempDir, tempdir};
 
 fn inspect(args: &[&str], paths: &[&Path]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_fauste-inspect"))
-        .args(["--lang", "en-US"])
+        .args(if args.contains(&"--lang") {
+            &[][..]
+        } else {
+            &["--lang", "en-US"]
+        })
         .args(args)
         .args(paths)
         .output()
@@ -180,4 +184,98 @@ fn files_of_several_folders_can_be_told_apart() {
         let name = disc.join("01.wav");
         assert!(text.contains(name.to_str().unwrap()), "{text}");
     }
+}
+
+/// Noise that no other seed gives.
+fn track(seed: u32) -> Vec<u8> {
+    let mut wav = wav();
+    let mut state = seed;
+    for byte in &mut wav[44..] {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        *byte = (state >> 24) as u8;
+    }
+    wav
+}
+
+/// The log of a rip of these tracks.
+fn log(tracks: &[&[u8]]) -> String {
+    let mut log = "Exact Audio Copy V1.6\r\n".to_owned();
+    for (n, wav) in tracks.iter().enumerate() {
+        let mut crc = fi_dsp::Crc32::default();
+        crc.update(&wav[44..]);
+        let track = format!(
+            "\r\nTrack  {}\r\n\r\n     Copy CRC {:08X}\r\n",
+            n + 1,
+            crc.value()
+        );
+        log.push_str(&track);
+    }
+    log
+}
+
+#[test]
+fn an_album_that_matches_says_so() {
+    let (one, two) = (track(1), track(2));
+    let log = log(&[&one, &two]);
+    let (_dir, path) = folder(&[("1.wav", &one), ("2.wav", &two), ("a.log", log.as_bytes())]);
+    let output = inspect(&[], &[&path]);
+    let english = text(&output);
+    assert!(english.contains("Matches what was recorded"), "{english}");
+    assert!(
+        english.contains("a.log: the audio of its 2 tracks"),
+        "{english}"
+    );
+    assert_eq!(output.status.code(), Some(0), "{english}");
+    let spanish = text(&inspect(&["--lang", "es-ES"], &[&path]));
+    assert!(spanish.contains("Coincide con lo registrado"), "{spanish}");
+    assert!(
+        spanish.contains("a.log: el audio de sus 2 pistas"),
+        "{spanish}"
+    );
+    // One file by itself is not the album.
+    let one = text(&inspect(&[], &[&path.join("1.wav")]));
+    assert!(!one.contains("a.log"), "{one}");
+}
+
+#[test]
+fn a_copied_log_is_noticed_and_gives_exit_code_1() {
+    let (one, two) = (track(1), track(2));
+    let log = log(&[&track(3), &track(4)]);
+    let (_dir, path) = folder(&[("1.wav", &one), ("2.wav", &two), ("a.log", log.as_bytes())]);
+    let output = inspect(&["--why"], &[&path]);
+    let text = text(&output);
+    assert!(text.contains("Differs from what was recorded"), "{text}");
+    assert!(text.contains("a.log speaks of other audio"), "{text}");
+    assert!(text.contains("another pressing"), "{text}");
+    assert_eq!(output.status.code(), Some(1), "{text}");
+}
+
+#[test]
+fn an_album_without_papers_says_nothing_bad() {
+    let (_dir, path) = folder(&[("1.wav", &track(1)), ("2.wav", &track(2))]);
+    let output = inspect(&[], &[&path]);
+    let text = text(&output);
+    assert!(!text.contains("recorded"), "{text}");
+    assert_eq!(output.status.code(), Some(0), "{text}");
+}
+
+#[test]
+fn an_unknown_language_is_told() {
+    let output = inspect(&["--lang", "xx-YY"], &[Path::new("/nowhere")]);
+    let errors = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        errors.contains("xx-YY") && errors.contains("es-ES"),
+        "{errors}"
+    );
+    let known = inspect(&["--lang", "es_AR.UTF-8"], &[Path::new("/nowhere")]);
+    assert!(known.stderr.is_empty(), "{known:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn invisible_marks_and_line_separators_are_not_printed() {
+    let wav = wav();
+    let (_dir, path) = folder(&[("a\u{61c}\u{2028}b.wav", &wav[..])]);
+    let text = text(&inspect(&[], &[&path]));
+    assert!(text.starts_with("a\u{fffd}\u{fffd}b.wav"), "{text:?}");
 }

@@ -118,8 +118,13 @@ impl Decoder {
     /// Opens a file, for reading only.
     pub fn open(path: &Path) -> Result<Self, OpenError> {
         // Some systems open a folder as if it were a file.
-        if std::fs::metadata(path)?.is_dir() {
+        let kind = std::fs::metadata(path)?;
+        if kind.is_dir() {
             return Err(OpenError::Io(ErrorKind::IsADirectory.into()));
+        }
+        // A pipe would keep us waiting for someone to write into it.
+        if !kind.is_file() {
+            return Err(OpenError::Unsupported);
         }
         let (format, broken) = source::open(path)?;
         let container = format.format_info().format;

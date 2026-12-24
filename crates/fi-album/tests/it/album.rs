@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use fi_album::{Album, AlbumTrack, Odd, album};
+use fi_album::{Album, AlbumTrack, Odd, album, is_whole};
 use fi_analysis::{Report, analyze};
 use fi_model::{Level, RipVerdict, TrackSums};
 use md5::{Digest, Md5};
@@ -52,7 +52,7 @@ fn disc(seeds: std::ops::RangeInclusive<u32>) -> Disc {
 
 fn track(path: PathBuf) -> AlbumTrack {
     let report = analyze(&path, &AtomicBool::new(false)).unwrap().unwrap();
-    let report = Arc::new(report);
+    let report = Some(Arc::new(report));
     AlbumTrack { path, report }
 }
 
@@ -62,7 +62,10 @@ impl Disc {
     }
 
     fn sums(&self) -> Vec<TrackSums> {
-        self.tracks.iter().map(|t| t.report.sums.unwrap()).collect()
+        self.tracks
+            .iter()
+            .map(|t| t.report.as_ref().unwrap().sums.unwrap())
+            .collect()
     }
 
     /// The log that a rip of this disc would have.
@@ -101,7 +104,10 @@ impl Disc {
 
     fn verdicts(&self) -> Vec<RipVerdict> {
         let papers = self.album().papers;
-        papers.into_iter().map(|p| p.result.unwrap().1).collect()
+        papers
+            .into_iter()
+            .map(|p| p.result.unwrap().verdict)
+            .collect()
     }
 }
 
@@ -110,8 +116,8 @@ fn a_disc_matches_its_own_log() {
     let disc = disc(1..=3);
     disc.write("a.log", &disc.log());
     let album = disc.album();
-    let (result, verdict) = album.papers[0].result.as_ref().unwrap();
-    assert_eq!(*verdict, RipVerdict::Matches);
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::Matches);
     assert_eq!(result.confidence, Some(20));
 }
 
@@ -127,7 +133,13 @@ fn two_discs_keep_their_own_logs() {
     let both = disc(1..=5);
     both.write("disc 1.log", &disc(1..=2).log());
     both.write("disc 2.log", &disc(3..=5).log());
-    assert_eq!(both.verdicts(), [RipVerdict::Matches; 2]);
+    let album = both.album();
+    for paper in &album.papers {
+        let result = paper.result.as_ref().unwrap();
+        assert_eq!(result.verdict, RipVerdict::Matches);
+        assert!(result.extra.is_empty(), "the other log speaks of them");
+    }
+    assert!(!album.differs());
 }
 
 #[test]
@@ -189,8 +201,8 @@ fn sums_of_files_are_checked() {
         &format!("{one} *01.wav\n{one} *02.wav\n{one} *03.wav\n"),
     );
     let album = disc.album();
-    let (result, verdict) = album.papers[0].result.as_ref().unwrap();
-    assert_eq!(*verdict, RipVerdict::Differs);
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::Differs);
     assert_eq!(result.differing, [1]);
     assert_eq!(result.missing, [3]);
 }
@@ -217,9 +229,9 @@ fn the_odd_track_is_named() {
     std::fs::write(&path, wav(5, 48_000)).unwrap();
     disc.tracks.push(track(path));
     let change = |track: &mut AlbumTrack, level| {
-        let mut report: Report = track.report.as_ref().clone();
+        let mut report: Report = track.report.as_deref().unwrap().clone();
         report.lossy_origin = level;
-        track.report = Arc::new(report);
+        track.report = Some(Arc::new(report));
     };
     for track in &mut disc.tracks {
         change(track, Level::NoIndications);
@@ -237,4 +249,34 @@ fn the_odd_track_is_named() {
     change(&mut disc.tracks[4], Level::NoIndications);
     let odd = disc.album().coherence.odd;
     assert_eq!(odd, [(Odd::SampleRate, vec![4])]);
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_is_not_one_that_differs() {
+    let mut disc = disc(1..=3);
+    disc.write("a.log", &disc.log());
+    disc.tracks[1].report = None;
+    let album = disc.album();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert_eq!(result.not_compared, [1]);
+}
+
+#[test]
+fn files_that_change_are_not_audio_that_differs() {
+    let disc = disc(1..=2);
+    disc.write("a.sfv", "01.wav 00000000\n");
+    let album = disc.album();
+    assert!(album.papers[0].is_of_files);
+    assert!(!album.differs());
+    disc.write("b.log", &self::disc(4..=5).log());
+    assert!(disc.album().differs());
+}
+
+#[test]
+fn part_of_a_folder_is_not_an_album() {
+    let disc = disc(1..=2);
+    disc.write("cover.jpg", "x");
+    assert!(is_whole(disc.path(), &disc.tracks));
+    assert!(!is_whole(disc.path(), &disc.tracks[..1]));
 }

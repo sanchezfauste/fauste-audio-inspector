@@ -69,9 +69,8 @@ fn add(path: &Path, found: &mut Found, seen: &mut HashSet<PathBuf>) {
     }
 }
 
-/// By its name. macOS leaves companions named `._…` on other disks, which hold
-/// no audio.
-/// Whether a file is taken for audio, by its name.
+/// Whether a file is taken for audio, by its name. macOS leaves companions
+/// named `._…` on other disks, which hold no audio.
 pub fn is_audio(path: &Path) -> bool {
     let companion = path
         .file_name()

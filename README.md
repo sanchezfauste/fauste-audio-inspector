@@ -43,6 +43,9 @@ are never modified.
   bits than it claims.
 - **Whether the file is intact:** the checksum stored in a FLAC against its
   audio, and any damage with its position.
+- **Whether an album is the rip its papers describe:** the logs and checksums
+  next to it (AccurateRip sums included), compared with the audio on your own
+  computer.
 - **How sure it is, and why:** "no indications", "suspicious" or "lossy
   almost certain", always with the evidence, what else could explain it and
   what you can do.
@@ -90,6 +93,7 @@ cargo run --release -p fi-app      # the window
 | [`fi-decode`](crates/fi-decode) | Exact decoding: original samples of every channel, and every fault with its position |
 | [`fi-dsp`](crates/fi-dsp) | Windows, spectra, and the transforms of lossy codecs at any alignment |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
+| [`fi-album`](crates/fi-album) | Reads the rip logs and checksums next to an album and compares them with its audio |
 | [`fi-text`](crates/fi-text) | Explains results in plain words, in English and Spanish |
 | [`fi-cli`](crates/fi-cli) | The command `fauste-inspect` |
 | [`fi-app`](crates/fi-app) | The window, `fauste-audio-inspector` |
@@ -132,8 +136,8 @@ green on every OS. Deviations and decisions are recorded as rulings.
 
 | Phase | Content | Status |
 |---|---|---|
-| 1. Is it genuine? | Lossy origin, upsampling, effective bits, FLAC integrity; calibration on recordings of proven origin; command line and window | in progress |
-| 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | planned |
+| 1. Is it genuine? | Lossy origin, upsampling, effective bits, FLAC integrity; calibration on recordings of proven origin; command line and window | done |
+| 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | in progress |
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | planned |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | planned |
 | 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | planned |

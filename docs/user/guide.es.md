@@ -86,6 +86,25 @@ para otras cosas.
 - **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
   contiene 16.
 
+## Las copias de discos y sus registros
+
+Las copias de CD suelen venir con un registro (`.log`, `.accurip`) o una lista de
+sumas (`.md5`, `.ffp`, `.sfv`). Dale a `fauste-inspect` la carpeta entera y las
+comparará con el audio. La ventana todavía no lo muestra.
+
+| Resultado | Qué significa |
+|---|---|
+| **Coincide con lo registrado** | El audio es exactamente el de aquella copia. |
+| **No coincide con lo registrado** | Algunas pistas, o todas, no lo son. Pasa con un registro traído de otra copia, y también con un cambio de volumen, un silencio recortado u otra edición. |
+| **Archivos cambiados desde entonces** | Los archivos no son los mismos, y para eso basta con editar sus etiquetas. |
+| **Nada que comparar** | Por ejemplo, el registro de un CD junto a archivos a 96 kHz. |
+
+Que coincida dice que la copia es exacta, no que el disco tuviera un buen
+máster. Un registro se puede escribir a mano, y su firma no se comprueba.
+
+También nombra las pistas que no son como las demás: otro formato, frecuencia de
+muestreo o número de bits, u otro resultado sobre un origen con pérdida.
+
 ## Lo que no puede saber
 
 - **Los archivos con pérdida de alta calidad, o cuya frecuencia de muestreo se
@@ -113,5 +132,5 @@ comprobar el nuevo.
 ## En scripts
 
 El código de salida de `fauste-inspect` es 0 si no se ha encontrado nada o no se ha podido evaluar,
-1 si algún archivo es sospechoso o está dañado, y 2 si alguno no se ha podido
+1 si algún archivo es sospechoso o está dañado o su audio no es el que consta en un registro, y 2 si alguno no se ha podido
 analizar o los argumentos son incorrectos.

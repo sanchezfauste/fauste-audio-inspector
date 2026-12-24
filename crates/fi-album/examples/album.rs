@@ -14,13 +14,13 @@ fn main() {
     for folder in std::env::args_os().skip(1).map(PathBuf::from) {
         let files = find_audio(std::slice::from_ref(&folder)).files;
         let analysed = |path: PathBuf| {
-            let report = analyze(&path, &AtomicBool::new(false)).ok()??;
-            Some(AlbumTrack {
+            let report = analyze(&path, &AtomicBool::new(false)).ok().flatten();
+            AlbumTrack {
                 path,
-                report: Arc::new(report),
-            })
+                report: report.map(Arc::new),
+            }
         };
-        let tracks: Vec<AlbumTrack> = files.into_iter().filter_map(analysed).collect();
+        let tracks: Vec<AlbumTrack> = files.into_iter().map(analysed).collect();
         let Some(album) = album(&folder, &tracks, &cancel) else {
             continue;
         };

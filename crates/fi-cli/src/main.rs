@@ -1,23 +1,32 @@
 //! `fauste-inspect`: examines audio files from the command line (spec §7).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::channel;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use fi_album::{AlbumTrack, album, is_whole};
 use fi_analysis::{JobResult, Pool};
 use fi_decode::{Found, OpenError, find_audio};
 use fi_model::Headline;
-use fi_text::{Explanation, LOCALES, Texts, Value, choose};
+use fi_text::{Explanation, LOCALES, Texts, Value, choose, is_known};
 
 /// The width names are padded to, at most.
 const NAME_WIDTH: usize = 48;
 
 fn main() -> ExitCode {
     let system = sys_locale::get_locale();
-    let texts = Texts::new(choose(wanted_language().as_deref(), system.as_deref()));
+    let wanted = wanted_language();
+    let texts = Texts::new(choose(wanted.as_deref(), system.as_deref()));
+    if let Some(tag) = wanted.filter(|tag| !is_known(tag)) {
+        let tag = Value::Text(printable(&tag));
+        let values = [("tag", tag), ("languages", languages())];
+        eprintln!("{}", texts.get("cli-unknown-language", &values));
+    }
     // Wrong arguments end here, with code 2.
     let args = command(&texts).get_matches();
     let paths: Vec<PathBuf> = args
@@ -69,10 +78,13 @@ fn wanted_language() -> Option<String> {
     found
 }
 
+fn languages() -> Value {
+    let tags: Vec<&str> = LOCALES.iter().map(|locale| locale.tag).collect();
+    Value::Text(tags.join(", "))
+}
+
 fn command(texts: &Texts) -> Command {
     let text = |message| texts.get(message, &[]);
-    let tags: Vec<&str> = LOCALES.iter().map(|locale| locale.tag).collect();
-    let languages = Value::Text(tags.join(", "));
     Command::new("fauste-inspect")
         .version(env!("CARGO_PKG_VERSION"))
         .about(text("cli-about"))
@@ -97,7 +109,7 @@ fn command(texts: &Texts) -> Command {
             Arg::new("lang")
                 .long("lang")
                 .value_name("TAG")
-                .help(texts.get("cli-lang", &[("languages", languages)])),
+                .help(texts.get("cli-lang", &[("languages", languages())])),
         )
         .arg(
             Arg::new("jobs")
@@ -141,7 +153,8 @@ impl<W: Write> Screen<'_, W> {
         unreadable: Vec<(PathBuf, io::Error)>,
         args: &ArgMatches,
     ) -> io::Result<()> {
-        let names: Vec<String> = found.files.iter().map(|file| self.name(file)).collect();
+        let files = found.files;
+        let names: Vec<String> = files.iter().map(|file| self.name(file)).collect();
         let longest = names.iter().map(|name| name.chars().count()).max();
         self.width = longest.unwrap_or(0).min(NAME_WIDTH);
         for (path, error) in unreadable {
@@ -150,7 +163,7 @@ impl<W: Write> Screen<'_, W> {
 
         let pool = Pool::new(args.get_one::<u16>("jobs").map(|n| usize::from(*n)))?;
         let (sender, results) = channel();
-        for (n, file) in found.files.into_iter().enumerate() {
+        for (n, file) in files.iter().cloned().enumerate() {
             let sender = sender.clone();
             pool.submit(file, move |result| {
                 // Nobody listens any more when the screen has ended.
@@ -159,6 +172,7 @@ impl<W: Write> Screen<'_, W> {
         }
         drop(sender);
 
+        let mut folders = Folders::new(&files);
         // Each result waits for those before it in the list.
         let mut waiting = BTreeMap::new();
         let mut names = names.iter().enumerate();
@@ -170,6 +184,9 @@ impl<W: Write> Screen<'_, W> {
                     break;
                 };
                 self.show(name, &result)?;
+                if let Some((folder, tracks)) = files.get(n).and_then(|f| folders.add(f, result)) {
+                    self.album(&folder, &tracks)?;
+                }
                 next = names.next();
             }
         }
@@ -220,6 +237,35 @@ impl<W: Write> Screen<'_, W> {
         self.out.flush()
     }
 
+    /// What is known of a folder as a whole, once its last track is shown.
+    fn album(&mut self, folder: &Path, tracks: &[AlbumTrack]) -> io::Result<()> {
+        if !is_whole(folder, tracks) {
+            return Ok(());
+        }
+        let Some(album) = album(folder, tracks, &AtomicBool::new(false)) else {
+            return Ok(());
+        };
+        let Some(explanation) = self.texts.explain_album(&album) else {
+            return Ok(());
+        };
+        if album.differs() {
+            self.code = self.code.max(1);
+        }
+        let name = folder.file_name().map_or(folder, Path::new);
+        let name = [("name", Value::Text(clean(name)))];
+        self.line(
+            &self.texts.get("cli-folder", &name),
+            &explanation.headline,
+            "",
+        )?;
+        self.list(explanation.lines.iter().map(|line| printable(line)))?;
+        if self.why {
+            self.list(&explanation.notes)?;
+            writeln!(self.out)?;
+        }
+        self.out.flush()
+    }
+
     fn explain(&mut self, explanation: &Explanation) -> io::Result<()> {
         self.list(&explanation.summary)?;
         let evidence: Vec<String> = explanation
@@ -264,14 +310,59 @@ impl<W: Write> Screen<'_, W> {
     }
 }
 
-/// A path that is safe to print: a name can hold sequences that command the
-/// terminal, or that turn the text around.
+/// The tracks of each folder, until all of them are analysed.
+struct Folders(HashMap<PathBuf, (usize, Vec<AlbumTrack>)>);
+
+impl Folders {
+    fn new(files: &[PathBuf]) -> Self {
+        let mut folders = HashMap::new();
+        for file in files {
+            let folder = folders.entry(folder_of(file)).or_insert((0, Vec::new()));
+            folder.0 += 1;
+        }
+        Self(folders)
+    }
+
+    /// Gives the whole folder with its last track.
+    fn add(&mut self, file: &Path, result: JobResult) -> Option<(PathBuf, Vec<AlbumTrack>)> {
+        let folder = folder_of(file);
+        let (left, tracks) = self.0.get_mut(&folder)?;
+        tracks.push(AlbumTrack {
+            path: file.to_owned(),
+            report: match result {
+                JobResult::Report(report) => Some(Arc::from(report)),
+                _ => None,
+            },
+        });
+        *left -= 1;
+        if *left > 0 {
+            return None;
+        }
+        self.0
+            .remove_entry(&folder)
+            .map(|(folder, (_, tracks))| (folder, tracks))
+    }
+}
+
+/// The folder a file is in. That of a name alone is the current one.
+fn folder_of(file: &Path) -> PathBuf {
+    match file.parent() {
+        Some(folder) if !folder.as_os_str().is_empty() => folder.to_owned(),
+        _ => PathBuf::from("."),
+    }
+}
+
 fn clean(path: &Path) -> String {
+    printable(&path.to_string_lossy())
+}
+
+/// A text that is safe to print: a name can hold sequences that command the
+/// terminal, or that turn the text around.
+fn printable(text: &str) -> String {
     let harmful = |c: char| {
         c.is_control()
-            || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            || matches!(c, '\u{61c}' | '\u{2028}' | '\u{2029}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
     };
-    let text = path.to_string_lossy();
     text.chars()
         .map(|c| if harmful(c) { '\u{fffd}' } else { c })
         .collect()

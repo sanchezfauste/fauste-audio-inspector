@@ -10,7 +10,7 @@ use fi_text::{Explanation, Texts};
 const RATE: u64 = 44_100;
 
 /// A clean track of 200 seconds, analysed in 20 parts.
-fn report() -> Report {
+pub fn report() -> Report {
     let share = Share { parts: 20, of: 20 };
     Report {
         info: StreamInfo {

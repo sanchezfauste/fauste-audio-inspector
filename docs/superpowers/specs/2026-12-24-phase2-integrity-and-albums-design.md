@@ -37,7 +37,6 @@ Phase 1 says whether a file is whole **as a file**. Phase 2 answers two more que
 | Extraction log (`.log`) | CRC-32 of each track or of the whole disc; AccurateRip v1 and v2 sums, with their confidence |
 | `.accurip` | AccurateRip v1 and v2 of each track, also with an offset; confidence; the CTDB result, as recorded |
 | `.md5`, `.ffp`, `.sfv` | MD5 of the file, MD5 of the FLAC audio, CRC-32 of the file |
-| `.cue` | Only to tell which disc a folder with several is |
 
 **Logs are read by their shape, not by their words**, because they come in the language of whoever made them: a line that ends in eight hexadecimal digits after the word `CRC`, and `[XXXXXXXX]` for AccurateRip. When a track has two CRC values (test and copy), the last one is the copy. One value for a whole log with many tracks is that of the disc.
 
@@ -45,7 +44,7 @@ Phase 1 says whether a file is whole **as a file**. Phase 2 answers two more que
 
 Only for 44.1 kHz, 16 bits, stereo, without decoding faults:
 
-- **CRC-32** of the PCM bytes, and the same without samples that are zero in both channels, which some logs use. The CRC of a disc is combined from those of its tracks.
+- **CRC-32** of the PCM bytes, and the same without samples that are zero, which some logs use. The CRC of a disc is combined from those of its tracks, with the silence before the first one that the log states.
 - **AccurateRip v1 and v2**, as if the track were first, in the middle, last, and the only one: which one applies is known only once the album is. Sums that skip 5 sectors at an end are kept apart.
 
 Prototype: 130 of 130 tracks of 10 discs match their `.accurip` in both versions.
@@ -55,13 +54,16 @@ Prototype: 130 of 130 tracks of 10 discs match their `.accurip` in both versions
 | Rule | Condition | Result |
 |---|---|---|
 | A1 | Every track matches the sums of a paper | `Matches` |
-| A2 | The paper has a sum for a track and none of its sums match | `Differs`, naming the tracks |
-| A3 | No track matches, and the log has as many tracks as the album | `Differs`: "this log does not belong to this audio" |
-| A4 | The number of tracks is not that of the paper | `Incomplete`, naming what is missing or left over; the others are still compared |
+| A2 | Some tracks match, and one does not whose place is fixed by those that do | `Differs`, naming the tracks |
+| A3 | No track matches | `OtherAudio`: "this log speaks of other audio" |
+| A4 | A track is only on one side | It is named, and is not a difference; the others are still compared |
 | A5 | No paper, or none that can be read | `Nothing to compare with`. Neutral |
 | A6 | `Matches`, and the paper records AccurateRip or CTDB confidence of 2 or more | adds "the paper records the same rip by *n* others" |
 
-- Tracks are paired by order, by disc and track number when tagged, else by file name.
+- Tracks are paired by their sums. Order, tags and names can be wrong, and a match by chance is one in thousands of millions.
+- A folder with several logs: a track that one of them matches is not one that differs from another.
+- A single CRC for the whole disc that is not that of the tracks together is `DiscDiffers`, which is neutral: pauses saved in another way are enough.
+- Sums of whole files are told apart from sums of audio, because editing a tag changes them. They never give exit code 1.
 - `Differs` is never "fake": a changed volume, a trimmed silence or another pressing also explain it, and the text says so.
 - An album that matches is **a true copy of a disc**. It says nothing about how the disc was made: a lossy finding stays.
 - AccurateRip sums of a paper are compared at offset 0 only in this phase.
@@ -86,7 +88,7 @@ Facts, without a verdict: tracks whose sample rate, bit depth or codec differ fr
 ## 6. How it is shown
 
 - **Window:** choosing a folder in the list shows the album: what its papers say and whether they match, what differs between tracks, and its tracks. The findings of §4 appear in a track under "Worth a listen", with `[Show]`.
-- **Command line:** one more line for each folder; `--why` explains it. A paper that `Differs` gives exit code 1. The findings of §4 do not.
+- **Command line:** one more line for each folder that has papers or tracks unlike the rest, when all of its audio files were given; `--why` explains it. A paper that `Differs` gives exit code 1. The findings of §4 do not.
 - Every text in `en-US` and `es-ES`.
 
 ## 7. Limits, said where they matter
