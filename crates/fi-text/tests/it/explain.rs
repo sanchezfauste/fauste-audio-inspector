@@ -45,6 +45,7 @@ fn report() -> Report {
         },
         parts: Vec::new(),
         thresholds_version: 1,
+        sums: None,
     }
 }
 

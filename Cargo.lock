@@ -1331,6 +1331,7 @@ dependencies = [
 name = "fi-dsp"
 version = "0.1.0"
 dependencies = [
+ "fi-model",
  "realfft",
  "rustfft",
 ]
