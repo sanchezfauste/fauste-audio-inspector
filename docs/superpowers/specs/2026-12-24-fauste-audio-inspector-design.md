@@ -1,7 +1,7 @@
 # Fauste Audio Inspector — Design Spec
 
 - **Date:** 2026-12-24
-- **Status:** Draft for review
+- **Status:** Approved; this document is the binding design
 - **Name:** provisional
 - **Scope of this document:** the product vision, the global architecture for every phase, the roadmap, and the full detail of **Phase 1**. Later phases get their own spec → plan → implementation cycle; only their boundaries are fixed here.
 
