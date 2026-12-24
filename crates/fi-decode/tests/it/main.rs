@@ -4,5 +4,6 @@
 
 mod faults;
 mod flac;
+mod formats;
 mod pcm;
 mod support;

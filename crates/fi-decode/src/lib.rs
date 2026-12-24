@@ -5,22 +5,27 @@
 #![deny(clippy::indexing_slicing)]
 
 use std::fs::File;
+use std::io::{ErrorKind, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use fi_model::{Checksum, Codec, DecodeFault, FrameRange, SampleFormat, StreamInfo};
 use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error;
 use symphonia::core::formats::probe::Hint;
-use symphonia::core::formats::well_known::FORMAT_ID_FLAC;
-use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::formats::well_known::{
+    FORMAT_ID_FLAC, FORMAT_ID_MP1, FORMAT_ID_MP2, FORMAT_ID_MP3,
+};
+use symphonia::core::formats::{FormatId, FormatOptions, FormatReader, TrackType};
+use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
 
+mod check;
 mod faults;
 mod samples;
 
 use faults::FaultLog;
 
+pub use check::{FileCheck, check_file};
 pub use faults::MAX_FAULTS;
 pub use samples::Samples;
 
@@ -41,7 +46,7 @@ impl From<Error> for OpenError {
     fn from(error: Error) -> Self {
         match error {
             // The file ends inside its own headers.
-            Error::IoError(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+            Error::IoError(e) if e.kind() == ErrorKind::UnexpectedEof => {
                 Self::Malformed("it ends too early".to_owned())
             }
             Error::IoError(e) => Self::Io(e),
@@ -71,9 +76,11 @@ pub struct Outcome {
     pub faults_omitted: u64,
 }
 
+type Reader = Box<dyn FormatReader>;
+
 /// Decodes one file from start to end.
 pub struct Decoder {
-    format: Box<dyn FormatReader>,
+    format: Reader,
     decoder: Box<dyn AudioDecoder>,
     track_id: u32,
     info: StreamInfo,
@@ -92,8 +99,19 @@ pub struct Decoder {
 }
 
 impl Decoder {
+    /// Opens a file, for reading only.
     pub fn open(path: &Path) -> Result<Self, OpenError> {
-        let format = probe(path)?;
+        // Some systems open a folder as if it were a file.
+        if std::fs::metadata(path)?.is_dir() {
+            return Err(OpenError::Io(ErrorKind::IsADirectory.into()));
+        }
+        let mut format = probe(File::open(path)?, path)?;
+        if MPEG_AUDIO.contains(&format.format_info().format) {
+            // Without a length in the file, symphonia estimates one from the
+            // first frames of a stream it can seek in, and trims the audio
+            // to it. This stream is only read forwards.
+            format = probe(Forward(File::open(path)?), path)?;
+        }
         let track = format
             .default_track(TrackType::Audio)
             .ok_or(OpenError::NoAudio)?;
@@ -245,7 +263,7 @@ impl Decoder {
 }
 
 fn ends_early(error: &Error) -> bool {
-    matches!(error, Error::IoError(e) if e.kind() == std::io::ErrorKind::UnexpectedEof)
+    matches!(error, Error::IoError(e) if e.kind() == ErrorKind::UnexpectedEof)
 }
 
 /// How many channels a FLAC frame holds, from its header (RFC 9639, 9.1.3).
@@ -275,15 +293,41 @@ fn note_non_finite(seen: &mut Option<(u64, u64)>, start: u64, channels: &[Vec<f3
     }
 }
 
-/// Opens a file for reading only. Its content decides the format; the
-/// extension is a hint.
-fn probe(path: &Path) -> Result<Box<dyn FormatReader>, OpenError> {
-    let file = File::open(path)?;
+const MPEG_AUDIO: [FormatId; 3] = [FORMAT_ID_MP1, FORMAT_ID_MP2, FORMAT_ID_MP3];
+
+/// A file that does not offer to seek.
+struct Forward(File);
+
+impl Read for Forward {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buf)
+    }
+}
+
+impl Seek for Forward {
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        self.0.seek(to)
+    }
+}
+
+impl MediaSource for Forward {
+    fn is_seekable(&self) -> bool {
+        false
+    }
+
+    fn byte_len(&self) -> Option<u64> {
+        None
+    }
+}
+
+/// Recognises the format of a file. Its content decides; the extension is a
+/// hint.
+fn probe(source: impl MediaSource + 'static, path: &Path) -> Result<Reader, OpenError> {
     let mut hint = Hint::new();
     if let Some(extension) = path.extension().and_then(|e| e.to_str()) {
         hint.with_extension(extension);
     }
-    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let stream = MediaSourceStream::new(Box::new(source), Default::default());
     Ok(symphonia::default::get_probe().probe(
         &hint,
         stream,
@@ -301,7 +345,11 @@ fn stream_info(
         .get_audio_decoder(params.codec)
         .map_or("unknown", |d| d.codec.info.short_name);
     let (codec, float) = codec(name);
-    let format = match params.bits_per_sample {
+    let bits = match codec {
+        Codec::Alac => params.extra_data.as_deref().and_then(alac_bits),
+        _ => params.bits_per_sample,
+    };
+    let format = match bits {
         _ if codec.is_lossless() != Some(true) => None,
         _ if float => Some(SampleFormat::Float),
         Some(bits) => u8::try_from(bits)
@@ -324,6 +372,13 @@ fn stream_info(
         format,
         declared_frames,
     })
+}
+
+/// The bit depth in an ALAC decoder configuration, which symphonia does not
+/// pass on.
+fn alac_bits(config: &[u8]) -> Option<u32> {
+    let bits = u32::from(*config.get(5)?);
+    [16, 20, 24, 32].contains(&bits).then_some(bits)
 }
 
 /// The codec behind symphonia's short name, and whether it stores floats.
