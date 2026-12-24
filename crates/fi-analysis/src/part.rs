@@ -1,6 +1,8 @@
 //! A stretch of a track.
 
-use fi_model::FrameRange;
+use fi_model::{FrameRange, Reason};
+
+use crate::thresholds::QUIET_LEVEL;
 
 /// Some consecutive audio, with full scale at 1.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +21,19 @@ impl Part {
         FrameRange {
             start: self.start,
             end: self.start + frames as u64,
+        }
+    }
+
+    /// Why nothing was heard where a detector listens.
+    pub(crate) fn silence(&self) -> Reason {
+        let quiet = |channel: &Vec<f32>| {
+            let power: f32 = channel.iter().map(|v| v * v).sum();
+            power <= QUIET_LEVEL * QUIET_LEVEL * channel.len() as f32
+        };
+        if self.channels.iter().all(quiet) {
+            Reason::TooQuiet
+        } else {
+            Reason::NoHighSound
         }
     }
 }

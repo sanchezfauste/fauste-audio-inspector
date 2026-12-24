@@ -5,10 +5,12 @@
 
 mod mdct;
 mod mp3;
+mod repetition;
 mod spectrum;
 mod window;
 
 pub use mdct::Mdct;
 pub use mp3::{MP3_LINES, Mp3Filterbank};
+pub use repetition::Repetition;
 pub use spectrum::PowerSpectrum;
 pub use window::{hann, kbd, sine, vorbis};

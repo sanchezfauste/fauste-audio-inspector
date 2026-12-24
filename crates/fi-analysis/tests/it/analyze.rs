@@ -5,7 +5,7 @@ use fi_analysis::{Limit, Report, analyze};
 use fi_model::{CodecFamily, Headline, Integrity, Level, Reason};
 use tempfile::{TempDir, tempdir};
 
-use crate::support::{RATE, coded, doubled, music, wav};
+use crate::support::{RATE, coded, doubled, low_pass, music, wav};
 
 const SECONDS: usize = RATE as usize;
 
@@ -106,7 +106,7 @@ fn an_upsampled_file_is_noticed() {
     assert_eq!(report.upsampled, Level::Suspicious);
     assert_eq!(report.bits.unwrap().used, 24);
     assert!(report.limits.contains(&Limit::HiddenPadding));
-    assert!(report.limits.contains(&Limit::RateNotCovered));
+    assert!(report.limits.contains(&Limit::FramingNotCovered));
 }
 
 #[test]
@@ -142,7 +142,75 @@ fn the_report_keeps_what_each_part_showed() {
     let report = report_of(RATE, 16, &track);
     let share = report.lossy.framing.unwrap().share;
     assert!(report.parts.is_sorted_by_key(|p| p.range.start));
-    let assessed = report.parts.iter().filter_map(|p| p.framing);
+    let assessed = report.parts.iter().filter_map(|p| p.framing.ok());
     assert_eq!(assessed.count(), share.of as usize);
-    assert!(report.parts.iter().any(|p| p.cutoff.is_some()));
+    assert!(report.parts.iter().any(|p| p.cutoff.is_ok()));
+}
+
+#[test]
+fn v8_a_finding_in_a_short_track_is_evidence_without_a_level() {
+    let short = report_of(RATE, 16, &coded(&music(11, RATE, 3 * SECONDS), 1.5));
+    assert!(short.lossy.framing.is_some());
+    assert_eq!(short.lossy_origin, Level::NotAssessed(Reason::TooShort));
+}
+
+fn squares(rate: u32, seconds: usize) -> Vec<Vec<f32>> {
+    let wave = |n: usize| if n % 3072 < 1536 { 0.4 } else { -0.4 };
+    vec![(0..rate as usize * seconds).map(wave).collect(); 2]
+}
+
+#[test]
+fn v8_the_reason_given_is_the_true_one() {
+    let reason = |rate, channels: &[Vec<f32>]| match report_of(rate, 16, channels).lossy_origin {
+        Level::NotAssessed(reason) => reason,
+        level => panic!("{level:?}"),
+    };
+    let low = music(12, 11_025, 11_025 * 10);
+    assert_eq!(reason(11_025, &low), Reason::RateNotCovered);
+    let dull = low_pass(&music(13, RATE, 10 * SECONDS), RATE, 4_000.0);
+    assert_eq!(reason(RATE, &dull), Reason::NoHighSound);
+    assert_eq!(reason(RATE, &squares(RATE, 10)), Reason::Repeating);
+}
+
+#[test]
+fn regular_signals_are_never_a_finding() {
+    for rate in [44_100, 48_000] {
+        let report = report_of(rate, 16, &squares(rate, 30));
+        assert_eq!(report.lossy.framing, None, "{rate}");
+    }
+}
+
+#[test]
+fn an_unknown_length_is_assessed_from_5_seconds_on() {
+    for seconds in [6, 60] {
+        let (_dir, path) = saved(RATE, 16, &music(14, RATE, seconds * SECONDS));
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[4..8].fill(0xff);
+        bytes[40..44].fill(0xff);
+        std::fs::write(&path, bytes).unwrap();
+        let report = report(&path);
+        assert_eq!(report.info.declared_frames, None);
+        assert_eq!(report.lossy_origin, Level::NoIndications, "{seconds} s");
+        assert!((6..=16).contains(&report.parts.len()), "{seconds} s");
+        let starts: Vec<u64> = report.parts.iter().map(|p| p.range.start).collect();
+        let step = starts[1] - starts[0];
+        assert!(starts.windows(2).all(|w| w[1] - w[0] == step), "{starts:?}");
+    }
+}
+
+#[test]
+fn v10_no_upsampling_found_says_what_it_can_miss() {
+    let report = report_of(96_000, 24, &music(15, 96_000, 96_000 * 10));
+    assert_eq!(report.upsampled, Level::NoIndications);
+    assert!(report.limits.contains(&Limit::GentleUpsampling));
+}
+
+#[test]
+fn a_mostly_silent_track_says_how_little_was_assessed() {
+    let mut track = music(16, RATE, 60 * SECONDS);
+    for channel in &mut track {
+        channel[32 * SECONDS..].fill(0.0);
+    }
+    let framing = report_of(RATE, 16, &track).coverage.framing;
+    assert!(framing.parts < framing.of, "{framing:?}");
 }

@@ -7,11 +7,11 @@
 //! and the question is whether one stands out from all others, and whether
 //! it is the same along the track.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::ops::Range;
 
-use fi_dsp::{MP3_LINES, Mdct, Mp3Filterbank, kbd, sine, vorbis};
-use fi_model::{CodecFamily, FrameRange, Framing, Share};
+use fi_dsp::{MP3_LINES, Mdct, Mp3Filterbank, Repetition, kbd, sine, vorbis};
+use fi_model::{CodecFamily, FrameRange, Framing, Reason, Share};
 
 use crate::Part;
 use crate::part::median;
@@ -24,8 +24,9 @@ use crate::thresholds::{
 const LINES: usize = 1024;
 /// Blocks added up for each alignment.
 const BLOCKS: usize = 8;
-/// The block lengths of the codecs, and twice them.
-const BLOCK_LENGTHS: [usize; 4] = [MP3_LINES, 2 * MP3_LINES, LINES, 2 * LINES];
+/// The repetitions looked for, in samples: from less than one block to most
+/// of a part.
+const REPETITIONS: Range<usize> = 512..Part::FRAMES / 4 * 3;
 /// Vorbis moves its long blocks by multiples of a short one.
 const VORBIS_STEP: u64 = 128;
 
@@ -44,11 +45,14 @@ pub struct FramingDetector {
     mp3: Mp3Filterbank,
     /// AAC encoders use either of two windows.
     mdcts: [(CodecFamily, Mdct); 3],
+    repetition: Repetition,
 }
 
 impl FramingDetector {
     /// The highest sample rate these codecs are commonly used at.
     pub const MAX_RATE: u32 = 48_000;
+    /// Below this one, the band compared does not fit.
+    pub const MIN_RATE: u32 = 32_000;
 
     pub fn new(rate: u32) -> Self {
         Self {
@@ -59,18 +63,20 @@ impl FramingDetector {
                 (CodecFamily::Aac, Mdct::new(&sine(2 * LINES))),
                 (CodecFamily::Vorbis, Mdct::new(&vorbis(2 * LINES))),
             ],
+            repetition: Repetition::new(Part::FRAMES),
         }
     }
 
-    /// `None` when the part cannot be assessed: too short, or without enough
-    /// sound in the band.
-    pub fn part(&mut self, part: &Part) -> Option<PartFraming> {
-        if self.rate > Self::MAX_RATE {
-            return None;
+    /// Fails with the reason when the part cannot be assessed.
+    pub fn part(&mut self, part: &Part) -> Result<PartFraming, Reason> {
+        if !(Self::MIN_RATE..=Self::MAX_RATE).contains(&self.rate) {
+            return Err(Reason::RateNotCovered);
         }
+        let mut repeating = false;
         let mut best: Option<PartFraming> = None;
         for signal in signals(&part.channels) {
-            if BLOCK_LENGTHS.iter().any(|b| repeats(&signal, *b)) {
+            if self.repeats(&signal) {
+                repeating = true;
                 continue;
             }
             for (family, levels) in self.levels(&signal) {
@@ -87,7 +93,25 @@ impl FramingDetector {
                 }
             }
         }
-        best
+        best.ok_or_else(|| {
+            if repeating {
+                Reason::Repeating
+            } else {
+                part.silence()
+            }
+        })
+    }
+
+    /// Whether the sound is the same some time later: then every block looks
+    /// alike, and chance at one alignment adds up. The low frequencies are
+    /// left out: they always change slowly.
+    fn repeats(&mut self, signal: &[f32]) -> bool {
+        let sharp = |w: &[f32]| match w {
+            [a, b, c] => a - 2.0 * b + c,
+            _ => 0.0,
+        };
+        let sharp: Vec<f32> = signal.windows(3).map(sharp).collect();
+        self.repetition.strongest(&sharp, REPETITIONS) > FRAMING_MAX_REPETITION
     }
 
     /// For each transform, the mean level of its lines at every alignment.
@@ -129,24 +153,6 @@ impl FramingDetector {
         let line = |hz: f32| (hz / (self.rate as f32 / 2.0) * count as f32) as usize;
         line(FRAMING_BAND_HZ.0)..line(FRAMING_BAND_HZ.1).min(count)
     }
-}
-
-/// Whether the sound is the same a number of samples later. The low
-/// frequencies are left out: they always change slowly.
-fn repeats(signal: &[f32], after: usize) -> bool {
-    let sharp = |w: &[f32]| match w {
-        [a, b, c] => a - 2.0 * b + c,
-        _ => 0.0,
-    };
-    let now = signal.windows(3).map(sharp);
-    let later = signal.get(after..).unwrap_or_default();
-    let (mut both, mut first, mut second) = (0.0f64, 0.0f64, 0.0f64);
-    for (a, b) in now.zip(later.windows(3).map(sharp)) {
-        both += f64::from(a * b);
-        first += f64::from(a * a);
-        second += f64::from(b * b);
-    }
-    both > f64::from(FRAMING_MAX_REPETITION) * (first * second).sqrt()
 }
 
 /// The channels, and for stereo what they share and what sets them apart:
@@ -212,7 +218,7 @@ pub fn combine_framing(parts: &[(FrameRange, Option<PartFraming>)]) -> Option<Fr
         .iter()
         .filter_map(|(r, p)| Some((*r, (*p)?)))
         .collect();
-    let mut groups: HashMap<(CodecFamily, u64), Vec<(FrameRange, f32)>> = HashMap::new();
+    let mut groups: BTreeMap<(CodecFamily, u64), Vec<(FrameRange, f32)>> = BTreeMap::new();
     for (range, part) in &assessed {
         if part.score >= FRAMING_MIN_SCORE {
             let alignment = match part.family {
@@ -220,12 +226,14 @@ pub fn combine_framing(parts: &[(FrameRange, Option<PartFraming>)]) -> Option<Fr
                 CodecFamily::Mp3 | CodecFamily::Aac => u64::from(part.alignment),
             };
             let group = groups.entry((part.family, alignment)).or_default();
-            group.push((*range, part.score));
+            // The very same score is the very same audio, as in a loop: it
+            // proves nothing new.
+            if group.iter().all(|(_, score)| *score != part.score) {
+                group.push((*range, part.score));
+            }
         }
     }
-    let ((family, _), group) = groups
-        .into_iter()
-        .max_by_key(|((_, alignment), group)| (group.len(), *alignment))?;
+    let ((family, _), group) = groups.into_iter().max_by_key(|(_, group)| group.len())?;
     let (found, of) = (group.len() as u32, assessed.len() as u32);
     if found < FRAMING_MIN_PARTS || (found as f32) < FRAMING_MIN_SHARE * of as f32 {
         return None;

@@ -14,7 +14,9 @@ A track is looked at in parts of 32 768 frames, one every 10 s, or closer
 together in short tracks to have about 8. Every detector answers for each
 part: found, not found, or *too little sound to tell*. The last is never
 counted as "not found". A track under 5 s, or with fewer than 4 parts that
-could be assessed, is `NotAssessed` (V8). Effective bits are counted over
+could be assessed, is `NotAssessed` (V8), with the reason; what was found
+stays in the report as evidence. `Report::coverage` says how many parts each
+detector could assess. Effective bits are counted over
 every sample instead.
 
 ## Detectors
@@ -45,22 +47,27 @@ are gone.
   128 samples, so its alignments are compared modulo 128.
 - Evidence needs one alignment shared by several parts.
 
-Two things that are not a codec can look like one, and are left out: a dip
-shared by the neighbouring alignments, and a sound that repeats after one or
-two blocks, such as a steady click.
+Three things that are not a codec can look like one, and are left out: a dip
+shared by the neighbouring alignments; a sound that repeats itself exactly
+within a part, such as a steady click; and the very same audio in several
+parts, as in a loop, which counts once.
 
 ### D3 Band holes (`holes.rs`)
 
 A 1 kHz band above 10 kHz that falls from clear sound to rounding noise within
-two hops of 512 samples while the band below goes on. Sound that dies away
-takes longer.
+1024 samples, while one of the two bands below keeps its level to within 6 dB.
+In a sound that dies away, such as a cymbal, they all fall.
 
 ### D4 Upsampling (`spectrum.rs`)
 
 For files above 44.1 kHz: a wall between 94 % and 101 % of the highest
 frequency of a lower rate, and whether anything lies above it. 32 kHz is not
 among the lower rates: its wall at 16 kHz is also what an MP3 at 128 kbps
-leaves.
+leaves. The wall is looked for in a wider band and must lie inside that
+range: a low-pass just below it is not upsampling.
+
+A gentle filter lets a mirror image of the highest sounds through and leaves
+no wall, so audio raised with one is missed.
 
 ### D5 Effective bits (`bits.rs`)
 

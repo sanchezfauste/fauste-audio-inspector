@@ -1,7 +1,7 @@
 //! D1 and D4: where the sound stops, in the mean spectrum of a part.
 
 use fi_dsp::PowerSpectrum;
-use fi_model::{Cutoff, FrameRange, RateWall, Share};
+use fi_model::{Cutoff, FrameRange, RateWall, Reason, Share};
 
 use crate::Part;
 use crate::part::median;
@@ -29,6 +29,8 @@ pub struct PartSpectrum {
     /// Running sum, so that the mean of any band takes two lookups.
     sums: Vec<f32>,
     bin_hz: f32,
+    /// Why there may be no sound in a band.
+    silence: Reason,
 }
 
 /// The steepest fall of the level in a part.
@@ -80,6 +82,7 @@ impl SpectrumDetector {
             rate: self.rate,
             sums,
             bin_hz: self.rate as f32 / LEN as f32,
+            silence: part.silence(),
         }
     }
 }
@@ -138,37 +141,41 @@ impl PartSpectrum {
         stays_quiet.then_some(wall)
     }
 
-    /// `None` when there is too little sound to see where it stops.
-    pub fn cutoff(&self) -> Option<PartCutoff> {
+    /// Fails with the reason when there is too little sound to see where it
+    /// stops.
+    pub fn cutoff(&self) -> Result<PartCutoff, Reason> {
         let sound = self.level(CUTOFF_MIN_HZ - 2_000.0, CUTOFF_MIN_HZ);
         if sound < CUTOFF_MIN_SOUND_DB {
-            return None;
+            return Err(self.silence);
         }
         let none = PartCutoff {
             hz: self.top(),
             drop_db: 0.0,
         };
-        Some(self.steepest(CUTOFF_MIN_HZ, self.top()).unwrap_or(none))
+        Ok(self.steepest(CUTOFF_MIN_HZ, self.top()).unwrap_or(none))
     }
 
-    /// `None` when there is too little sound below the highest frequency of
-    /// every lower rate.
-    pub fn rate_wall(&self) -> Option<PartWall> {
-        let mut result = None;
+    /// Fails with the reason when there is too little sound below the highest
+    /// frequency of every lower rate.
+    pub fn rate_wall(&self) -> Result<PartWall, Reason> {
+        let mut result = Err(self.silence);
         for source_rate in SOURCE_RATES.into_iter().filter(|r| *r < self.rate) {
             let top = source_rate as f32 / 2.0;
             let (from, to) = (top * RATE_WALL_REACH.0, top * RATE_WALL_REACH.1);
+            let reach = from..=to;
             if self.level(from - 2_000.0, from) < CUTOFF_MIN_SOUND_DB {
                 continue;
             }
-            match self.steepest(from, to) {
-                Some(wall) if wall.drop_db >= WALL_DROP_DB => {
-                    return Some(PartWall::At {
+            // A wall just outside also makes the level fall at the edge, so
+            // the steepest place is looked for in a wider band.
+            match self.steepest(from - 2_000.0, to + 1_000.0) {
+                Some(wall) if wall.drop_db >= WALL_DROP_DB && reach.contains(&wall.hz) => {
+                    return Ok(PartWall::At {
                         source_rate,
                         empty_above: self.highest_from(wall.hz + GAP_HZ + SIDE_HZ) < EMPTY_MAX_DB,
                     });
                 }
-                _ => result = Some(PartWall::None),
+                _ => result = Ok(PartWall::None),
             }
         }
         result

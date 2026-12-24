@@ -4,6 +4,7 @@
 
 mod mdct;
 mod mp3;
+mod repetition;
 mod spectrum;
 mod window;
 

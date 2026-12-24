@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
 use fi_model::{
     EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, RateWall, Reason,
-    SampleFormat, StreamInfo, assess, headline, lossy_origin, upsampled,
+    SampleFormat, Share, StreamInfo, assess, headline, lossy_origin, upsampled,
 };
 
 use crate::thresholds::{
@@ -32,19 +32,29 @@ pub struct Report {
     pub headline: Headline,
     /// What the results cannot rule out (V10).
     pub limits: Vec<Limit>,
+    pub coverage: Coverage,
     /// What each part showed, in order.
     pub parts: Vec<PartFindings>,
     pub thresholds_version: u32,
 }
 
-/// What the detectors showed in one part. `None` where there was too little
-/// sound to tell.
+/// How many parts each detector could assess, out of all parts looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Coverage {
+    pub framing: Share,
+    pub cutoff: Share,
+    pub holes: Share,
+    pub upsampling: Share,
+}
+
+/// What the detectors showed in one part, or why they could not tell.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartFindings {
     pub range: FrameRange,
-    pub framing: Option<PartFraming>,
-    pub cutoff: Option<PartCutoff>,
-    pub wall: Option<PartWall>,
+    pub framing: Result<PartFraming, Reason>,
+    pub cutoff: Result<PartCutoff, Reason>,
+    pub wall: Result<PartWall, Reason>,
+    /// `None` where no high band had enough sound.
     pub holes: Option<PartHoles>,
 }
 
@@ -58,9 +68,11 @@ pub enum Limit {
     /// Codecs without a detector.
     NotCoveredCodecs,
     /// Codec framing is not looked for above 48 kHz.
-    RateNotCovered,
+    FramingNotCovered,
     /// Gain or dither after padding uses all the bits.
     HiddenPadding,
+    /// A gentle filter, or a source without high frequencies, leaves no wall.
+    GentleUpsampling,
 }
 
 /// Analyses a file. `None` when `cancel` was set; it is read between blocks.
@@ -111,9 +123,23 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
         wall: findings.wall,
         upsampled: findings.upsampled,
         bits: findings.bits,
+        coverage: coverage(&findings.parts),
         parts: findings.parts,
         thresholds_version: THRESHOLDS_VERSION,
     }))
+}
+
+fn coverage(parts: &[PartFindings]) -> Coverage {
+    let share = |assessed: &dyn Fn(&PartFindings) -> bool| Share {
+        parts: parts.iter().filter(|part| assessed(part)).count() as u32,
+        of: parts.len() as u32,
+    };
+    Coverage {
+        framing: share(&|part| part.framing.is_ok()),
+        cutoff: share(&|part| part.cutoff.is_ok()),
+        holes: share(&|part| part.holes.is_some()),
+        upsampling: share(&|part| part.wall.is_ok()),
+    }
 }
 
 struct Findings {
@@ -134,7 +160,7 @@ fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
             Limit::NotCoveredCodecs,
         ]);
         if info.sample_rate > FramingDetector::MAX_RATE {
-            limits.push(Limit::RateNotCovered);
+            limits.push(Limit::FramingNotCovered);
         }
     }
     if findings
@@ -142,6 +168,9 @@ fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
         .is_some_and(|bits| bits.stated > 16 && bits.used == bits.stated)
     {
         limits.push(Limit::HiddenPadding);
+    }
+    if findings.upsampled == Level::NoIndications {
+        limits.push(Limit::GentleUpsampling);
     }
     limits
 }
@@ -157,6 +186,8 @@ struct Track {
     part: Part,
     /// From the start of one part to the next, in frames.
     step: u64,
+    /// The step may grow up to this. It does when the length is unknown.
+    last_step: u64,
 }
 
 impl Track {
@@ -164,8 +195,9 @@ impl Track {
         let rate = u64::from(info.sample_rate);
         let step = match info.declared_frames {
             Some(frames) => (frames / USUAL_PARTS).min(PART_SECONDS * rate),
-            None => PART_SECONDS * rate / 2,
+            None => 0,
         };
+        let step = step.max(Part::FRAMES as u64);
         Self {
             framing: FramingDetector::new(info.sample_rate),
             spectrum: SpectrumDetector::new(info.sample_rate),
@@ -176,7 +208,11 @@ impl Track {
                 start: 0,
                 channels: vec![Vec::new(); usize::from(info.channels)],
             },
-            step: step.max(Part::FRAMES as u64),
+            step,
+            last_step: match info.declared_frames {
+                Some(_) => step,
+                None => PART_SECONDS * rate,
+            },
         }
     }
 
@@ -235,40 +271,63 @@ impl Track {
             wall: spectrum.rate_wall(),
             holes: self.holes.part(&self.part),
         });
+        if self.step < self.last_step && self.found.len() as u64 == 2 * USUAL_PARTS {
+            // The track is longer than it seemed: keep every other part, and
+            // go on at that distance.
+            let mut nth = 0;
+            self.found.retain(|_| {
+                nth += 1;
+                nth % 2 == 1
+            });
+            self.step *= 2;
+        }
+        let last = self.found.last().map_or(0, |part| part.range.start);
         self.part.channels.iter_mut().for_each(Vec::clear);
-        self.part.start += self.step;
+        self.part.start = last + self.step;
     }
 
     fn finish(self, info: &StreamInfo, frames: u64) -> Findings {
-        let framing = self.each(|part| part.framing);
-        let cutoffs = self.each(|part| part.cutoff);
-        let walls = self.each(|part| part.wall);
+        let framing = self.each(|part| part.framing.ok());
+        let cutoffs = self.each(|part| part.cutoff.ok());
+        let walls = self.each(|part| part.wall.ok());
         let lossy = LossyEvidence {
             cutoff: combine_cutoffs(&cutoffs),
             framing: combine_framing(&framing),
             holes: combine_holes(&self.each(|part| part.holes)),
         };
         let wall = combine_walls(&walls);
+        let frames = info.declared_frames.unwrap_or(0).max(frames);
         let short = frames < MIN_SECONDS * u64::from(info.sample_rate);
-        // Finding nothing means something only where there was enough to
-        // look at (V8).
-        let checked = |level, assessed: usize| match level {
-            Level::NoIndications if short => Level::NotAssessed(Reason::TooShort),
-            Level::NoIndications if assessed < MIN_ASSESSED_PARTS => {
-                Level::NotAssessed(Reason::TooQuiet)
+        // A result means something only where there was enough to look at
+        // (V8). What was found stays in the report as evidence.
+        let checked = |level, reasons: Vec<Option<Reason>>| {
+            let assessed = reasons.iter().filter(|r| r.is_none()).count();
+            if short {
+                Level::NotAssessed(Reason::TooShort)
+            } else if reasons.contains(&Some(Reason::RateNotCovered)) {
+                Level::NotAssessed(Reason::RateNotCovered)
+            } else if reasons.len() < MIN_ASSESSED_PARTS {
+                Level::NotAssessed(Reason::TooDamaged)
+            } else if assessed < MIN_ASSESSED_PARTS {
+                Level::NotAssessed(most_common(&reasons))
+            } else {
+                level
             }
-            level => level,
         };
         // Above 48 kHz only the cutoff can be looked for.
-        let covered = if info.sample_rate > FramingDetector::MAX_RATE {
-            assessed(&cutoffs)
-        } else {
-            assessed(&framing)
-        };
+        let high = info.sample_rate > FramingDetector::MAX_RATE;
+        let lossy_reasons = self.found.iter().map(|part| {
+            if high {
+                part.cutoff.err()
+            } else {
+                part.framing.err()
+            }
+        });
+        let wall_reasons = self.found.iter().map(|part| part.wall.err());
         Findings {
-            lossy_origin: checked(lossy_origin(&lossy, &TRUST), covered),
+            lossy_origin: checked(lossy_origin(&lossy, &TRUST), lossy_reasons.collect()),
             upsampled: if SpectrumDetector::may_be_raised(info.sample_rate) {
-                checked(upsampled(wall.as_ref(), &TRUST), assessed(&walls))
+                checked(upsampled(wall.as_ref(), &TRUST), wall_reasons.collect())
             } else {
                 Level::NotAssessed(Reason::RateTooLow)
             },
@@ -290,6 +349,11 @@ impl Track {
     }
 }
 
-fn assessed<T>(found: &[(FrameRange, Option<T>)]) -> usize {
-    found.iter().filter(|(_, part)| part.is_some()).count()
+/// Why most of the parts that could not be assessed were not.
+fn most_common(reasons: &[Option<Reason>]) -> Reason {
+    let given = || reasons.iter().flatten();
+    given()
+        .max_by_key(|reason| given().filter(|other| other == reason).count())
+        .copied()
+        .unwrap_or(Reason::TooQuiet)
 }

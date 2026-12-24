@@ -22,6 +22,14 @@ pub enum Reason {
     LossyFormat,
     TooShort,
     TooQuiet,
+    /// There is sound, but not in the high frequencies that are examined.
+    NoHighSound,
+    /// The sound repeats so exactly that chance would look like evidence.
+    Repeating,
+    /// Too little undamaged audio in a row.
+    TooDamaged,
+    /// The checks do not cover this sample rate.
+    RateNotCovered,
     /// No standard rate below the file's could have been raised to it.
     RateTooLow,
 }

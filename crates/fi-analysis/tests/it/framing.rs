@@ -1,9 +1,12 @@
 use std::f64::consts::TAU;
 use std::path::Path;
 
-use fi_analysis::{FramingDetector, Part, combine_framing};
+use fi_analysis::{FramingDetector, Part, PartFraming, combine_framing};
 use fi_decode::{Decoder, Samples};
-use fi_model::{CodecFamily, Cutoff, Framing, Level, LossyEvidence, Share, Trust, lossy_origin};
+use fi_model::{
+    CodecFamily, Cutoff, FrameRange, Framing, Level, LossyEvidence, Reason, Share, Trust,
+    lossy_origin,
+};
 
 use crate::support::{RATE, Random, coded, music, parts, rounded};
 
@@ -13,7 +16,7 @@ fn detect(channels: &[Vec<f32>]) -> Option<Framing> {
     let mut detector = FramingDetector::new(RATE);
     let found: Vec<_> = parts(channels, 20_000)
         .iter()
-        .map(|part| (part.range(), detector.part(part)))
+        .map(|part| (part.range(), detector.part(part).ok()))
         .collect();
     combine_framing(&found)
 }
@@ -73,7 +76,7 @@ fn silence_has_no_framing() {
     let hiss = vec![noise.collect(); 2];
     for channels in [silence, rounded(hiss)] {
         let part = Part { start: 0, channels };
-        assert_eq!(detector.part(&part), None);
+        assert_eq!(detector.part(&part), Err(Reason::TooQuiet));
     }
 }
 
@@ -135,4 +138,47 @@ fn regular_signals_are_not_almost_certain() {
         let level = lossy_origin(&evidence, &trust);
         assert_ne!(level, Level::AlmostCertain, "{name}: {evidence:?}");
     }
+}
+
+#[test]
+fn sounds_that_repeat_have_no_framing() {
+    let periods = [
+        384, 768, 1000, 1536, 2304, 2560, 3072, 4096, 4608, 5120, 6144, 9216, 12_288, 20_480,
+        30_720, 40_960,
+    ];
+    std::thread::scope(|scope| {
+        for some in periods.chunks(4) {
+            scope.spawn(move || {
+                for period in some {
+                    let square = |n: usize| if n % period < period / 2 { 0.4 } else { -0.4 };
+                    let click = |n: usize| if n.is_multiple_of(*period) { 0.8 } else { 0.0 };
+                    for (name, track) in [
+                        ("square", (0..LEN).map(square).collect::<Vec<f32>>()),
+                        ("clicks", (0..LEN).map(click).collect()),
+                    ] {
+                        let found = detect(&rounded(vec![track]));
+                        assert_eq!(found, None, "{name} every {period}");
+                    }
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn a_loop_counts_once() {
+    // The same chance dip in every part is one finding, not many.
+    let same = PartFraming {
+        family: CodecFamily::Aac,
+        score: 4.2,
+        alignment: 100,
+    };
+    let parts: Vec<_> = (0..10u64)
+        .map(|n| {
+            let start = n * 480_000;
+            let end = start + Part::FRAMES as u64;
+            (FrameRange { start, end }, Some(same))
+        })
+        .collect();
+    assert_eq!(combine_framing(&parts), None);
 }

@@ -11,7 +11,7 @@ fn cutoff(channels: &[Vec<f32>], rate: u32) -> Option<Cutoff> {
     let mut detector = SpectrumDetector::new(rate);
     let found: Vec<_> = parts(channels, Part::FRAMES)
         .iter()
-        .map(|part| (part.range(), detector.part(part).cutoff()))
+        .map(|part| (part.range(), detector.part(part).cutoff().ok()))
         .collect();
     combine_cutoffs(&found)
 }
@@ -20,7 +20,7 @@ fn wall(channels: &[Vec<f32>], rate: u32) -> Option<RateWall> {
     let mut detector = SpectrumDetector::new(rate);
     let found: Vec<_> = parts(channels, Part::FRAMES)
         .iter()
-        .map(|part| (part.range(), detector.part(part).rate_wall()))
+        .map(|part| (part.range(), detector.part(part).rate_wall().ok()))
         .collect();
     combine_walls(&found)
 }
@@ -193,4 +193,29 @@ fn a_wall_with_noise_above_is_not_empty() {
         *v += 0.0003 * random.gauss() as f32;
     }
     assert!(!wall(&track, 96_000).unwrap().empty_above);
+}
+
+#[test]
+fn a_wall_below_that_of_a_lower_rate_is_not_upsampling() {
+    for hz in [19_500.0, 20_300.0, 20_500.0] {
+        let track = low_pass(&music(13, 48_000, LEN), 48_000, hz);
+        assert_eq!(wall(&rounded(track), 48_000), None, "{hz}");
+    }
+}
+
+#[test]
+fn percussion_that_dies_away_has_no_holes() {
+    let mut random = Random::new(14);
+    for decay in [40.0, 80.0, 150.0, 300.0] {
+        let hats: Vec<f32> = (0..LEN)
+            .map(|n| {
+                let t = (n % 5_000) as f64 / f64::from(RATE);
+                (0.25 * random.gauss() * (-decay * t).exp()) as f32
+            })
+            .collect();
+        for hz in [16_000.0, 18_000.0, 20_000.0, 20_500.0] {
+            let track = rounded(low_pass(&vec![hats.clone(); 2], RATE, hz));
+            assert_eq!(holes(&track), None, "decay {decay}, low-pass {hz}");
+        }
+    }
 }

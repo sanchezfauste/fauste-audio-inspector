@@ -11,11 +11,13 @@ use crate::Part;
 use crate::part::median;
 use crate::thresholds::{
     HOLE_MIN_HZ, HOLE_MIN_PARTS, HOLE_MIN_RATE, HOLE_MIN_SHARE, HOLE_OFF_DB, HOLE_ON_DB,
-    ROUNDING_NOISE,
+    HOLE_STEADY_DB, ROUNDING_NOISE,
 };
 
 const LEN: usize = 1024;
 const HOP: usize = LEN / 2;
+/// The hops from one window to the next that shares nothing with it.
+const APART: usize = LEN / HOP;
 const BAND_HZ: f32 = 1_000.0;
 const MAX_RATE: u32 = 48_000;
 
@@ -61,11 +63,17 @@ impl HoleDetector {
                 if !(0..blocks).any(|b| on(b, band) && on(b, band - 1)) {
                     continue;
                 }
-                // From on to off in two hops, the least that a block can
-                // take with half-overlapped windows, with the band below on.
-                let falls = (2..blocks)
-                    .filter(|b| on(b - 2, band) && at(*b, band) <= HOLE_OFF_DB)
-                    .filter(|b| (b - 2..=*b).all(|b| on(b, band - 1)))
+                // From on to off between two windows that touch, while a band
+                // below keeps its level: in a sound that dies away all fall.
+                // The hole may begin inside the band just below, so the next
+                // one down will do too.
+                let steady = |b: usize, below: usize| {
+                    let least = HOLE_ON_DB.max(at(b - APART, below) - HOLE_STEADY_DB);
+                    (b - APART..=b).all(|now| at(now, below) >= least)
+                };
+                let falls = (APART..blocks)
+                    .filter(|b| on(b - APART, band) && at(*b, band) <= HOLE_OFF_DB)
+                    .filter(|b| (band.saturating_sub(2)..band).any(|below| steady(*b, below)))
                     .filter(|b| at(b - 1, band) > HOLE_OFF_DB)
                     .count();
                 let rate = falls as f32 / seconds;

@@ -15,8 +15,8 @@ pub const FRAMING_BAND_HZ: (f32, f32) = (6_000.0, 15_500.0);
 /// D2: below this median level the band holds nothing but rounding noise,
 /// which alone gives 0.53.
 pub const FRAMING_MIN_LEVEL: f32 = 0.7;
-/// D2: a sound that repeats this closely after one or two blocks, such as a
-/// steady click, can look quantised at one alignment.
+/// D2: a sound that repeats itself this closely, such as a steady click, can
+/// look quantised at one alignment.
 pub const FRAMING_MAX_REPETITION: f32 = 0.9;
 /// D2: the score that makes an alignment stand out in one part.
 pub const FRAMING_MIN_SCORE: f32 = 3.5;
@@ -45,6 +45,8 @@ pub const HOLE_MIN_HZ: f32 = 10_000.0;
 /// D3: a band is on, or off, at these levels over rounding noise.
 pub const HOLE_ON_DB: f32 = 18.0;
 pub const HOLE_OFF_DB: f32 = 3.0;
+/// D3: how much the band below may fall meanwhile.
+pub const HOLE_STEADY_DB: f32 = 6.0;
 /// D3: falls per second that make a part count.
 pub const HOLE_MIN_RATE: f32 = 2.0;
 pub const HOLE_MIN_PARTS: u32 = 3;
@@ -60,6 +62,8 @@ pub const EMPTY_MAX_DB: f32 = 6.0;
 /// tracks to have about this many.
 pub const PART_SECONDS: u64 = 10;
 pub const USUAL_PARTS: u64 = 8;
+/// A part is quiet below this level, with full scale at 1: -80 dBFS.
+pub const QUIET_LEVEL: f32 = 1e-4;
 /// V8: a shorter track, or fewer parts with enough sound, is not assessed.
 pub const MIN_SECONDS: u64 = 5;
 pub const MIN_ASSESSED_PARTS: usize = 4;
