@@ -1,4 +1,4 @@
-use fi_dsp::{Crc32, RipSums, crc32_combine};
+use fi_dsp::{Crc32, RipSums, crc32_combine, crc32_of_zeros};
 use fi_model::{ArSum, TrackSums};
 
 use crate::noise;
@@ -85,6 +85,13 @@ fn combined_crcs_are_those_of_the_whole() {
     for at in [0, 1, 4, 777, 19_999, 20_000] {
         let (a, b) = data.split_at(at);
         assert_eq!(crc32_combine(crc(a), crc(b), b.len() as u64), crc(&data));
+    }
+}
+
+#[test]
+fn the_crc_of_zeros() {
+    for len in [0, 1, 2352, 10_001] {
+        assert_eq!(crc32_of_zeros(len), crc(&vec![0; len as usize]));
     }
 }
 

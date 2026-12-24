@@ -1255,6 +1255,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fi-album"
+version = "0.1.0"
+dependencies = [
+ "fi-analysis",
+ "fi-decode",
+ "fi-dsp",
+ "fi-model",
+ "md-5",
+ "proptest",
+ "tempfile",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "fi-analysis"
 version = "0.1.0"
 dependencies = [

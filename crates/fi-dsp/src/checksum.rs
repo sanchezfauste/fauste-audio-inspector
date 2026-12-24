@@ -108,6 +108,11 @@ pub fn crc32_combine(a: u32, b: u32, len_b: u64) -> u32 {
     result ^ b
 }
 
+/// The CRC-32 of as many zeros.
+pub fn crc32_of_zeros(len: u64) -> u32 {
+    !crc32_combine(!0, 0, len)
+}
+
 /// Multiplies two polynomials modulo that of the CRC. The highest bit is x^0.
 fn multiply(a: u32, mut b: u32) -> u32 {
     let mut product = 0;

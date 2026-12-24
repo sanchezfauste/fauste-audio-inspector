@@ -14,6 +14,7 @@ license = "GPL-3.0-or-later"
 fi-model = { path = "crates/fi-model" }
 fi-decode = { path = "crates/fi-decode" }
 fi-dsp = { path = "crates/fi-dsp" }
+fi-album = { path = "crates/fi-album" }
 fi-analysis = { path = "crates/fi-analysis" }
 fi-calibration = { path = "crates/fi-calibration" }
 fi-text = { path = "crates/fi-text" }
