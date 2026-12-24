@@ -15,3 +15,8 @@
 /.claude/settings.local.json
 /.claude/worktrees/
 /.claude/scheduled_tasks.lock
+
+# What fuzzing finds and builds
+/fuzz/target
+/fuzz/corpus
+/fuzz/artifacts
