@@ -5,7 +5,7 @@
 use std::process::ExitCode;
 
 use fi_app::settings::Settings;
-use fi_app::ui::{InspectorApp, theme};
+use fi_app::ui::{Files, InspectorApp, theme};
 
 fn main() -> ExitCode {
     let folder = fi_app::paths::data_dir();
@@ -13,8 +13,14 @@ fn main() -> ExitCode {
         .as_ref()
         .and_then(|folder| fi_app::logging::init(&folder.join("logs")));
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "started");
-    let file = folder.as_ref().map(|folder| folder.join("settings.toml"));
-    let (settings, problem) = file.as_deref().map(Settings::load).unwrap_or_default();
+    let in_folder = |name| folder.as_ref().map(|folder| folder.join(name));
+    let files = Files {
+        settings: in_folder("settings.toml"),
+        list: in_folder("list.bin"),
+        cache: fi_app::paths::cache_dir(),
+    };
+    let settings = files.settings.as_deref().map(Settings::load);
+    let (settings, problem) = settings.unwrap_or_default();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Fauste Audio Inspector")
         .with_app_id("com.sanchezfauste.FausteAudioInspector")
@@ -37,7 +43,7 @@ fn main() -> ExitCode {
         options,
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
-            let mut app = InspectorApp::new(&cc.egui_ctx, settings, file)?.with_problem(problem);
+            let mut app = InspectorApp::new(&cc.egui_ctx, settings, files)?.with_problem(problem);
             if !paths.is_empty() {
                 app.session_mut().add(paths);
             }

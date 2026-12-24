@@ -10,3 +10,4 @@ mod mastering;
 mod spectrogram;
 mod spectrum;
 mod support;
+mod version;

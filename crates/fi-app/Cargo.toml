@@ -12,6 +12,9 @@ name = "fauste-audio-inspector"
 path = "src/main.rs"
 
 [dependencies]
+serde.workspace = true
+postcard.workspace = true
+md-5.workspace = true
 directories.workspace = true
 eframe = { workspace = true, features = ["persistence", "system_fonts"] }
 egui.workspace = true

@@ -27,4 +27,4 @@ pub use spectrogram::{Spectrogram, spectrogram};
 pub use spectrum::{
     PartCutoff, PartSpectrum, PartWall, SpectrumDetector, combine_cutoffs, combine_walls,
 };
-pub use thresholds::THRESHOLDS_VERSION;
+pub use thresholds::{REPORT_VERSION, THRESHOLDS_VERSION};

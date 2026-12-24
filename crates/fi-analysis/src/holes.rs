@@ -27,7 +27,7 @@ pub struct HoleDetector {
 }
 
 /// How often a band switches off in one part.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartHoles {
     /// The lowest band that does.
     pub from_hz: f32,

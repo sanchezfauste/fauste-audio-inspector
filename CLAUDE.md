@@ -171,7 +171,7 @@ every locale file.
 | `crates/fi-album` | A folder as an album: reads rip logs and checksums (untrusted input) and compares them with the audio |
 | `crates/fi-text` | Reports as sentences: every string a person reads, in `locales/<tag>/main.ftl` |
 | `crates/fi-cli` | The command `fauste-inspect` |
-| `crates/fi-app` | The window: `session` (tracks and their analysis), `settings`, and `ui` |
+| `crates/fi-app` | The window: `session` (tracks and their analysis), `cache` and `library` (kept between sessions), `filter`, `settings`, and `ui` |
 | `crates/fi-calibration` | Developer tool, never shipped: reference recordings, their versions and the published tables. It needs `ffmpeg`; its tests do not |
 | `vendor/` | `opus-decoder` with a fast transform; its `VENDORED.md` says what changed |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
@@ -186,6 +186,9 @@ every locale file.
 - The window is tested without a display (`egui_kittest`): tests find things
   by what a screen reader is told. `FAUSTE_INSPECTOR_HOME` gives a run its own
   settings and logs.
+- The window keeps results between sessions: a change of what a `Report` holds,
+  or of what a detector finds, raises `REPORT_VERSION` (`fi-analysis`). A test
+  notices a new shape, not a new finding.
 - Integration tests: one binary per crate. A new test file goes into
   `crates/<crate>/tests/it/` with a `mod` line in `tests/it/main.rs`.
 - Test files are written by helpers in the tests' support modules where a

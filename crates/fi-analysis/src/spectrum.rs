@@ -38,7 +38,7 @@ pub struct PartSpectrum {
 }
 
 /// The steepest fall of the level in a part.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartCutoff {
     pub hz: f32,
     pub drop_db: f32,
@@ -46,7 +46,7 @@ pub struct PartCutoff {
 
 /// Whether the sound of a part stops at the highest frequency of a lower
 /// rate.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PartWall {
     None,
     At {

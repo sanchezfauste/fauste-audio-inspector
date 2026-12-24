@@ -86,7 +86,7 @@ pub struct Block<'a> {
 }
 
 /// What decoding a file showed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Outcome {
     /// `Absent` unless the file was decoded to its end.
     pub checksum: Checksum,

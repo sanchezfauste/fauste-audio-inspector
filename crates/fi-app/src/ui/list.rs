@@ -4,10 +4,12 @@ use std::path::Path;
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, FontFamily, FontId, Key, Modifiers, Role, Sense, Ui, WidgetInfo, vec2};
-use fi_text::Texts;
+use fi_text::{Texts, Value};
 
+use super::app::name as control;
 use super::look::look;
 use super::theme;
+use crate::filter::{Filter, Picked, Show};
 use crate::session::{Session, Track, TrackId};
 
 const ROW: f32 = 42.0;
@@ -22,9 +24,71 @@ enum Row<'a> {
 pub struct List {
     offset: f32,
     height: f32,
+    /// How many rows it had.
+    rows: usize,
+    filter: Filter,
+    picked: Picked,
+    /// What the picked tracks were picked by, and from.
+    of: Option<(Filter, u64)>,
+    /// The track chosen in the last frame.
+    chosen: Option<TrackId>,
 }
 
 impl List {
+    /// Shows every track again.
+    pub fn show_all(&mut self) {
+        self.filter = Filter::default();
+    }
+
+    /// The track that takes the place of one that goes: the next, so that
+    /// several can go in a row.
+    pub fn neighbour(&self, of: TrackId) -> Option<TrackId> {
+        let tracks = &self.picked.tracks;
+        let at = tracks.iter().position(|track| *track == of)?;
+        let before = at.checked_sub(1).and_then(|at| tracks.get(at));
+        tracks.get(at + 1).or(before).copied()
+    }
+
+    /// The box and the choice above the list.
+    pub fn finder(&mut self, ui: &mut Ui, texts: &Texts, session: &Session) {
+        let words = texts.get("app-find", &[]);
+        let edit = egui::TextEdit::singleline(&mut self.filter.name).hint_text(&words);
+        let edit = ui.add(edit.desired_width(f32::INFINITY));
+        control(&edit, &words);
+        self.pick(session);
+        let counts = self.picked.counts;
+        let name = |show: Show| {
+            let message = match show {
+                Show::All => "app-show-all",
+                Show::Attention => "app-show-attention",
+                Show::Listen => "app-show-listen",
+                Show::NotAssessed => "app-show-not-assessed",
+            };
+            let of = Show::EVERY.iter().zip(counts);
+            let count = of.filter(|(each, _)| **each == show).map(|(_, n)| n).sum();
+            let count: usize = count;
+            texts.get(message, &[("n", Value::Count(count as u64))])
+        };
+        let choice = egui::ComboBox::from_id_salt("show")
+            .width(ui.available_width())
+            .selected_text(name(self.filter.show))
+            .show_ui(ui, |ui| {
+                for show in Show::EVERY {
+                    ui.selectable_value(&mut self.filter.show, show, name(show));
+                }
+            });
+        control(&choice.response, &texts.get("app-show-what", &[]));
+    }
+
+    /// Picks the tracks again if anything changed.
+    fn pick(&mut self, session: &Session) {
+        let now = (self.filter.clone(), session.revision());
+        if self.of.as_ref() != Some(&now) {
+            self.picked = self.filter.pick(session);
+            self.of = Some(now);
+        }
+    }
+
     /// Shows the list, and gives the track that is chosen now.
     pub fn show(
         &mut self,
@@ -33,9 +97,21 @@ impl List {
         session: &Session,
         chosen: Option<TrackId>,
     ) -> Option<TrackId> {
-        let mut rows: Vec<Row> = Vec::with_capacity(session.tracks().len() + 1);
+        self.pick(session);
+        if self.picked.tracks.is_empty() {
+            let words = texts.get("app-nothing-found", &[]);
+            ui.add_space(12.0);
+            ui.vertical_centered(|ui| ui.label(words));
+            return chosen;
+        }
+        let mut rows: Vec<Row> = Vec::with_capacity(self.picked.tracks.len() + 1);
         let mut folder = None;
-        for track in session.tracks() {
+        for track in self
+            .picked
+            .tracks
+            .iter()
+            .filter_map(|id| session.track(*id))
+        {
             let parent = track.path.parent();
             if parent != folder {
                 rows.extend(parent.map(Row::Folder));
@@ -47,12 +123,19 @@ impl List {
         let mut now = moved.or(chosen);
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut area = egui::ScrollArea::vertical().auto_shrink(false);
-        if moved.is_some()
-            && let Some(at) = position(&rows, moved)
+        // Chosen with the keys, or somewhere else in the window. How high and
+        // long the list is, is only known once it was drawn.
+        let is_drawn = self.height > 0.0 && self.rows == rows.len();
+        if is_drawn
+            && now != self.chosen
+            && let Some(at) = position(&rows, now)
         {
-            // The row may not be drawn yet, so its place is worked out.
-            let top = at as f32 * ROW;
-            let lowest = (top + ROW - self.height).max(0.0);
+            // The row may not be drawn yet, so its place is worked out. The
+            // first of a folder is shown with it.
+            let above = at.checked_sub(1).and_then(|at| rows.get(at));
+            let is_first = matches!(above, Some(Row::Folder(_)));
+            let top = (at - usize::from(is_first)) as f32 * ROW;
+            let lowest = ((at + 1) as f32 * ROW - self.height).max(0.0);
             if self.offset > top || self.offset < lowest {
                 area = area.vertical_scroll_offset(if self.offset > top { top } else { lowest });
             }
@@ -84,6 +167,12 @@ impl List {
         });
         self.offset = output.state.clamped_offset().y;
         self.height = output.inner_rect.height();
+        self.rows = rows.len();
+        if is_drawn {
+            self.chosen = now;
+        } else {
+            ui.ctx().request_repaint();
+        }
         now
     }
 }
@@ -101,20 +190,26 @@ fn moved(ui: &Ui, rows: &[Row], chosen: Option<TrackId>) -> Option<TrackId> {
         return None;
     }
     let pressed = |key| ui.input_mut(|input| input.consume_key(Modifiers::NONE, key));
-    let mut tracks = rows.iter().filter_map(|row| match row {
+    let tracks = |row: &Row| match row {
         Row::Track(track) => Some(track.id),
         Row::Folder(_) => None,
-    });
+    };
+    // One that is not on show leaves the keys to begin at an end.
+    let at = position(rows, chosen);
+    let (before, after) = match at {
+        Some(at) => (rows.get(..at), rows.get(at + 1..)),
+        None => (None, Some(rows)),
+    };
+    let mut before = before.unwrap_or_default().iter().filter_map(tracks);
+    let mut after = after.unwrap_or_default().iter().filter_map(tracks);
     if pressed(Key::Home) {
-        tracks.next()
+        rows.iter().find_map(tracks)
     } else if pressed(Key::End) {
-        tracks.next_back()
+        rows.iter().rev().find_map(tracks)
     } else if pressed(Key::ArrowDown) {
-        tracks.find(|id| chosen.is_none_or(|chosen| *id > chosen))
+        after.next()
     } else if pressed(Key::ArrowUp) {
-        tracks
-            .take_while(|id| chosen.is_some_and(|chosen| *id < chosen))
-            .last()
+        before.next_back()
     } else {
         None
     }

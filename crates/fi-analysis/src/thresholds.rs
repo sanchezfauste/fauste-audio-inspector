@@ -7,6 +7,13 @@ use fi_model::Trust;
 /// each value was chosen.
 pub const THRESHOLDS_VERSION: u32 = 1;
 
+/// The version of a report. It grows with each change of what a [`Report`]
+/// holds, or of what is measured or found: results that were kept with another
+/// version are worked out again.
+///
+/// [`Report`]: crate::Report
+pub const REPORT_VERSION: u32 = 1;
+
 /// The noise of rounding to 16 bits, with full scale at 1.
 pub const ROUNDING_NOISE: f32 = 0.288_675_13 / 32_768.0;
 

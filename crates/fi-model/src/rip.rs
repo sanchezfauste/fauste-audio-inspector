@@ -2,7 +2,7 @@
 //! the audio (phase 2 design, §3.2).
 
 /// The AccurateRip sums of a track, in both versions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct ArSum {
     pub v1: u32,
     pub v2: u32,
@@ -10,7 +10,7 @@ pub struct ArSum {
 
 /// Every sum of a track of CD audio. The AccurateRip ones depend on the place
 /// of the track in its disc, which its file does not say.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct TrackSums {
     pub frames: u64,
     /// CRC-32 of the samples as a WAV file holds them.

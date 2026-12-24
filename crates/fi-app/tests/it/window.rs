@@ -5,7 +5,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use fi_app::settings::Settings;
-use fi_app::ui::{InspectorApp, theme};
+use fi_app::ui::{Files, InspectorApp, theme};
 use tempfile::{TempDir, tempdir};
 
 use crate::support::{idle, light_wav, wav};
@@ -17,17 +17,24 @@ fn window(language: &'static str) -> Window {
         language: Some(language.to_owned()),
         ..Settings::default()
     };
-    window_with(settings, None)
+    window_with(settings, Files::default())
 }
 
-fn window_with(settings: Settings, file: Option<PathBuf>) -> Window {
+fn window_with(settings: Settings, files: Files) -> Window {
     Harness::builder()
         .with_size([900.0, 600.0])
         .with_max_steps(32)
         .build_eframe(move |cc| {
             theme::apply(&cc.egui_ctx);
-            InspectorApp::new(&cc.egui_ctx, settings, file).unwrap()
+            InspectorApp::new(&cc.egui_ctx, settings, files).unwrap()
         })
+}
+
+fn settings_in(file: PathBuf) -> Files {
+    Files {
+        settings: Some(file),
+        ..Files::default()
+    }
 }
 
 fn folder(names: &[&str], seconds: f32) -> (TempDir, PathBuf) {
@@ -356,7 +363,7 @@ fn language_changes_at_once_and_is_kept() {
         language: Some("en-US".to_owned()),
         ..Settings::default()
     };
-    let mut window = window_with(settings, Some(file.clone()));
+    let mut window = window_with(settings, settings_in(file.clone()));
     window.run_steps(2);
     window.get_by_label("Settings").click();
     window.run_steps(3);
@@ -383,7 +390,7 @@ fn settings_that_cannot_be_kept_are_said() {
         language: Some("en-US".to_owned()),
         ..Settings::default()
     };
-    let mut window = window_with(settings, Some(folder.join("settings.toml")));
+    let mut window = window_with(settings, settings_in(folder.join("settings.toml")));
     let wait = |window: &mut Window, done: &dyn Fn(&Window) -> bool| {
         let start = std::time::Instant::now();
         while !done(window) {
@@ -476,7 +483,7 @@ fn a_folder_that_cannot_be_written_is_said_at_the_start() {
         language: Some("en-US".to_owned()),
         ..Settings::default()
     };
-    let mut window = window_with(settings, Some(file));
+    let mut window = window_with(settings, settings_in(file));
     let start = std::time::Instant::now();
     while !says(&window, "The settings cannot be saved") {
         window.step();
@@ -487,7 +494,10 @@ fn a_folder_that_cannot_be_written_is_said_at_the_start() {
 #[test]
 fn starting_writes_no_settings() {
     let dir = tempdir().unwrap();
-    let window = window_with(Settings::default(), Some(dir.path().join("settings.toml")));
+    let window = window_with(
+        Settings::default(),
+        settings_in(dir.path().join("settings.toml")),
+    );
     drop(window);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }
@@ -626,4 +636,187 @@ fn everything_fits_in_the_smallest_window() {
             }
         }
     }
+}
+
+/// Writes in the box that finds tracks, as a person does.
+fn find(window: &mut Window, words: &str) {
+    window.get_by_label("Find by name").click();
+    window.run_steps(2);
+    window.get_by_label("Find by name").type_text(words);
+    window.run_steps(3);
+}
+
+/// A window that keeps everything in a folder.
+fn window_in(home: &std::path::Path, keep_list: bool) -> Window {
+    let settings = Settings {
+        language: Some("en-US".to_owned()),
+        keep_list,
+        ..Settings::default()
+    };
+    let files = Files {
+        settings: Some(home.join("settings.toml")),
+        list: Some(home.join("list")),
+        cache: Some(home.join("cache")),
+    };
+    window_with(settings, files)
+}
+
+fn wait(window: &mut Window, done: impl Fn(&Window) -> bool) {
+    let start = std::time::Instant::now();
+    while !done(window) {
+        window.step();
+        assert!(start.elapsed().as_secs() < 60, "{:?}", texts(window));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    window.run_steps(3);
+}
+
+#[test]
+fn the_list_is_there_the_next_time() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let mut first = window_in(home.path(), true);
+    add(&mut first, path, 2);
+    drop(first);
+    let mut second = window_in(home.path(), true);
+    wait(&mut second, |w| w.state().session().tracks().len() == 2);
+    second.get_by_label("1.wav. Not assessed").click();
+    second.run_steps(2);
+    second.key_press(Key::Delete);
+    second.run_steps(3);
+    drop(second);
+    let mut third = window_in(home.path(), true);
+    wait(&mut third, |w| !w.state().session().tracks().is_empty());
+    assert_eq!(third.state().session().tracks().len(), 1);
+    third.get_by_label("Clear list").click();
+    third.run_steps(3);
+    drop(third);
+    let mut last = window_in(home.path(), true);
+    last.run_steps(3);
+    assert!(says(&last, "Drop an album or some files here"));
+}
+
+#[test]
+fn the_list_is_not_kept_with_the_setting_off() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let mut first = window_in(home.path(), true);
+    add(&mut first, path.clone(), 1);
+    let list = home.path().join("list");
+    wait(&mut first, |_| list.exists());
+    first.get_by_label("Settings").click();
+    first.run_steps(3);
+    first
+        .get_by_label("Keep the list for the next time")
+        .click();
+    first.run_steps(3);
+    first.get_by_label("Close").click();
+    first.run_steps(3);
+    add(&mut first, path, 1);
+    drop(first);
+    assert!(!list.exists());
+    let (kept, _) = Settings::load(&home.path().join("settings.toml"));
+    assert!(!kept.keep_list);
+}
+
+#[test]
+fn what_is_added_is_chosen() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let (_other, other) = folder(&["3.wav", "4.wav"], 0.1);
+    let mut window = window_in(home.path(), true);
+    add(&mut window, path, 2);
+    find(&mut window, "2");
+    assert!(!says(&window, "1.wav. Not assessed"));
+    add(&mut window, other, 4);
+    let id = window.state().selected().unwrap();
+    let track = window.state().session().track(id).unwrap();
+    assert_eq!(track.path.file_name().unwrap(), "3.wav");
+    // It can be seen, whatever was looked for before.
+    window.get_by_label("3.wav. Not assessed");
+}
+
+#[test]
+fn stored_results_are_forgotten_from_the_settings() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let song = std::fs::File::options()
+        .write(true)
+        .open(path.join("1.wav"));
+    let hour = std::time::Duration::from_secs(3600);
+    let before = std::time::SystemTime::now() - hour;
+    song.unwrap().set_modified(before).unwrap();
+    let mut window = window_in(home.path(), true);
+    add(&mut window, path, 1);
+    let kept = || {
+        std::fs::read_dir(home.path().join("cache"))
+            .unwrap()
+            .count()
+    };
+    assert_eq!(kept(), 1);
+    window.get_by_label("Settings").click();
+    wait(&mut window, |w| says(w, "Forget them (1 MB)"));
+    window.get_by_label("Forget them (1 MB)").click();
+    wait(&mut window, |w| says(w, "There are none"));
+    assert_eq!(kept(), 0);
+}
+
+#[test]
+fn the_box_finds_by_name() {
+    let (_dir, path) = folder(&["rain.wav", "sun.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    find(&mut window, "sun");
+    window.get_by_label("sun.wav. Not assessed");
+    assert!(!says(&window, "rain.wav. Not assessed"));
+    find(&mut window, "set");
+    assert!(says(&window, "No track matches"), "{:?}", texts(&window));
+}
+
+#[test]
+fn a_choice_shows_only_its_tracks() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    std::fs::write(path.join("3.wav"), &wav(0.5)[..30_000]).unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path, 3);
+    assert!(says(&window, "Everything (3)"), "{:?}", texts(&window));
+    window.get_by_label("What to show").click();
+    window.run_steps(3);
+    window.get_by_label("Needs attention (1)").click();
+    window.run_steps(3);
+    window.get_by_label("3.wav. Damaged");
+    assert!(!says(&window, "1.wav. Not assessed"));
+}
+
+#[test]
+fn keys_in_the_box_take_nothing_off() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    let chosen = window.state().selected();
+    find(&mut window, ".wav");
+    for key in [Key::Home, Key::Delete, Key::ArrowDown, Key::End] {
+        window.key_press(key);
+        window.run_steps(3);
+    }
+    assert_eq!(window.state().session().tracks().len(), 2);
+    assert_eq!(window.state().selected(), chosen);
+}
+
+#[test]
+fn the_chosen_track_is_in_sight_with_its_folder() {
+    let names: Vec<String> = (10..60).map(|n| format!("{n}.wav")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (dir, path) = folder(&names, 0.05);
+    let (other, second) = folder(&names, 0.05);
+    let mut window = window("en-US");
+    let in_sight = |window: &Window, dir: &TempDir| {
+        let name = dir.path().file_name().unwrap().to_str().unwrap();
+        assert!(says(window, name), "{:?}", texts(window));
+        assert!(says(window, "10.wav. Not assessed"), "{:?}", texts(window));
+    };
+    add(&mut window, path, 50);
+    in_sight(&window, &dir);
+    add(&mut window, second, 100);
+    in_sight(&window, &other);
 }

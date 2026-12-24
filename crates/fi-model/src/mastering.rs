@@ -5,14 +5,14 @@
 use crate::Marks;
 
 /// The highest value of something, and the frame where it is.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Peak {
     pub value: f32,
     pub at: u64,
 }
 
 /// ITU-R BS.1770 and EBU R 128.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Loudness {
     /// Of the whole track, in LUFS.
     pub integrated: f32,
@@ -23,14 +23,14 @@ pub struct Loudness {
 }
 
 /// A third of an octave of the average spectrum.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Band {
     pub hz: f32,
     /// Its power, where a full-scale sine is 0 dB.
     pub db: f32,
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Mastering {
     /// `None` in silence.
     pub loudness: Option<Loudness>,

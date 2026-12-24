@@ -41,7 +41,7 @@ A block that cannot be decoded is a gap with its position, and reading goes on w
 ## 5. The library
 
 - **The list is kept.** What was added is there when the application opens again, unless a setting says otherwise. Folders are read again, so new files appear and those that are gone disappear.
-- **Results are kept.** Each is stored under a key made of the path, the size and the time of the last change of the file, and of the version of the analysis. If any of them changes, the file is analysed again. A stored result that cannot be read is as if it did not exist.
+- **Results are kept.** Each is stored with the path (in its name, as a digest), the size and the time of the last change of the file, and the version of the analysis. If any of them changes, the file is analysed again. A stored result that cannot be read is as if it did not exist.
 - **Finding things:** a box that filters by name, and a choice of what to show: everything, what needs attention (damaged, almost certain, suspicious, or an album that differs), what is worth a listen, and what was not assessed. With the number of each.
 - **Settings:** keep the list; forget the stored results, with how much they take.
 - **Privacy:** both are files on this computer. The names of the stored results do not show the paths. The list does hold them.

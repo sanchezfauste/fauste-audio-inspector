@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// What the analysis of one file showed.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Report {
     pub info: StreamInfo,
     pub outcome: Outcome,
@@ -48,7 +48,7 @@ pub struct Report {
 }
 
 /// How many parts each detector could assess, out of all parts looked at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Coverage {
     pub framing: Share,
     pub cutoff: Share,
@@ -57,7 +57,7 @@ pub struct Coverage {
 }
 
 /// What the detectors showed in one part, or why they could not tell.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartFindings {
     pub range: FrameRange,
     pub framing: Result<PartFraming, Reason>,
@@ -68,7 +68,7 @@ pub struct PartFindings {
 }
 
 /// Something the checks cannot see.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Limit {
     /// High bitrates leave few traces, or none.
     HighBitrateLossy,

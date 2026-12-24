@@ -19,6 +19,17 @@ pub enum JobResult {
     Crashed,
 }
 
+impl From<Result<Option<Report>, OpenError>> for JobResult {
+    /// What [`analyze`] gave.
+    fn from(result: Result<Option<Report>, OpenError>) -> Self {
+        match result {
+            Ok(Some(report)) => Self::Report(Box::new(report)),
+            Ok(None) => Self::Cancelled,
+            Err(error) => Self::NotOpened(error),
+        }
+    }
+}
+
 /// A file that waits or is being analysed.
 #[derive(Debug, Clone)]
 pub struct Job(Arc<AtomicBool>);
@@ -49,17 +60,12 @@ impl Pool {
     /// Analyses a file when its turn comes. `done` is always called, once,
     /// from one of the threads.
     pub fn submit(&self, path: PathBuf, done: impl FnOnce(JobResult) + Send + 'static) -> Job {
-        self.run(
-            move |cancel| match analyze(&path, cancel) {
-                Ok(Some(report)) => JobResult::Report(Box::new(report)),
-                Ok(None) => JobResult::Cancelled,
-                Err(error) => JobResult::NotOpened(error),
-            },
-            done,
-        )
+        self.run(move |cancel| analyze(&path, cancel).into(), done)
     }
 
-    fn run(
+    /// Does other work with the same rules: `work` ends soon when its flag is
+    /// set.
+    pub fn run(
         &self,
         work: impl FnOnce(&AtomicBool) -> JobResult + Send + 'static,
         done: impl FnOnce(JobResult) + Send + 'static,

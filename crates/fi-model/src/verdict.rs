@@ -4,7 +4,7 @@
 use crate::{Codec, EffectiveBits, Framing, Integrity, LossyEvidence, RateWall};
 
 /// The answer to one question.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Level {
     /// Nothing found by the checks that ran. Not a certificate.
     NoIndications,
@@ -16,7 +16,7 @@ pub enum Level {
 }
 
 /// Why a question was not answered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Reason {
     /// The file is lossy by definition (V7).
     LossyFormat,
@@ -87,7 +87,9 @@ pub fn upsampled(wall: Option<&RateWall>, trust: &Trust, codec: &Codec) -> Level
 }
 
 /// The one result shown for a track, from the least to the most serious.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub enum Headline {
     NoIndications,
     NotAssessed,

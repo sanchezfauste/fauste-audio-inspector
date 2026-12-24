@@ -9,11 +9,13 @@ use egui::{Align, Key, Layout, Modifiers, RichText, Ui};
 use egui_phosphor::regular as icon;
 use fi_text::{Texts, Value, choose};
 
-use super::dialogs;
+use super::dialogs::{self, Stored};
 use super::list::List;
 use super::result::{self, Asked, Shown};
 use super::spectrogram::Picture;
 use super::theme;
+use crate::cache::Cache;
+use crate::library::Library;
 use crate::paths;
 use crate::session::{Session, TrackId, TrackState};
 use crate::settings::{Problem, Saver, Settings};
@@ -24,13 +26,29 @@ enum Dialog {
     About,
 }
 
+/// Where the application keeps its things, if it does.
+#[derive(Debug, Clone, Default)]
+pub struct Files {
+    pub settings: Option<PathBuf>,
+    pub list: Option<PathBuf>,
+    /// A folder.
+    pub cache: Option<PathBuf>,
+}
+
 pub struct InspectorApp {
     session: Session,
     texts: Texts,
     settings: Settings,
     /// The setting that the session works with.
     threads: Option<usize>,
-    saver: Option<Saver>,
+    saver: Option<Saver<Settings>>,
+    list_saver: Option<Saver<Library>>,
+    /// The list as it was last saved.
+    saved: Library,
+    cache: Option<Cache>,
+    stored: Stored,
+    /// How much the results that are kept take.
+    counted: (Sender<u64>, Receiver<u64>),
     dialog: Option<Dialog>,
     /// Something that went wrong with the settings.
     problem: Option<String>,
@@ -44,16 +62,26 @@ pub struct InspectorApp {
 }
 
 impl InspectorApp {
-    /// `file` is where the settings are kept, if they are.
-    pub fn new(ctx: &egui::Context, settings: Settings, file: Option<PathBuf>) -> io::Result<Self> {
+    pub fn new(ctx: &egui::Context, settings: Settings, files: Files) -> io::Result<Self> {
         let wake = || {
             let ctx = ctx.clone();
             move || ctx.request_repaint()
         };
+        let cache = files.cache.map(Cache::new);
+        let session = Session::new(settings.threads, wake())?;
+        let mut session = session.with_cache(cache.clone());
+        let kept = files.list.as_deref().filter(|_| settings.keep_list);
+        let kept = kept.map(Library::load).unwrap_or_default();
+        session.restore(kept.clone());
         Ok(Self {
-            session: Session::new(settings.threads, wake())?,
+            session,
             texts: texts(&settings),
-            saver: file.map(|file| Saver::new(file, wake())),
+            saver: files.settings.map(|file| Saver::new(file, wake())),
+            list_saver: files.list.map(|file| Saver::new(file, wake())),
+            saved: kept,
+            cache,
+            stored: Stored::Working,
+            counted: channel(),
             threads: settings.threads,
             settings,
             dialog: None,
@@ -111,6 +139,17 @@ impl InspectorApp {
             self.session.add(dropped);
         }
         self.session.update();
+        if let Some(id) = self.session.arrived() {
+            self.selected = Some(id);
+            self.list.show_all();
+        }
+        self.save_list();
+        if let Some(bytes) = self.counted.1.try_iter().last() {
+            self.stored = Stored::Bytes(bytes);
+        }
+        if let Some(Err(error)) = self.list_saver.as_ref().and_then(Saver::result) {
+            tracing::warn!(%error, "the list could not be saved");
+        }
         if let Some(Err(error)) = self.saver.as_ref().and_then(Saver::result) {
             tracing::warn!(%error, "the settings could not be saved");
             let error = Value::Text(error.to_string());
@@ -133,11 +172,40 @@ impl InspectorApp {
     }
 
     fn remove(&mut self, id: TrackId) {
-        // The next one takes its place, so that several can go in a row.
-        let ids = || self.session.tracks().iter().map(|track| track.id);
-        let next = ids().find(|other| *other > id);
-        self.selected = next.or_else(|| ids().take_while(|other| *other < id).last());
+        self.selected = self.list.neighbour(id);
         self.session.remove(id);
+    }
+
+    fn save_list(&mut self) {
+        let Some(saver) = &self.list_saver else {
+            return;
+        };
+        let empty = Library::default();
+        let now = if self.settings.keep_list {
+            self.session.library()
+        } else {
+            &empty
+        };
+        if self.saved != *now {
+            self.saved = now.clone();
+            saver.save(self.saved.clone());
+        }
+    }
+
+    /// Counts what is kept, and deletes it first if it is to be forgotten.
+    fn count_stored(&mut self, ctx: &egui::Context, forget: bool) {
+        let Some(cache) = self.cache.clone() else {
+            return;
+        };
+        self.stored = Stored::Working;
+        let (sender, ctx) = (self.counted.0.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            if forget && let Err(error) = cache.forget() {
+                tracing::warn!(%error, "the results could not be deleted");
+            }
+            let _ = sender.send(cache.size());
+            ctx.request_repaint();
+        });
     }
 
     fn pick(&self, ctx: &egui::Context, folders: bool) {
@@ -178,6 +246,9 @@ impl InspectorApp {
                 ] {
                     if icon_button(ui, icon, &self.text(message)) {
                         self.dialog = Some(dialog);
+                        if dialog == Dialog::Settings {
+                            self.count_stored(ui.ctx(), false);
+                        }
                     }
                 }
                 ui.add_space(8.0);
@@ -214,7 +285,12 @@ impl InspectorApp {
             Some(Dialog::About) => dialogs::about(ctx, &self.texts, self.notices.as_deref()),
             Some(Dialog::Settings) => {
                 let before = self.settings.clone();
-                let open = dialogs::settings(ctx, &self.texts, &mut self.settings);
+                let stored = self.cache.as_ref().map(|_| &self.stored);
+                let answer = dialogs::settings(ctx, &self.texts, &mut self.settings, stored);
+                let open = answer.is_open;
+                if answer.forget {
+                    self.count_stored(ctx, true);
+                }
                 if self.settings.language != before.language {
                     self.texts = texts(&self.settings);
                     self.shown = None;
@@ -286,6 +362,8 @@ impl eframe::App for InspectorApp {
                     if self.dialog.is_some() {
                         ui.disable();
                     }
+                    let margin = egui::Frame::new().inner_margin(8.0);
+                    margin.show(ui, |ui| self.list.finder(ui, &self.texts, &self.session));
                     self.selected = self.list.show(ui, &self.texts, &self.session, chosen);
                 });
             let frame = egui::Frame::new().fill(theme::BG).inner_margin(16.0);
@@ -328,7 +406,9 @@ impl eframe::App for InspectorApp {
                     None => {}
                 }
             });
+            let is_writing = ui.ctx().text_edit_focused();
             let delete = self.dialog.is_none()
+                && !is_writing
                 && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Delete));
             if let Some(id) = self.selected.filter(|_| delete) {
                 self.remove(id);

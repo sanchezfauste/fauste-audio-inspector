@@ -25,7 +25,17 @@ llega; elige una pista para ver su explicación:
 Quitar una pista o vaciar la lista solo afecta a la lista: tus archivos se
 quedan donde están. Para analizar un archivo cancelado, o que no se pudo abrir,
 añádelo otra vez. Si al soltar archivos no pasa nada, como ocurre en escritorios
-Linux con Wayland y sin XWayland, usa los botones. Los resultados duran hasta que cierras la aplicación.
+Linux con Wayland y sin XWayland, usa los botones.
+
+### Encontrar pistas
+
+La casilla de encima de la lista busca pistas por su nombre o el de su carpeta.
+El desplegable de debajo muestra solo algunas: las que **requieren atención**
+(dañadas, con un origen raro o que no coinciden con el registro de su disco),
+las que **merecen una escucha** o las **no evaluadas**.
+
+La lista sigue ahí la próxima vez, y lo que añadas a sus carpetas aparece en
+ella. Un archivo que no ha cambiado no se vuelve a analizar.
 
 ### El espectrograma
 
@@ -52,9 +62,11 @@ cuánto sonido hay en los graves, los medios y los agudos.
 
 ### Ajustes
 
-La rueda dentada cambia el idioma, cuántos archivos se analizan a la vez y los
-niveles que abarcan los colores. Se guardan en tu ordenador, igual que un
-registro de los últimos siete días con las rutas de los archivos que no se han
+La rueda dentada cambia el idioma, cuántos archivos se analizan a la vez, los
+niveles que abarcan los colores y si se conserva la lista. También borra los
+resultados guardados, que solo sirven para ahorrar tiempo. Todo se queda en tu
+ordenador: la lista, con las rutas de lo que has añadido; los resultados, sin
+ningún nombre; y un registro de los últimos siete días con las rutas de los archivos que no se han
 podido analizar. Nunca se envía nada.
 
 ### Como orden
