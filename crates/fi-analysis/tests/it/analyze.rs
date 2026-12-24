@@ -48,7 +48,6 @@ fn v6_a_coded_file_is_suspicious_with_its_ranges() {
     let framing = report.lossy.framing.as_ref().unwrap();
     assert_eq!(framing.family, CodecFamily::Aac);
     assert_eq!(framing.ranges.len(), framing.share.parts as usize);
-    // Not calibrated yet (V9).
     assert_eq!(report.lossy_origin, Level::Suspicious);
     assert_eq!(report.headline, Headline::Suspicious);
 }
@@ -213,4 +212,35 @@ fn a_mostly_silent_track_says_how_little_was_assessed() {
     }
     let framing = report_of(RATE, 16, &track).coverage.framing;
     assert!(framing.parts < framing.of, "{framing:?}");
+}
+
+#[test]
+fn only_cd_audio_has_sums() {
+    let second = music(20, RATE, SECONDS);
+    let sums = report_of(RATE, 16, &second).sums.unwrap();
+    assert_eq!(sums.frames, SECONDS as u64);
+    assert_eq!(report_of(RATE, 24, &second).sums, None);
+    assert_eq!(report_of(48_000, 16, &second).sums, None);
+    assert_eq!(report_of(RATE, 16, &second[..1]).sums, None);
+}
+
+#[test]
+fn sums_are_those_of_the_samples_in_the_file() {
+    let (_dir, path) = saved(RATE, 16, &music(21, RATE, SECONDS));
+    let sums = report(&path).sums.unwrap();
+    let file = std::fs::read(&path).unwrap();
+    let data = &file[file.len() - SECONDS * 4..];
+    let mut crc = fi_dsp::Crc32::default();
+    crc.update(data);
+    assert_eq!(sums.crc, crc.value());
+}
+
+#[test]
+fn a_file_with_faults_has_no_sums() {
+    let (_dir, path) = saved(RATE, 16, &music(22, RATE, SECONDS));
+    let file = std::fs::read(&path).unwrap();
+    std::fs::write(&path, &file[..file.len() / 2]).unwrap();
+    let report = report(&path);
+    assert!(!report.outcome.faults.is_empty());
+    assert_eq!(report.sums, None);
 }

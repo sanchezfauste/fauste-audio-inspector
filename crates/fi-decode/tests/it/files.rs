@@ -87,3 +87,16 @@ fn companion_files_of_macos_are_not_audio() {
     let found = fi_decode::find_audio(&[dir.path().to_owned()]);
     assert_eq!(found.files, [dir.path().join("01.flac")]);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_named_pipe_is_not_waited_for() {
+    let dir = tempfile::tempdir().unwrap();
+    let pipe = dir.path().join("a.flac");
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+    assert!(made.unwrap().success());
+    let (sender, opened) = std::sync::mpsc::channel();
+    std::thread::spawn(move || sender.send(fi_decode::Decoder::open(&pipe).is_err()));
+    let wait = std::time::Duration::from_secs(20);
+    assert_eq!(opened.recv_timeout(wait), Ok(true));
+}

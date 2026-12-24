@@ -4,9 +4,10 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
+use fi_dsp::RipSums;
 use fi_model::{
     EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, RateWall, Reason,
-    SampleFormat, Share, StreamInfo, assess, headline, lossy_origin, upsampled,
+    SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin, upsampled,
 };
 
 use crate::thresholds::{
@@ -36,6 +37,8 @@ pub struct Report {
     /// What each part showed, in order.
     pub parts: Vec<PartFindings>,
     pub thresholds_version: u32,
+    /// Only for CD audio read without faults.
+    pub sums: Option<TrackSums>,
 }
 
 /// How many parts each detector could assess, out of all parts looked at.
@@ -83,6 +86,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
     // to check.
     let lossless = info.codec.is_lossless() == Some(true);
     let mut track = lossless.then(|| Track::new(&info));
+    let mut sums = is_cd_audio(&info).then(RipSums::default);
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Ok(None);
@@ -90,6 +94,13 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
         let Some(block) = decoder.next_block() else {
             break;
         };
+        if let (Some(sums), Samples::Int(channels)) = (&mut sums, block.samples)
+            && let [left, right] = channels.as_slice()
+        {
+            for (left, right) in left.iter().zip(right) {
+                sums.add([left, right].map(|sample| (sample >> 16) as i16));
+            }
+        }
         if let Some(track) = &mut track {
             track.add(block.start, block.samples);
         }
@@ -107,7 +118,9 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
             parts: Vec::new(),
         },
     };
+    let sums = sums.filter(|_| outcome.faults.is_empty() && outcome.decoded_frames > 0);
     Ok(Some(Report {
+        sums: sums.map(RipSums::finish),
         limits: limits(&info, &findings),
         headline: headline(
             integrity,
@@ -127,6 +140,14 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
         parts: findings.parts,
         thresholds_version: THRESHOLDS_VERSION,
     }))
+}
+
+/// What a CD holds, and so a log speaks of.
+fn is_cd_audio(info: &StreamInfo) -> bool {
+    info.codec.is_lossless() == Some(true)
+        && info.sample_rate == 44_100
+        && info.channels == 2
+        && info.format == Some(SampleFormat::Int { bits: 16 })
 }
 
 fn coverage(parts: &[PartFindings]) -> Coverage {

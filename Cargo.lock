@@ -1255,6 +1255,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fi-album"
+version = "0.1.0"
+dependencies = [
+ "fi-analysis",
+ "fi-decode",
+ "fi-dsp",
+ "fi-model",
+ "md-5",
+ "proptest",
+ "tempfile",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "fi-analysis"
 version = "0.1.0"
 dependencies = [
@@ -1307,8 +1321,10 @@ name = "fi-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "fi-album",
  "fi-analysis",
  "fi-decode",
+ "fi-dsp",
  "fi-model",
  "fi-text",
  "sys-locale",
@@ -1331,6 +1347,7 @@ dependencies = [
 name = "fi-dsp"
 version = "0.1.0"
 dependencies = [
+ "fi-model",
  "realfft",
  "rustfft",
 ]
@@ -1346,6 +1363,7 @@ dependencies = [
 name = "fi-text"
 version = "0.1.0"
 dependencies = [
+ "fi-album",
  "fi-analysis",
  "fi-decode",
  "fi-model",

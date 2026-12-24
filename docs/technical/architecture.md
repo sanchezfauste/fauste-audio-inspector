@@ -6,15 +6,16 @@
 |---|---|---|
 | `fi-model` | Domain types and pure rules: streams, faults, integrity, evidence, verdicts | built |
 | `fi-decode` | Exact decoding on symphonia | built |
-| `fi-dsp` | Windows, spectra, the transforms of lossy codecs | built |
+| `fi-dsp` | Windows, spectra, the transforms of lossy codecs, the checksums of rips | built |
 | `fi-analysis` | Detectors, the single-pass analysis, the job pool | built |
 | `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
+| `fi-album` | A folder as an album: its rip logs and checksums against its audio, and the tracks unlike the rest | built |
 | `fi-text` | Fluent messages, reports as sentences | built |
 | `fi-cli` | The `fauste-inspect` binary | built |
 | `fi-app` | The window, on egui | built |
 
-Dependencies point one way: `{fi-cli, fi-app} → fi-text → fi-analysis →
-{fi-decode, fi-dsp} → fi-model`. `fi-calibration` stands beside `fi-cli` and
+Dependencies point one way: `{fi-cli, fi-app} → fi-text → fi-album →
+fi-analysis → {fi-decode, fi-dsp} → fi-model`. `fi-calibration` stands beside `fi-cli` and
 is never shipped. `fi-model` depends on no other workspace crate and does no
 I/O.
 
@@ -26,6 +27,23 @@ I/O.
   without audio, so each rule has its own test.
 - **One pass.** A file is decoded once, in blocks; memory does not grow with
   its length.
+
+## Albums
+
+- **Sums.** The one pass over a file of CD audio also works out its CRC-32, with
+  and without zero samples, and its AccurateRip sums. The latter depend on the
+  place of the track in the disc, so there is one for each place.
+- **Papers** (`.log`, `.accurip`, `.md5`, `.ffp`, `.sfv`) are read by their
+  shape, because logs come in the language of whoever made them, and never
+  trusted: 4 MiB at most, and any bytes give a paper or an error.
+- **Rules** (`fi-model::rip`). Tracks are paired by their sums, not by order or
+  tags. A track that matches nothing is said to differ only if it is between two
+  that match, or if its place is certain and it lasts what the log says;
+  otherwise the paper speaks of a track that is not here. A log is of other
+  audio only if it has as many tracks as the album and all could be read.
+- **The sum of a whole disc** is combined from those of its tracks, with the
+  silence that the log states before the first one.
+- Sums of files are kept apart: editing a tag changes a file, not its audio.
 
 ## The window
 

@@ -130,6 +130,52 @@ heading-advice = What can I do?
 heading-limits = What this cannot rule out
 heading-calibration = How reliable is this?
 
+## A folder and its papers (rip logs and checksum files)
+
+album-matches = Matches what was recorded
+album-matches-note = The audio has not changed since that rip. This does not say how good the rip was, nor how the disc was made.
+album-matches-line = { $count ->
+    [one] { $paper }: the audio of its only track is exactly what it records.
+   *[other] { $paper }: the audio of its { $count } tracks is exactly what it records.
+}
+album-matches-in-part = Matches in part
+album-matches-part-line = { $paper }: the audio of { $count } of its { $total } tracks is exactly what it records.
+album-others = It also records that { $count } other rips were the same.
+album-files-match-line = { $count ->
+    [one] { $paper }: the one file it names is exactly the one it records.
+   *[other] { $paper }: the { $count } files it names are exactly those it records.
+}
+album-differs = Differs from what was recorded
+album-differs-note = Other explanations are a change of volume, a trimmed silence, another pressing of the disc, or a log put there from another copy.
+album-differs-line = { $paper }: the audio is not what it records in: { $tracks }.
+album-other-audio-line = { $paper } speaks of other audio: no track here is what it records.
+album-not-found-line = { $paper }: none of the tracks that could be compared is one that it records. There are not as many as it speaks of, or some could not be read, so it proves nothing.
+album-disc-differs-line = { $paper }: it has only one sum for the whole disc, and it is not that of these files together. Pauses saved in another way are enough for that, so it proves nothing.
+album-files-differ = Files changed since
+album-files-differ-note = Editing the tags of a file is enough to change it. That does not mean that its sound changed.
+album-files-differ-line = { $paper }: these files are not exactly those it records: { $tracks }.
+album-nothing = Nothing to compare
+album-nothing-line = { $paper }: nothing here can be compared with it. Rip logs speak only of audio at CD quality.
+album-nothing-files-line = { $paper }: none of the files here could be compared with it.
+album-paper-too-large = { $paper } was not read: it is too large.
+album-paper-unreadable = { $paper } could not be read.
+album-missing = { $count ->
+    [one] { $paper } also speaks of a track that is not here: { $tracks }.
+   *[other] { $paper } also speaks of { $count } tracks that are not here: { $tracks }.
+}
+album-missing-files = { $count ->
+    [one] { $paper } also names a file that is not here.
+   *[other] { $paper } also names { $count } files that are not here.
+}
+album-ends-unknown = AccurateRip leaves out the first and last moments of a disc (a fifteenth of a second), and { $paper } does not confirm them in: { $tracks }.
+album-extra = { $paper } says nothing about: { $tracks }.
+album-not-compared = These could not be compared with { $paper }: { $tracks }.
+album-not-alike = Not all alike
+album-odd-format = Not in the format of the rest: { $tracks }.
+album-odd-rate = Not at the sample rate of the rest: { $tracks }.
+album-odd-bits = Not with the bits of the rest: { $tracks }.
+album-odd-lossy = The check for a lossy origin did not give the result of the rest in: { $tracks }.
+
 ## Command line
 
 cli-about = Examines audio files and explains what their sound shows. Files are only read, and nothing leaves this computer.
@@ -139,8 +185,10 @@ cli-lang = Language of the results: { $languages }
 cli-jobs = Files analysed at the same time
 cli-help = Show this help
 cli-version = Show the version
-cli-exit-codes = Exit code: 0 if nothing was found or a file could not be assessed, 1 if a file is suspicious or damaged, 2 if one could not be analysed.
+cli-exit-codes = Exit code: 0 if nothing was found or a file could not be assessed, 1 if a file is suspicious or damaged, or its audio is not what a rip log records, 2 if one could not be analysed.
 cli-no-audio = There are no audio files here.
+cli-unknown-language = There is no language { $tag }. These are: { $languages }
+cli-folder = Folder { $name }
 cli-not-analysed = Not analysed
 
 ## The window

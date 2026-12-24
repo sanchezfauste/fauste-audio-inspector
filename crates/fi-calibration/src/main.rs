@@ -1,5 +1,6 @@
 //! `fi-calibration`: see `docs/technical/calibration.md`.
 
+use std::num::NonZeroU32;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -34,7 +35,7 @@ fn start(list: &str, results: &str, options: &[&str]) -> Result<(), String> {
         match option {
             ["--set", "tuning"] => set = Some(Set::Tuning),
             ["--set", "held-out"] => set = Some(Set::HeldOut),
-            ["--every", n] => every = n.parse().map_err(|_| USAGE)?,
+            ["--every", n] => every = n.parse::<NonZeroU32>().map_err(|_| USAGE)?.get(),
             ["--jobs", n] => jobs = n.parse().map_err(|_| USAGE)?,
             _ => return Err(USAGE.to_owned()),
         }

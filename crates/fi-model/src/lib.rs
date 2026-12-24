@@ -4,6 +4,7 @@
 mod calibration;
 mod evidence;
 mod integrity;
+mod rip;
 mod stream;
 mod verdict;
 
@@ -12,5 +13,8 @@ pub use evidence::{
     BandHoles, CodecFamily, Cutoff, EffectiveBits, Framing, LossyEvidence, RateWall, Share,
 };
 pub use integrity::{Checksum, DecodeFault, Integrity, assess};
+pub use rip::{
+    ArEntry, ArSum, ArVersion, Comparison, PaperTrack, RipVerdict, TrackSums, compare_tracks,
+};
 pub use stream::{Codec, FrameRange, SampleFormat, StreamInfo};
 pub use verdict::{Headline, Level, Reason, Trust, headline, lossy_origin, upsampled};
