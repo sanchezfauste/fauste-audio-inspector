@@ -8,6 +8,7 @@ mod bits;
 mod framing;
 mod holes;
 mod part;
+mod pool;
 mod spectrum;
 mod thresholds;
 
@@ -16,6 +17,7 @@ pub use bits::BitCounter;
 pub use framing::{FramingDetector, PartFraming, combine_framing};
 pub use holes::{HoleDetector, PartHoles, combine_holes};
 pub use part::Part;
+pub use pool::{Job, JobResult, Pool};
 pub use spectrum::{
     PartCutoff, PartSpectrum, PartWall, SpectrumDetector, combine_cutoffs, combine_walls,
 };
