@@ -191,6 +191,33 @@ The `raised-…` and `padded-24` versions are left out: none showed a lossy orig
 | mp3-320-at-48000 | 69 | 5 | 0 (0 %) | 0 (0 %) | 69 (100 %) | 0 (0 %) | 0 to 45 % | 0 |
 | filtered-20500-at-48000 | 69 | 5 | 0 (0 %) | 0 (0 %) | 69 (100 %) | 0 (0 %) | 0 to 45 % | 0 |
 
+## Damage in the sound (D6 to D9)
+
+Every original as it is, and again with damage put in at 8 known places of
+each. The limit is one original in 100 with a finding of D6 to D8.
+
+| | Tuning | Held out |
+|---|---|---|
+| Originals with a dropout, or stuck samples | 0 of 69 | 0 of 61 |
+| Originals with a click | 0 of 69 | 1 of 61 |
+| Originals cut at the end, with the next track in view | 0 of 69 | 0 of 61 |
+| Dropouts found, of 2, 20 and 200 ms | 100 % | 99 % |
+| Runs of 40 and 200 stuck samples found | 99 % | 98 % |
+| Clicks of 5, 10 and 30 % of full scale found | 10, 20 and 50 % | 10, 19 and 49 % |
+
+The one finding makes 1 in 130 over both sets, and 1 in 61 in the held-out
+one alone, so the limit is met only with both together. **Most clicks are
+missed:** in loud music they hide in the sound itself. The first version of D8
+flagged 3 of the 69 tuning originals, at a step and at drum strokes; asking for
+the exact trace of one sample out of place removed them. With a clearance of 6
+instead of 10 it found 66 % of the largest clicks, and flagged 6 originals.
+
+What is found is counted by how many more places there are than before, not by
+their position.
+
+Real damage has other forms: a player that repeats a block, or fills it in. It
+was not tested, and is not found.
+
 ## Repeating it
 
 It needs `ffmpeg` with the encoders above and soxr. Write a list of your own
@@ -201,6 +228,7 @@ for tuning, odd ones are held out.
 ```sh
 cargo run --release -p fi-calibration -- run list.tsv results.tsv --set tuning
 cargo run --release -p fi-calibration -- summary results.tsv
+cargo run --release -p fi-calibration -- damage list.tsv tuning
 ```
 
 An interrupted run goes on where it stopped. An analysis that failed counts as

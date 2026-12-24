@@ -515,3 +515,41 @@ fn every_control_has_a_name() {
     window.get_by_role_and_label(Role::Slider, "Spectrogram, darkest level");
     window.get_by_role_and_label(Role::Slider, "Spectrogram, lightest level");
 }
+
+#[test]
+fn an_album_and_what_is_worth_a_listen_are_shown() {
+    let (_dir, path) = folder(&["2.wav"], 1.0);
+    // 10 ms of silence in the middle.
+    let mut skips = wav(1.0);
+    skips[80_044..80_044 + 1764].fill(0);
+    std::fs::write(path.join("1.wav"), skips).unwrap();
+    let list = "00112233445566778899aabbccddeeff *1.wav\n";
+    std::fs::write(path.join("a.md5"), list).unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path.clone(), 2);
+    let start = std::time::Instant::now();
+    while window.state().session().album(&path).is_none() {
+        window.step();
+        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    window.run_steps(3);
+    let folder = path.file_name().unwrap().to_string_lossy().into_owned();
+    window.get_by_label(&format!("{folder}. Files changed since"));
+    window.get_by_label("1.wav. Not assessed").click();
+    window.run_steps(3);
+    assert!(says(&window, "Worth a listen"));
+    assert!(says(
+        &window,
+        "falls to complete silence for an instant at 0:00"
+    ));
+    assert!(says(&window, "a.md5: these files are not exactly those"));
+    assert!(says(&window, "Editing the tags"));
+    // Each button says what it shows.
+    let show = "Show: The sound falls to complete silence";
+    let shows = texts(&window)
+        .iter()
+        .filter(|t| t.starts_with(show))
+        .count();
+    assert_eq!(shows, 1);
+}

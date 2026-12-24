@@ -130,6 +130,27 @@ heading-advice = What can I do?
 heading-limits = What this cannot rule out
 heading-calibration = How reliable is this?
 
+## Worth a listen: what may be damage in the sound itself
+
+heading-listen = Worth a listen
+heading-album = Its album
+summary-worth-a-listen = Nothing unusual was found about where the audio comes from, but there is something worth a listen.
+listen-dropouts = { $count ->
+    [one] The sound falls to complete silence for an instant at { $times }. It may be a skip of a bad copy, or part of the music.
+   *[other] The sound falls to complete silence for an instant { $count } times: { $times }. They may be skips of a bad copy, or part of the music.
+}
+listen-dropouts-habit = The sound falls to complete silence for an instant { $count } times. So many are usually part of the music.
+listen-stuck = { $count ->
+    [one] The wave stays still for an instant at { $times }. It may be an error of a copy, or part of the music.
+   *[other] The wave stays still for an instant { $count } times: { $times }. They may be errors of a copy, or part of the music.
+}
+listen-stuck-habit = The wave stays still for an instant { $count } times. That many are usually part of the music.
+listen-clicks = { $count ->
+    [one] There may be a click at { $times }: a single sample is out of place.
+   *[other] There may be { $count } clicks: { $times }. In each, a single sample is out of place.
+}
+listen-clicks-habit = There are { $count } single samples out of place. So many are usually part of the music, or come from a vinyl record.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Matches what was recorded
@@ -148,6 +169,10 @@ album-files-match-line = { $count ->
 album-differs = Differs from what was recorded
 album-differs-note = Other explanations are a change of volume, a trimmed silence, another pressing of the disc, or a log put there from another copy.
 album-differs-line = { $paper }: the audio is not what it records in: { $tracks }.
+album-differs-rest = { $count ->
+    [one] In one other track it is.
+   *[other] In { $count } others it is.
+}
 album-other-audio-line = { $paper } speaks of other audio: no track here is what it records.
 album-not-found-line = { $paper }: none of the tracks that could be compared is one that it records. There are not as many as it speaks of, or some could not be read, so it proves nothing.
 album-disc-differs-line = { $paper }: it has only one sum for the whole disc, and it is not that of these files together. Pauses saved in another way are enough for that, so it proves nothing.
@@ -170,6 +195,8 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip leaves out the first and last moments of a disc (a fifteenth of a second), and { $paper } does not confirm them in: { $tracks }.
 album-extra = { $paper } says nothing about: { $tracks }.
 album-not-compared = These could not be compared with { $paper }: { $tracks }.
+album-cut = Worth a listen
+album-cut-at-end = The sound stops suddenly at the end of: { $tracks }. They may be incomplete, or made to end like that.
 album-not-alike = Not all alike
 album-odd-format = Not in the format of the rest: { $tracks }.
 album-odd-rate = Not at the sample rate of the rest: { $tracks }.
@@ -240,7 +267,7 @@ app-threads-help = Fewer files at the same time leave the computer freer for oth
 app-range-low = Spectrogram, darkest level
 app-range-high = Spectrogram, lightest level
 app-settings-unsaved = The settings cannot be saved, and will last until you close the application: { $error }
-app-settings-unreadable = The saved settings could not be read, so the usual ones are in use: { $error }
+app-settings-unreadable = The saved settings could not be read, so the usual ones are in use.
 app-about = About
 app-version = Version { $version }
 app-licence = Licence:

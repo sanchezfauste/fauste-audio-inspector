@@ -4,11 +4,12 @@ use std::num::NonZeroU32;
 use std::path::Path;
 use std::process::ExitCode;
 
-use fi_calibration::{Set, manifest, measure, run, summary};
+use fi_calibration::{Set, damage, manifest, measure, run, summary};
 
 const USAGE: &str = "usage:
   fi-calibration run <manifest> <results> --set tuning|held-out [--every N] [--jobs N]
-  fi-calibration summary <results>";
+  fi-calibration summary <results>
+  fi-calibration damage <manifest> tuning|held-out";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -18,6 +19,8 @@ fn main() -> ExitCode {
         ["summary", results] => std::fs::read_to_string(results)
             .map(|text| print!("{}", summary(&text)))
             .map_err(|e| e.to_string()),
+        ["damage", list, "tuning"] => look_for_damage(list, Set::Tuning),
+        ["damage", list, "held-out"] => look_for_damage(list, Set::HeldOut),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -27,6 +30,13 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn look_for_damage(list: &str, set: Set) -> Result<(), String> {
+    let text = std::fs::read_to_string(list).map_err(|e| e.to_string())?;
+    let tracks = manifest(&text).map_err(|e| e.to_string())?;
+    print!("{}", damage(&tracks, set));
+    Ok(())
 }
 
 fn start(list: &str, results: &str, options: &[&str]) -> Result<(), String> {

@@ -10,9 +10,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use fi_analysis::Report;
-use fi_decode::is_audio;
+use fi_decode::{by_name, is_audio};
 use fi_dsp::{Crc32, crc32_combine, crc32_of_zeros};
-use fi_model::{Codec, Comparison, Level, RipVerdict, SampleFormat, TrackSums, compare_tracks};
+use fi_model::{
+    Codec, Comparison, Integrity, Level, RipVerdict, SampleFormat, TrackSums, compare_tracks,
+    is_cut_at_end,
+};
 use md5::{Digest, Md5};
 
 use crate::paper::{FileHash, FileSum, Paper, PaperError, is_paper, read_paper};
@@ -22,11 +25,14 @@ const SECTOR_BYTES: u64 = 2352;
 #[derive(Debug)]
 pub struct Album {
     pub folder: PathBuf,
-    /// In the order given.
+    /// In the order of their names.
     pub tracks: Vec<AlbumTrack>,
     /// In order of their names.
     pub papers: Vec<Checked>,
     pub coherence: Coherence,
+    /// D9: the tracks, by position, whose sound is cut at the end and does not
+    /// go on in the next one.
+    pub cut_at_end: Vec<usize>,
 }
 
 #[derive(Debug, Clone)]
@@ -83,10 +89,13 @@ pub enum Odd {
     LossyOrigin,
 }
 
-/// Looks at a folder whose tracks have been analysed, in order. Reads its
+/// Looks at a folder whose tracks have been analysed. Reads its
 /// papers, and the files again if a paper has sums of whole files. `None`
 /// when `cancel` was set.
 pub fn album(folder: &Path, tracks: &[AlbumTrack], cancel: &AtomicBool) -> Option<Album> {
+    let mut tracks = tracks.to_vec();
+    tracks.sort_by(|a, b| by_name(&a.path, &b.path));
+    let tracks = tracks.as_slice();
     let mut papers: Vec<PathBuf> = std::fs::read_dir(folder)
         .into_iter()
         .flatten()
@@ -132,6 +141,7 @@ pub fn album(folder: &Path, tracks: &[AlbumTrack], cancel: &AtomicBool) -> Optio
         tracks: tracks.to_vec(),
         papers: checked,
         coherence: coherence(tracks),
+        cut_at_end: cut_at_end(tracks),
     })
 }
 
@@ -309,6 +319,22 @@ fn audio_md5(path: &Path) -> Option<[u8; 16]> {
     let (mark, rest) = start.split_first_chunk::<4>()?;
     let (_, md5) = rest.split_last_chunk::<16>()?;
     (mark == b"fLaC" && *md5 != [0; 16]).then_some(*md5)
+}
+
+fn cut_at_end(tracks: &[AlbumTrack]) -> Vec<usize> {
+    let is_cut = |at: &usize| {
+        let track = tracks.get(*at)?.report.as_ref()?;
+        // A next track that is lossy or did not open may start with sound.
+        let next = match tracks.get(at + 1) {
+            Some(next) => Some(next.report.as_ref()?.damage.as_ref()?),
+            None => None,
+        };
+        // Audio that is missing at the end is reported as such.
+        let is_whole = track.integrity != Integrity::Damaged;
+        Some(is_whole && is_cut_at_end(track.damage.as_ref()?, next))
+    };
+    let all = 0..tracks.len();
+    all.filter(|at| is_cut(at) == Some(true)).collect()
 }
 
 fn coherence(tracks: &[AlbumTrack]) -> Coherence {

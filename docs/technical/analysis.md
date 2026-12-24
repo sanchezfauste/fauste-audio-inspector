@@ -74,6 +74,23 @@ no wall, so audio raised with one is missed.
 
 The lowest bit that any sample of any channel uses.
 
+### D6 to D9 Damage in the sound (`damage.rs`)
+
+Looked for along the whole track, not in parts, with about two seconds in
+memory. None of them changes the result of the track.
+
+- **D6 dropout:** 1 to 500 ms of zeros in every channel, with sound right before
+  and after.
+- **D7 stuck samples:** 32 equal samples or more (at 44.1 kHz) other than zero,
+  in a wave that moves before and after, and well below the peak of the channel:
+  nearer it is clipping.
+- **D8 click:** one sample away from the cubic through its neighbours, with the
+  trace that leaves in the two on each side and nothing like it around.
+- **D9 cut end:** sound in the last 10 ms that does not fade. It is said only of a
+  whole folder, when the next track does not start with sound.
+
+More than 8 dropouts or 12 clicks are taken as part of the recording.
+
 ## What the results cannot rule out
 
 `Report::limits` lists it for each file: high-bitrate lossy sources, lossy

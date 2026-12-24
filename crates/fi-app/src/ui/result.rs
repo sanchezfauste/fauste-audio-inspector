@@ -1,7 +1,7 @@
 //! The result of one track, explained.
 
 use egui::{FontFamily, RichText, Sense, Ui};
-use fi_text::{Evidence, Explanation, Texts, Value};
+use fi_text::{AlbumExplanation, Evidence, Explanation, Texts, Value};
 
 use super::list::file_name;
 use super::look::look;
@@ -40,7 +40,13 @@ pub enum Asked {
     See(Evidence),
 }
 
-pub fn show(ui: &mut Ui, texts: &Texts, track: &Track, shown: Option<&Shown>) -> Option<Asked> {
+pub fn show(
+    ui: &mut Ui,
+    texts: &Texts,
+    track: &Track,
+    shown: Option<&Shown>,
+    album: Option<&AlbumExplanation>,
+) -> Option<Asked> {
     let mut asked = None;
     let look = look(texts, &track.state);
     ui.horizontal(|ui| {
@@ -90,17 +96,27 @@ pub fn show(ui: &mut Ui, texts: &Texts, track: &Track, shown: Option<&Shown>) ->
     }
     ui.label(RichText::new(&shown.integrity).color(theme::NEUTRAL_400));
     ui.add_space(8.0);
-    if !explanation.evidence.is_empty() {
-        part(ui, texts, "heading-why", true, |ui| {
-            for evidence in &explanation.evidence {
-                sentence(ui, texts, &evidence.text);
-                if !evidence.ranges.is_empty() {
-                    let see = ui.button(texts.get("app-show", &[]));
-                    if see.on_hover_text(texts.get("app-show-help", &[])).clicked() {
+    for (heading, found) in [
+        ("heading-why", &explanation.evidence),
+        ("heading-listen", &explanation.listen),
+    ] {
+        if !found.is_empty() {
+            part(ui, texts, heading, true, |ui| {
+                for evidence in found {
+                    if place(ui, texts, evidence) {
                         asked = Some(Asked::See(evidence.clone()));
                     }
                 }
-                ui.add_space(6.0);
+            });
+        }
+    }
+    if let Some(album) = album {
+        part(ui, texts, "heading-album", true, |ui| {
+            let title = RichText::new(&album.headline);
+            ui.label(title.family(FontFamily::Name(theme::SEMIBOLD.into())));
+            for line in album.lines.iter().chain(&album.notes) {
+                sentence(ui, texts, line);
+                ui.add_space(4.0);
             }
         });
     }
@@ -129,6 +145,24 @@ pub fn show(ui: &mut Ui, texts: &Texts, track: &Track, shown: Option<&Shown>) ->
         });
     });
     asked
+}
+
+/// A sentence about places in the track. Gives whether to show them.
+fn place(ui: &mut Ui, texts: &Texts, evidence: &Evidence) -> bool {
+    sentence(ui, texts, &evidence.text);
+    let mut is_asked = false;
+    if !evidence.ranges.is_empty() {
+        let show = texts.get("app-show", &[]);
+        let see = ui
+            .button(&show)
+            .on_hover_text(texts.get("app-show-help", &[]));
+        is_asked = see.clicked();
+        // Several buttons with one name are the same to a screen reader.
+        let label = format!("{show}: {}", evidence.text);
+        see.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+    }
+    ui.add_space(6.0);
+    is_asked
 }
 
 /// A part that can be folded.

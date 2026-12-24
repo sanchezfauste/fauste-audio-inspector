@@ -60,7 +60,14 @@ impl List {
         let output = area.show_rows(ui, ROW, rows.len(), |ui, seen| {
             for row in rows.get(seen).unwrap_or_default() {
                 match row {
-                    Row::Folder(path) => show_folder(ui, path),
+                    Row::Folder(path) => {
+                        let album = session.album(path);
+                        let words = album.and_then(|album| {
+                            let said = texts.explain_album(album)?;
+                            Some((said.headline, album.differs()))
+                        });
+                        show_folder(ui, path, words);
+                    }
                     Row::Track(track) => {
                         let is_chosen = now == Some(track.id);
                         let response = show_track(ui, texts, track, is_chosen);
@@ -117,14 +124,29 @@ fn row_id(track: TrackId) -> egui::Id {
     egui::Id::unique(("track", track))
 }
 
-fn show_folder(ui: &mut Ui, path: &Path) {
+/// The name of a folder, and what was found about it as a whole.
+fn show_folder(ui: &mut Ui, path: &Path, album: Option<(String, bool)>) {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
     let name = path.file_name().map_or(path.as_os_str(), |name| name);
     let name = name.to_string_lossy().into_owned();
     let font = FontId::new(13.0, FontFamily::Name(theme::SEMIBOLD.into()));
-    let at = rect.left_bottom() + vec2(12.0, -8.0);
-    line(ui, at, &name, font, theme::NEUTRAL_400, rect.width() - 24.0);
-    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &name));
+    let width = rect.width() - 24.0;
+    let mut label = name.clone();
+    let mut up = 8.0;
+    if let Some((words, differs)) = album {
+        let color = if differs {
+            theme::DOUBT
+        } else {
+            theme::NEUTRAL_400
+        };
+        let at = rect.left_bottom() + vec2(12.0, -5.0);
+        line(ui, at, &words, FontId::proportional(12.0), color, width);
+        label = format!("{name}. {words}");
+        up = 21.0;
+    }
+    let at = rect.left_bottom() + vec2(12.0, -up);
+    line(ui, at, &name, font, theme::NEUTRAL_400, width);
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
     response.on_hover_text(path.display().to_string());
 }
 

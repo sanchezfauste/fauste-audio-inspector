@@ -10,6 +10,9 @@ analysis starts at once. The list shows each result as it arrives; choose a
 track to see its explanation:
 
 - **Why?** lists what was found. **Show** marks it on the spectrogram.
+- **Worth a listen** points at moments that may be damage: an instant of complete
+  silence, a wave that stays still, or a click. Music does all of that on purpose
+  too, so it does not change the result. Most small clicks are not found.
 - **What else could explain it?** gives the innocent reasons.
 - **What can I do?** suggests the next step.
 - Underlined words are explained when you point at them, or reach them with Tab.
@@ -82,8 +85,9 @@ Being intact says nothing about where the audio comes from.
 ## Rips and their logs
 
 Rips of CDs often come with a log (`.log`, `.accurip`) or a list of checksums
-(`.md5`, `.ffp`, `.sfv`). Give `fauste-inspect` the whole folder, and it
-compares them with the audio. The window does not show this yet.
+(`.md5`, `.ffp`, `.sfv`). Add the whole folder, and they are compared with the
+audio. The result is under the name of the folder, and explained in **Its
+album**.
 
 | Result | What it means |
 |---|---|
@@ -96,7 +100,8 @@ compares them with the audio. The window does not show this yet.
 A match says that the copy is exact, not that the disc had a good master. A log
 can be written by hand, and its signature is not checked.
 
-It also names the tracks that are not like the rest: another format, sample
+It also names the tracks whose sound stops suddenly at the end, unless the next
+one goes on, and those that are not like the rest: another format, sample
 rate or number of bits, or another result about a lossy origin.
 
 ## What it cannot tell

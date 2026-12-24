@@ -129,6 +129,27 @@ heading-advice = ¿Qué puedo hacer?
 heading-limits = Lo que esto no puede descartar
 heading-calibration = ¿Cuánto me puedo fiar?
 
+## Worth a listen: what may be damage in the sound itself
+
+heading-listen = Para escuchar
+heading-album = Su álbum
+summary-worth-a-listen = No se ha encontrado nada raro sobre el origen del audio, pero hay algo que merece una escucha.
+listen-dropouts = { $count ->
+    [one] El sonido cae al silencio total durante un instante en { $times }. Puede ser un salto de una mala copia o parte de la música.
+   *[other] El sonido cae al silencio total durante un instante { $count } veces: { $times }. Pueden ser saltos de una mala copia o parte de la música.
+}
+listen-dropouts-habit = El sonido cae al silencio total durante un instante { $count } veces. Tantas suelen ser parte de la música.
+listen-stuck = { $count ->
+    [one] La onda se queda quieta un instante en { $times }. Puede ser un error de copia o parte de la música.
+   *[other] La onda se queda quieta un instante { $count } veces: { $times }. Pueden ser errores de copia o parte de la música.
+}
+listen-stuck-habit = La onda se queda quieta un instante { $count } veces. Tantas suelen ser parte de la música.
+listen-clicks = { $count ->
+    [one] Puede haber un chasquido en { $times }: una sola muestra está fuera de sitio.
+   *[other] Puede haber { $count } chasquidos: { $times }. En cada uno, una sola muestra está fuera de sitio.
+}
+listen-clicks-habit = Hay { $count } muestras sueltas fuera de sitio. Tantas suelen ser parte de la música o venir de un disco de vinilo.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Coincide con lo registrado
@@ -147,6 +168,10 @@ album-files-match-line = { $count ->
 album-differs = No coincide con lo registrado
 album-differs-note = También lo explican un cambio de volumen, un silencio recortado, otra edición del disco o un registro traído de otra copia.
 album-differs-line = { $paper }: el audio no es el que registra en: { $tracks }.
+album-differs-rest = { $count ->
+    [one] En otra pista sí.
+   *[other] En otras { $count } sí.
+}
 album-other-audio-line = { $paper } habla de otro audio: ninguna pista de aquí es la que registra.
 album-not-found-line = { $paper }: ninguna de las pistas que se han podido comparar es de las que registra. No hay tantas como las que nombra, o alguna no se ha podido leer, así que no demuestra nada.
 album-disc-differs-line = { $paper }: solo tiene una suma para todo el disco, y no es la de estos archivos juntos. Basta con que las pausas se guardaran de otra forma, así que no demuestra nada.
@@ -169,6 +194,8 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip deja fuera el primer y el último instante de un disco (una quinceava parte de segundo), y { $paper } no los confirma en: { $tracks }.
 album-extra = { $paper } no dice nada de: { $tracks }.
 album-not-compared = No se han podido comparar con { $paper }: { $tracks }.
+album-cut = Merece una escucha
+album-cut-at-end = El sonido se corta de golpe al final de: { $tracks }. Pueden estar incompletas o estar hechas así.
 album-not-alike = No todas son iguales
 album-odd-format = No tienen el formato de las demás: { $tracks }.
 album-odd-rate = No tienen la frecuencia de muestreo de las demás: { $tracks }.
@@ -239,7 +266,7 @@ app-threads-help = Con menos archivos a la vez, el ordenador queda más libre pa
 app-range-low = Espectrograma, nivel más oscuro
 app-range-high = Espectrograma, nivel más claro
 app-settings-unsaved = Los ajustes no se pueden guardar y durarán hasta que cierres la aplicación: { $error }
-app-settings-unreadable = No se han podido leer los ajustes guardados, así que se usan los habituales: { $error }
+app-settings-unreadable = No se han podido leer los ajustes guardados, así que se usan los habituales.
 app-about = Acerca de
 app-version = Versión { $version }
 app-licence = Licencia:

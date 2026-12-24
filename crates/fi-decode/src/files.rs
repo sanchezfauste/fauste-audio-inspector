@@ -82,6 +82,17 @@ pub fn is_audio(path: &Path) -> bool {
             .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
 }
 
+/// The order of an album: by name, with the numbers taken as numbers.
+pub fn by_name(a: &Path, b: &Path) -> Ordering {
+    let name = |path: &Path| {
+        path.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    natural(&name(a), &name(b))
+}
+
 /// Compares names with their numbers taken as numbers, ignoring case.
 fn natural(a: &str, b: &str) -> Ordering {
     let key = |name: &str| {

@@ -46,6 +46,8 @@ are never modified.
 - **Whether an album is the rip its papers describe:** the logs and checksums
   next to it (AccurateRip sums included), compared with the audio on your own
   computer.
+- **What is worth a listen:** instants of complete silence, stuck samples, clicks
+  and sudden ends, with their time.
 - **How sure it is, and why:** "no indications", "suspicious" or "lossy
   almost certain", always with the evidence, what else could explain it and
   what you can do.
@@ -137,7 +139,7 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | Phase | Content | Status |
 |---|---|---|
 | 1. Is it genuine? | Lossy origin, upsampling, effective bits, FLAC integrity; calibration on recordings of proven origin; command line and window | done |
-| 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | in progress |
+| 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | done |
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | planned |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | planned |
 | 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | planned |
