@@ -1,0 +1,21 @@
+[package]
+name = "fi-decode"
+description = "Exact audio decoding: original samples of every channel, and every fault with its position"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fi-model.workspace = true
+symphonia.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+md-5.workspace = true
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
