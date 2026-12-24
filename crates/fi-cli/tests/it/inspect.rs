@@ -128,7 +128,6 @@ fn escape_sequences_in_names_are_not_printed() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn a_closed_pipe_is_quiet() {
     let wav = wav();
