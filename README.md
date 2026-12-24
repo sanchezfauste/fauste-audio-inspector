@@ -24,8 +24,8 @@ are never modified.
 > **In development: there is nothing to install yet.** Today the code reads
 > audio files exactly as they are, reports whether they are damaged, and
 > looks for a lossy origin. The detectors have been
-> [measured](docs/technical/calibration.md) on one musical style only; see the
-> [Roadmap](#roadmap).
+> [measured](docs/technical/calibration.md) on recordings by one artist only;
+> see the [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Audio Inspector and
 > its documentation were developed with substantial help from AI tools. It
@@ -136,8 +136,8 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | planned |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | planned |
 
-There will be no release until the detectors have also been measured on
-classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of
+There will be no release until the detectors have also been measured on several
+artists, with classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of
 proven origin.
 
 ## Documentation

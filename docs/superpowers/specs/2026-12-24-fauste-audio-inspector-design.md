@@ -237,7 +237,7 @@ Every calibration track has a declared origin class:
 
 A database match proves that the rip equals the CD, not how the CD was made, so a flagged `verified` track is examined by hand and documented, never quietly removed.
 
-The first `verified` tracks available cover little stylistic ground. Before the first public release the genuine set must also include classical, jazz, acoustic or vocal, electronic, and pre-1980 recordings.
+The first `verified` tracks available cover little stylistic ground. Before the first public release the genuine set must cover several artists and also include classical, jazz, acoustic or vocal, electronic, and pre-1980 recordings.
 
 Audio stays in a git-ignored folder. The repository holds only synthetic signals, freely licensed fixtures with their licence, and aggregate results without track names.
 

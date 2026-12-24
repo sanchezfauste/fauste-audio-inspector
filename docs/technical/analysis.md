@@ -5,9 +5,9 @@ a `Report`. The detectors measure; the rules in `fi-model` decide what it
 means.
 
 > The thresholds are version 1. [Calibration](calibration.md) says how they
-> were chosen and how often each result is right. Upsampling is never "almost
-> certain" yet (rule V9): it was not tested on genuine high-resolution
-> recordings.
+> were chosen, and how often each result appeared on recordings of known
+> origin. Upsampling is never "almost certain" yet (rule V9): it was not tested
+> on genuine high-resolution recordings.
 
 ## Parts
 
