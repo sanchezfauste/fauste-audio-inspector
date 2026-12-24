@@ -97,7 +97,7 @@ calibration-lossy = { $count ->
     [0] En las pruebas con { $tracks } pistas auténticas de { $albums } discos, ninguna dio este resultado.
    *[other] En las pruebas con { $tracks } pistas auténticas de { $albums } discos, { $count } dieron este resultado.
 }
-calibration-one-style = Todas eran de un solo estilo musical. Los demás no se han probado y podrían comportarse de otra manera.
+calibration-one-artist = Todas eran de un mismo artista. Otra música no se ha probado y podría comportarse de otra manera.
 calibration-upsampled = La comprobación del sobremuestreo no se ha probado con grabaciones auténticas de alta resolución.
 
 ## Files that could not be analysed

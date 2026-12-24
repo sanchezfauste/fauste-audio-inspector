@@ -345,7 +345,7 @@ fn counts_are_shown_with_their_total() {
         said[0],
         "In tests with 61 genuine tracks from 5 albums, none gave this result."
     );
-    assert!(said[1].contains("one musical style"), "{said:?}");
+    assert!(said[1].contains("by one artist"), "{said:?}");
 }
 
 #[test]

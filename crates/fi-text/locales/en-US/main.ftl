@@ -98,7 +98,7 @@ calibration-lossy = { $count ->
     [0] In tests with { $tracks } genuine tracks from { $albums } albums, none gave this result.
    *[other] In tests with { $tracks } genuine tracks from { $albums } albums, { $count } gave this result.
 }
-calibration-one-style = All of them were of one musical style. Others have not been tested, and could behave differently.
+calibration-one-artist = All of them were by one artist. Other music has not been tested, and could behave differently.
 calibration-upsampled = The upsampling check has not been tested with genuine high-resolution recordings.
 
 ## Files that could not be analysed

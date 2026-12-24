@@ -295,7 +295,8 @@ impl Texts {
                 ("albums", Count(CALIBRATION.genuine_albums.into())),
             ];
             out.calibration.push(self.get("calibration-lossy", &values));
-            out.calibration.push(self.get("calibration-one-style", &[]));
+            out.calibration
+                .push(self.get("calibration-one-artist", &[]));
         }
         if matches!(report.upsampled, Level::AlmostCertain | Level::Suspicious) {
             out.calibration.push(self.get("calibration-upsampled", &[]));

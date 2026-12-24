@@ -50,7 +50,7 @@ Being intact says nothing about where the audio comes from.
   lossy master. That is why it never says that a file is false.
 - **How likely it is that yours are not genuine.** It shows what it measured,
   and how genuine recordings did in the [tests](../technical/calibration.md).
-  They were all of one musical style.
+  They were all by one artist.
 
 ## What to do with a suspicious file
 

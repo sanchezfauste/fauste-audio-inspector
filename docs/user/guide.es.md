@@ -55,8 +55,8 @@ La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
   de un máster con pérdida. Por eso nunca dice que un archivo sea falso.
 - **Qué probabilidad hay de que los tuyos no sean auténticos.** Muestra lo que ha
   medido y cómo salieron grabaciones auténticas en las
-  [pruebas](../technical/calibration.md) (en inglés). Todas eran de un solo
-  estilo musical.
+  [pruebas](../technical/calibration.md) (en inglés). Todas eran de un mismo
+  artista.
 
 ## Qué hacer con un archivo sospechoso
 
