@@ -12,6 +12,7 @@ pub struct Mdct {
     window: Vec<f32>,
     fft: Arc<dyn Fft<f32>>,
     twiddles: Vec<Complex32>,
+    windowed: Vec<f32>,
     folded: Vec<f32>,
     buffer: Vec<Complex32>,
     scratch: Vec<Complex32>,
@@ -32,6 +33,7 @@ impl Mdct {
         Self {
             window: window.to_vec(),
             twiddles: (0..lines / 2).map(twiddle).collect(),
+            windowed: vec![0.0; 2 * lines],
             folded: vec![0.0; lines],
             buffer: vec![Complex32::default(); lines / 2],
             scratch: vec![Complex32::default(); fft.get_inplace_scratch_len()],
@@ -50,14 +52,19 @@ impl Mdct {
         // The window's halves fold onto each other: with quarters a, b, c, d
         // the input of the DCT-IV is (-c reversed - d, a - b reversed).
         let half = lines / 2;
-        let windowed = |n: usize| {
-            let sample = input.get(n).copied().unwrap_or(0.0);
-            sample * self.window.get(n).copied().unwrap_or(0.0)
-        };
+        let products = input.iter().zip(&self.window).map(|(s, w)| s * w);
+        self.windowed
+            .iter_mut()
+            .zip(products)
+            .for_each(|(o, p)| *o = p);
+        let (ab, cd) = self.windowed.split_at(lines);
+        let ((a, b), (c, d)) = (ab.split_at(half), cd.split_at(half));
         let (first, second) = self.folded.split_at_mut(half);
-        for (n, (f, s)) in first.iter_mut().zip(second).enumerate() {
-            *f = -windowed(3 * half - 1 - n) - windowed(3 * half + n);
-            *s = windowed(n) - windowed(lines - 1 - n);
+        for ((f, c), d) in first.iter_mut().zip(c.iter().rev()).zip(d) {
+            *f = -c - d;
+        }
+        for ((s, a), b) in second.iter_mut().zip(a).zip(b.iter().rev()) {
+            *s = a - b;
         }
         // A DCT-IV through a complex FFT of half its length.
         let even = self.folded.iter().step_by(2);
@@ -73,14 +80,28 @@ impl Mdct {
         }
         self.fft
             .process_with_scratch(&mut self.buffer, &mut self.scratch);
-        for (k, (b, t)) in self.buffer.iter().zip(&self.twiddles).enumerate() {
-            let v = b * t * self.scale;
-            if let Some(o) = out.get_mut(2 * k) {
-                *o = v.re;
-            }
-            if let Some(o) = out.get_mut(lines - 1 - 2 * k) {
-                *o = -v.im;
-            }
+        let Some(out) = out.get_mut(..lines) else {
+            return;
+        };
+        // Even lines come out in order, and odd ones from the end.
+        for ((pair, b), t) in out
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(&self.buffer)
+            .zip(&self.twiddles)
+        {
+            pair[0] = (b * t).re * self.scale;
+        }
+        for ((pair, b), t) in out
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .rev()
+            .zip(&self.buffer)
+            .zip(&self.twiddles)
+        {
+            pair[1] = -(b * t).im * self.scale;
         }
     }
 }

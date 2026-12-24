@@ -1,0 +1,19 @@
+[package]
+name = "fi-analysis"
+description = "The detectors: what the signal of a file shows about its origin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fi-decode.workspace = true
+fi-dsp.workspace = true
+fi-model.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
