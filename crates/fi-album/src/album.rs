@@ -1,7 +1,7 @@
 //! The tracks of a folder as one album: what its papers say, and which
 //! tracks are not like the rest.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::hash::Hash;
 use std::io::Read;
@@ -59,10 +59,11 @@ impl Album {
 /// Whether the tracks are all the audio files of a folder. An album is only
 /// judged whole.
 pub fn is_whole(folder: &Path, tracks: &[AlbumTrack]) -> bool {
-    let files = std::fs::read_dir(folder).into_iter().flatten();
-    let mut files = files.filter_map(|entry| entry.ok().map(|entry| entry.path()));
+    let names: HashSet<_> = tracks.iter().filter_map(|t| t.path.file_name()).collect();
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut files = files.map(|entry| entry.path());
     files.all(|path| {
-        let is_track = tracks.iter().any(|track| track.path == path);
+        let is_track = path.file_name().is_some_and(|name| names.contains(name));
         is_track || !is_audio(&path) || !path.is_file()
     })
 }
@@ -148,7 +149,12 @@ fn check_audio(paper: &Paper, sums: &[Option<TrackSums>], known: &[usize]) -> Co
                 ..Comparison::nothing()
             };
         }
-        Some(false) if result.verdict == RipVerdict::NothingToCompare => {
+        Some(false)
+            if matches!(
+                result.verdict,
+                RipVerdict::NothingToCompare | RipVerdict::NotFound
+            ) =>
+        {
             result.verdict = RipVerdict::DiscDiffers;
         }
         _ => {}
@@ -181,35 +187,49 @@ fn check_files(
     cancel: &AtomicBool,
 ) -> Option<Comparison> {
     let mut result = Comparison::nothing();
-    let mut named = vec![false; tracks.len()];
-    for (number, sum) in (1..).zip(sums) {
-        // The name may come with a folder, in the way of either system.
+    // The sums of each name. It may come with a folder, in the way of either
+    // system, and be that of tracks of several discs.
+    let mut by_name: HashMap<String, Vec<(&str, FileHash)>> = HashMap::new();
+    let mut names = HashSet::new();
+    let mut missing = 0;
+    for track in tracks {
+        names.insert(name_of(&track.path));
+    }
+    for sum in sums {
         let name = sum.name.rsplit(['/', '\\']).next().unwrap_or(&sum.name);
-        let is_named = |track: &AlbumTrack| {
-            let file = track.path.file_name().unwrap_or_default().to_string_lossy();
-            file.to_lowercase() == name.to_lowercase()
-        };
-        let Some(at) = tracks.iter().position(is_named) else {
-            // Sums of covers and texts are not the business of the album.
-            if is_audio(Path::new(name)) {
-                result.missing.push(number);
+        let folder = sum.name.strip_suffix(name).unwrap_or_default();
+        let lower = name.to_lowercase();
+        // Sums of covers and texts are not the business of the album.
+        if names.contains(&lower) {
+            let entry = (folder, sum.hash);
+            let all = by_name.entry(lower).or_default();
+            if !all.contains(&entry) {
+                all.push(entry);
             }
-            continue;
-        };
-        let Some(track) = tracks.get(at) else {
-            continue;
-        };
-        if let Some(named) = named.get_mut(at) {
-            *named = true;
-        }
-        match hashes.is_same(&track.path, sum.hash, cancel)? {
-            Some(true) => result.matched.push(at),
-            Some(false) => result.differing.push(at),
-            None => result.not_compared.push(at),
+        } else if is_audio(Path::new(name)) {
+            missing += 1;
+            result.missing.push(missing);
         }
     }
-    let unnamed = named.iter().enumerate().filter(|(_, named)| !**named);
-    result.extra = unnamed.map(|(at, _)| at).collect();
+    for (at, track) in tracks.iter().enumerate() {
+        let Some(sums) = by_name.get(&name_of(&track.path)) else {
+            result.extra.push(at);
+            continue;
+        };
+        let mut answers = Vec::new();
+        for (_, hash) in sums {
+            answers.push(hashes.is_same(&track.path, *hash, cancel)?);
+        }
+        if answers.contains(&Some(true)) {
+            result.matched.push(at);
+        } else if let [Some(false)] = answers.as_slice() {
+            result.differing.push(at);
+        } else {
+            // With several of the same name, which one it should be is not
+            // known.
+            result.not_compared.push(at);
+        }
+    }
     result.verdict = match (result.matched.is_empty(), result.differing.is_empty()) {
         (true, true) => RipVerdict::NothingToCompare,
         (_, true) => RipVerdict::Matches,
@@ -217,6 +237,11 @@ fn check_files(
         (false, false) => RipVerdict::Differs,
     };
     Some(result)
+}
+
+fn name_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().to_lowercase()
 }
 
 /// The sums of whole files, worked out once for each.

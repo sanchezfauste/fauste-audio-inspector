@@ -18,6 +18,10 @@ fn wav(seed: u32, rate: u32) -> Vec<u8> {
             (state >> 24) as u8
         })
         .collect();
+    with_header(&data, rate)
+}
+
+fn with_header(data: &[u8], rate: u32) -> Vec<u8> {
     let mut out = b"RIFF".to_vec();
     out.extend((36 + data.len() as u32).to_le_bytes());
     out.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
@@ -204,7 +208,7 @@ fn sums_of_files_are_checked() {
     let result = album.papers[0].result.as_ref().unwrap();
     assert_eq!(result.verdict, RipVerdict::Differs);
     assert_eq!(result.differing, [1]);
-    assert_eq!(result.missing, [3]);
+    assert_eq!(result.missing.len(), 1);
 }
 
 #[test]
@@ -279,4 +283,77 @@ fn part_of_a_folder_is_not_an_album() {
     disc.write("cover.jpg", "x");
     assert!(is_whole(disc.path(), &disc.tracks));
     assert!(!is_whole(disc.path(), &disc.tracks[..1]));
+}
+
+#[test]
+fn a_disc_in_one_file_is_not_accused() {
+    let three = disc(1..=3);
+    let dir = tempdir().unwrap();
+    let mut data = Vec::new();
+    for track in &three.tracks {
+        data.extend(&std::fs::read(&track.path).unwrap()[44..]);
+    }
+    let path = dir.path().join("album.wav");
+    std::fs::write(&path, with_header(&data, 44_100)).unwrap();
+    std::fs::write(dir.path().join("a.log"), three.log()).unwrap();
+    let tracks = [track(path)];
+    let album = album(dir.path(), &tracks, &AtomicBool::new(false)).unwrap();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::NotFound);
+    assert!(!album.differs());
+}
+
+#[test]
+fn two_logs_in_one_file_are_both_read() {
+    let first = disc(1..=4);
+    first.write("a.log", &(first.log() + &disc(5..=7).log()));
+    let album = first.album();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert_eq!(result.matched, [0, 1, 2, 3]);
+    assert!(result.differing.is_empty());
+    let both = disc(1..=7);
+    both.write("a.log", &(first.log() + &disc(5..=7).log()));
+    let album = both.album();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.matched.len(), 7);
+    assert!(result.extra.is_empty() && result.missing.is_empty());
+}
+
+#[test]
+fn sums_of_two_discs_with_the_same_names_are_told_apart() {
+    let disc = disc(1..=2);
+    let md5 = |n: usize| -> String {
+        let hash = Md5::digest(std::fs::read(&disc.tracks[n].path).unwrap());
+        hash.iter().map(|byte| format!("{byte:02x}")).collect()
+    };
+    let other = "00112233445566778899aabbccddeeff";
+    let (one, two) = (md5(0), md5(1));
+    let list =
+        format!("{one} *CD1/01.wav\n{two} *CD1/02.wav\n{other} *CD2/01.wav\n{other} *CD2/02.wav\n");
+    disc.write("a.md5", &list);
+    let album = disc.album();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert_eq!(result.matched, [0, 1]);
+    // None of the two is right, and which one it should be is not known.
+    let list = format!("{other} *CD1/01.wav\n{other} *CD2/01.wav\n{two} *02.wav\n{two} *02.wav\n");
+    disc.write("a.md5", &list);
+    let album = disc.album();
+    let result = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(
+        (&result.matched, &result.not_compared),
+        (&vec![1], &vec![0])
+    );
+}
+
+#[test]
+fn a_list_of_sums_in_any_order_accuses_no_audio() {
+    let disc = disc(1..=1);
+    let hash = Md5::digest(std::fs::read(&disc.tracks[0].path).unwrap());
+    let hash: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
+    disc.write("a.md5", &format!("01.wav {hash}\n"));
+    assert_eq!(disc.verdicts(), [RipVerdict::Matches]);
+    disc.write("a.md5", "01.wav 00112233445566778899aabbccddeeff\n");
+    assert!(!disc.album().differs());
 }

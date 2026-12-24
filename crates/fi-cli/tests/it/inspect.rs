@@ -232,6 +232,13 @@ fn an_album_that_matches_says_so() {
         spanish.contains("a.log: el audio de sus 2 pistas"),
         "{spanish}"
     );
+    // The same folder, file by file and from inside.
+    let inside = Command::new(env!("CARGO_BIN_EXE_fauste-inspect"))
+        .current_dir(&path)
+        .args(["--lang", "en-US", "1.wav", "2.wav"])
+        .output()
+        .unwrap();
+    assert!(text(&inside).contains("a.log"), "{inside:?}");
     // One file by itself is not the album.
     let one = text(&inspect(&[], &[&path.join("1.wav")]));
     assert!(!one.contains("a.log"), "{one}");

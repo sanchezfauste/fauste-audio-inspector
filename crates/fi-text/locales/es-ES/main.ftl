@@ -132,11 +132,13 @@ heading-calibration = ¿Cuánto me puedo fiar?
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Coincide con lo registrado
-album-matches-note = Es una copia exacta de lo que había en ese disco o en esos archivos. No dice nada de cómo se hizo.
+album-matches-note = El audio no ha cambiado desde aquella copia. Esto no dice si la copia era buena ni cómo se hizo el disco.
 album-matches-line = { $count ->
     [one] { $paper }: el audio de su única pista es exactamente el que registra.
    *[other] { $paper }: el audio de sus { $count } pistas es exactamente el que registra.
 }
+album-matches-in-part = Coincide en parte
+album-matches-part-line = { $paper }: el audio de { $count } de sus { $total } pistas es exactamente el que registra.
 album-others = También registra que otras { $count } copias eran iguales.
 album-files-match-line = { $count ->
     [one] { $paper }: el único archivo que nombra es exactamente el que registra.
@@ -146,12 +148,14 @@ album-differs = No coincide con lo registrado
 album-differs-note = También lo explican un cambio de volumen, un silencio recortado, otra edición del disco o un registro traído de otra copia.
 album-differs-line = { $paper }: el audio no es el que registra en: { $tracks }.
 album-other-audio-line = { $paper } habla de otro audio: ninguna pista de aquí es la que registra.
+album-not-found-line = { $paper }: ninguna de las pistas que se han podido comparar es de las que registra. No hay tantas como las que nombra, o alguna no se ha podido leer, así que no demuestra nada.
 album-disc-differs-line = { $paper }: solo tiene una suma para todo el disco, y no es la de estos archivos juntos. Basta con que las pausas se guardaran de otra forma, así que no demuestra nada.
 album-files-differ = Archivos cambiados desde entonces
 album-files-differ-note = Editar las etiquetas de un archivo basta para cambiarlo. No significa que haya cambiado su sonido.
 album-files-differ-line = { $paper }: estos archivos no son exactamente los que registra: { $tracks }.
 album-nothing = Nada que comparar
 album-nothing-line = { $paper }: aquí no hay nada que se pueda comparar con él. Los registros de copia solo hablan de audio con calidad de CD.
+album-nothing-files-line = { $paper }: ningún archivo de aquí se ha podido comparar con él.
 album-paper-too-large = { $paper } no se ha leído: es demasiado grande.
 album-paper-unreadable = { $paper } no se ha podido leer.
 album-missing = { $count ->
@@ -162,6 +166,7 @@ album-missing-files = { $count ->
     [one] { $paper } nombra además un archivo que no está aquí.
    *[other] { $paper } nombra además { $count } archivos que no están aquí.
 }
+album-ends-unknown = AccurateRip deja fuera el primer y el último instante de un disco (una quinceava parte de segundo), y { $paper } no los confirma en: { $tracks }.
 album-extra = { $paper } no dice nada de: { $tracks }.
 album-not-compared = No se han podido comparar con { $paper }: { $tracks }.
 album-not-alike = No todas son iguales

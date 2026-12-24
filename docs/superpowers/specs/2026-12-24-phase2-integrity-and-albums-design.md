@@ -54,9 +54,9 @@ Prototype: 130 of 130 tracks of 10 discs match their `.accurip` in both versions
 | Rule | Condition | Result |
 |---|---|---|
 | A1 | Every track matches the sums of a paper | `Matches` |
-| A2 | Some tracks match, and one does not whose place is fixed by those that do | `Differs`, naming the tracks |
-| A3 | No track matches | `OtherAudio`: "this log speaks of other audio" |
-| A4 | A track is only on one side | It is named, and is not a difference; the others are still compared |
+| A2 | Some tracks match, and one does not that is between two that do, or whose place is certain and which lasts what the log says | `Differs`, naming the tracks |
+| A3 | No track matches, all could be compared, and they are as many as in the log | `OtherAudio`: "this log speaks of other audio" |
+| A4 | A track is only on one side | It is named, and is not a difference; the others are still compared, and the album matches "in part". If none matches, `NotFound`, which is neutral |
 | A5 | No paper, or none that can be read | `Nothing to compare with`. Neutral |
 | A6 | `Matches`, and the paper records AccurateRip or CTDB confidence of 2 or more | adds "the paper records the same rip by *n* others" |
 

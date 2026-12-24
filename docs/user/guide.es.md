@@ -95,9 +95,10 @@ comparará con el audio. La ventana todavía no lo muestra.
 | Resultado | Qué significa |
 |---|---|
 | **Coincide con lo registrado** | El audio es exactamente el de aquella copia. |
+| **Coincide en parte** | Lo que se ha podido comparar es igual, pero hay pistas solo en un lado o alguna no se ha podido leer. |
 | **No coincide con lo registrado** | Algunas pistas, o todas, no lo son. Pasa con un registro traído de otra copia, y también con un cambio de volumen, un silencio recortado u otra edición. |
 | **Archivos cambiados desde entonces** | Los archivos no son los mismos, y para eso basta con editar sus etiquetas. |
-| **Nada que comparar** | Por ejemplo, el registro de un CD junto a archivos a 96 kHz. |
+| **Nada que comparar** | Por ejemplo, el registro de un CD junto a archivos a 96 kHz, o junto a un disco guardado en un solo archivo. |
 
 Que coincida dice que la copia es exacta, no que el disco tuviera un buen
 máster. Un registro se puede escribir a mano, y su firma no se comprueba.

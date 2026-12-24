@@ -49,6 +49,8 @@ fn a_log_gives_the_sums_of_each_track() {
     assert_eq!(paper.disc_crc, None);
     let numbers: Vec<u32> = paper.tracks.iter().map(|t| t.number).collect();
     assert_eq!(numbers, [1, 2]);
+    // From the table of contents, in frames.
+    assert_eq!(paper.tracks[0].frames, Some(18_000 * 588));
     // The copy is the last of the two.
     assert_eq!(paper.tracks[0].crc, Some(0x656d_11a9));
     assert_eq!(paper.tracks[1].crc, Some(0x0b1c_2d3e));
@@ -226,6 +228,48 @@ fn a_verification_file_gives_every_sum() {
         ]
     );
     assert_eq!(paper.tracks[1].accuraterip[0].confidence, None);
+}
+
+#[test]
+fn only_rips_that_were_the_same_are_counted() {
+    let differs = ACCURIP.replace(
+        "(137/139) Accurately ripped",
+        "(139/139) Differs in 421 samples",
+    );
+    assert_eq!(paper("a.accurip", &differs).tracks[0].ctdb, None);
+}
+
+#[test]
+fn a_log_in_nested_form_is_read() {
+    let log = "\
+Log created by: whipper 0.10.0 (internal logger)
+
+TOC:
+  1:
+    Start: 00:00:00
+    Length: 00:04:00
+
+Tracks:
+  1:
+    Filename: ./01.flac
+    Test CRC: 11111111
+    Copy CRC: 656D11A9
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 14
+      Local CRC: 95E6A189
+      Remote CRC: 95E6A189
+    Status: Copy OK
+  2:
+    Filename: ./02.flac
+    Copy CRC: 0B1C2D3E
+
+SHA-256 hash: 00
+";
+    let paper = paper("a.log", log);
+    let sums: Vec<_> = paper.tracks.iter().map(|t| (t.number, t.crc)).collect();
+    assert_eq!(sums, [(1, Some(0x656d_11a9)), (2, Some(0x0b1c_2d3e))]);
+    assert_eq!(paper.disc_crc, None);
 }
 
 #[test]

@@ -30,6 +30,7 @@ cp README.md LICENSE NOTICE docs/user/guide.en.md docs/user/guide.es.md "${stage
 home="https://github.com/sanchezfauste/fauste-audio-inspector/blob/master"
 sed -i.bak -E "s,\]\(([A-Za-z.][^):#]*)\),](${home}/\1),g" "${stage}/README.md"
 sed -i.bak -E "s,\]\(\.\./([^):]*)\),](${home}/docs/\1),g" "${stage}"/guide.*.md
+sed -i.bak -E "s,href=\"([A-Za-z.][^:#\"]*)\",href=\"${home}/\1\",g" "${stage}/README.md"
 rm "${stage}"/*.bak
 # Written by release-please with the first release.
 if [ -f CHANGELOG.md ]; then cp CHANGELOG.md "${stage}/"; fi

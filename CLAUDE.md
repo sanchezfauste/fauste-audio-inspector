@@ -166,7 +166,7 @@ every locale file.
 |---|---|
 | `crates/fi-model` | Domain types and pure rules: streams, integrity, evidence, the verdict rules |
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
-| `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank |
+| `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank, the checksums of rips |
 | `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), `spectrogram`, and every threshold in `src/thresholds.rs` |
 | `crates/fi-album` | A folder as an album: reads rip logs and checksums (untrusted input) and compares them with the audio |
 | `crates/fi-text` | Reports as sentences: every string a person reads, in `locales/<tag>/main.ftl` |

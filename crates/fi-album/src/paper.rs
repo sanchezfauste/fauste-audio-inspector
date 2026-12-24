@@ -1,7 +1,9 @@
 //! Reading rip logs and checksum files. They come in the language and the
 //! encoding of whoever made them, so they are read by their shape.
 
+use std::collections::HashMap;
 use std::io::{self, Read};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use fi_model::{ArEntry, ArVersion, PaperTrack};
@@ -10,11 +12,18 @@ use thiserror::Error;
 /// A log takes some kilobytes.
 const LARGEST: u64 = 4 << 20;
 
+/// Ten full discs.
+const MOST_TRACKS: usize = 1000;
+
+/// The frames in a sector of a CD.
+const SECTOR_FRAMES: u64 = 588;
+
 /// What a file next to an album says about its audio.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Paper {
     pub path: PathBuf,
-    /// In order of their numbers, each once.
+    /// In the order of the paper. A number comes again if it speaks of several
+    /// discs, or if a track was ripped twice.
     pub tracks: Vec<PaperTrack>,
     /// CRC-32 of the whole disc.
     pub disc_crc: Option<u32>,
@@ -99,7 +108,6 @@ pub fn parse(path: &Path, bytes: &[u8]) -> Result<Paper, PaperError> {
         } = track;
         crc.is_some() || crc_without_nulls.is_some() || !accuraterip.is_empty() || ctdb.is_some()
     });
-    paper.tracks.sort_by_key(|track| track.number);
     let empty = paper.tracks.is_empty() && paper.files.is_empty() && paper.disc_crc.is_none();
     if empty {
         Err(PaperError::NoSums)
@@ -186,61 +194,92 @@ impl Paper {
 
 fn log(text: &str) -> Paper {
     let mut paper = Paper::default();
-    // The track that the lines speak of.
-    let mut current = None;
+    // How long each track is, from the table of contents.
+    let mut lengths = HashMap::new();
+    let mut disc_crcs = Vec::new();
+    // Whether the lines speak of the last track.
+    let mut in_track = false;
+    // A kind of log whose headings are `1:`, with other sums among its CRCs.
+    let mut is_nested = false;
     for line in text.lines() {
-        if let Some(sector) = first_sector(line) {
-            paper.first_sector = sector;
+        if let Some((number, sectors)) = contents(line) {
+            if number == 1 {
+                lengths.clear();
+                paper.first_sector = sectors.start;
+            }
+            lengths.insert(
+                number,
+                u64::from(sectors.end - sectors.start) * SECTOR_FRAMES,
+            );
+            continue;
         }
         let words: Vec<&str> = line.split_whitespace().collect();
         let starts = !line.starts_with(char::is_whitespace);
-        if starts
-            && let [_, second, rest @ ..] = words.as_slice()
-            && let Some(number) = track_number(second)
-        {
-            if rest.is_empty() {
-                // The heading of a track. What an earlier copy of it said no
-                // longer counts.
-                current = Some(number);
-                *paper.track(number) = PaperTrack {
-                    number,
-                    ..PaperTrack::default()
-                };
-            } else if let Some(entry) = accuraterip(line) {
-                paper.track(number).accuraterip.push(entry);
+        let heading = match words.as_slice() {
+            [_, second] if starts => track_number(second),
+            [only] if !starts => {
+                let number = only.strip_suffix(':').and_then(track_number);
+                is_nested |= number.is_some();
+                number
             }
+            _ => None,
+        };
+        if let Some(number) = heading {
+            if paper.tracks.len() >= MOST_TRACKS {
+                break;
+            }
+            paper.tracks.push(PaperTrack {
+                number,
+                frames: lengths.get(&number).copied(),
+                ..PaperTrack::default()
+            });
+            in_track = true;
             continue;
         }
         if starts && !words.is_empty() {
-            current = None;
+            in_track = false;
+            // A line of the summary at the end.
+            if let Some(number) = words.get(1).and_then(|second| track_number(second))
+                && let Some(entry) = accuraterip(line)
+                && paper.tracks.len() < MOST_TRACKS
+            {
+                paper.summary(number, entry);
+            }
             continue;
         }
         let last = words.last().and_then(|word| sum(word));
+        let track = paper.tracks.last_mut().filter(|_| in_track);
         if let (Some(sum), true) = (last, line.contains("CRC")) {
-            let is_without_nulls = line.contains("(skip zero)");
-            let place = match (current, is_without_nulls) {
-                (Some(number), false) => &mut paper.track(number).crc,
-                (Some(number), true) => &mut paper.track(number).crc_without_nulls,
-                (None, false) => &mut paper.disc_crc,
-                (None, true) => &mut paper.disc_crc_without_nulls,
-            };
-            *place = Some(sum);
-        } else if let Some(number) = current
+            let is_other = is_nested && !line.contains("Copy CRC");
+            match track {
+                _ if is_other => {}
+                Some(track) if line.contains("(skip zero)") => track.crc_without_nulls = Some(sum),
+                Some(track) => track.crc = Some(sum),
+                None => disc_crcs.push(sum),
+            }
+        } else if let Some(track) = track
             && let Some(entry) = accuraterip(line).or_else(|| signature(line, last))
         {
-            paper.track(number).accuraterip.push(entry);
+            track.accuraterip.push(entry);
         }
+    }
+    // The test and the copy. More are not those of one disc.
+    if disc_crcs.len() <= 2 {
+        paper.disc_crc = disc_crcs.pop();
     }
     paper
 }
 
-/// `1 | 0:00.37 | 3:04.00 | 37 | 13836`, the first row of the contents.
-fn first_sector(line: &str) -> Option<u32> {
+/// `2 | 3:04.37 | 3:17.00 | 13837 | 28611`, a row of the table of contents.
+fn contents(line: &str) -> Option<(u32, Range<u32>)> {
     let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-    match cells.as_slice() {
-        ["1", _, _, start, _] => start.parse().ok(),
-        _ => None,
-    }
+    let [number, _, _, start, end] = cells.as_slice() else {
+        return None;
+    };
+    let (start, end): (u32, u32) = (start.parse().ok()?, end.parse().ok()?);
+    // Both are in the track. A disc has fewer than a million sectors.
+    let is_possible = start <= end && end < 1_000_000;
+    is_possible.then_some((track_number(number)?, start..end + 1))
 }
 
 /// `… (confidence 17)  [91658A66]  (AR v1)`. With a second sum, that of the
@@ -282,6 +321,22 @@ fn signature(line: &str, last: Option<u32>) -> Option<ArEntry> {
     })
 }
 
+impl Paper {
+    /// Adds what the end of a log says of a track, unless it said it before.
+    fn summary(&mut self, number: u32, entry: ArEntry) {
+        let mut tracks = self.tracks.iter_mut().rev();
+        match tracks.find(|track| track.number == number) {
+            Some(track) if track.accuraterip.iter().any(|e| e.sum == entry.sum) => {}
+            Some(track) if track.accuraterip.is_empty() => track.accuraterip.push(entry),
+            _ => self.tracks.push(PaperTrack {
+                number,
+                accuraterip: vec![entry],
+                ..PaperTrack::default()
+            }),
+        }
+    }
+}
+
 fn accurip(text: &str) -> Paper {
     /// The table that the lines belong to.
     enum Table {
@@ -313,20 +368,20 @@ fn accurip(text: &str) -> Paper {
             table = Table::None;
             continue;
         }
-        let inside = |line: &str| -> Option<String> {
-            let (_, rest) = line.split_once('(')?;
-            rest.split_once(')').map(|(inside, _)| inside.to_owned())
+        // The counts of those who had the same, as in `(17+21/50) Accurately
+        // ripped`. Before other words they count something else.
+        let shared = |line: &str| -> Option<u32> {
+            let (counts, words) = line.split_once('(')?.1.split_once(')')?;
+            let counts = counts.split('/').next()?.split('+').filter_map(number);
+            let shared = counts.fold(0, u32::saturating_add);
+            (shared > 0 && words.trim_start().starts_with("Accurately ripped")).then_some(shared)
         };
         match (&table, number_of) {
             (Table::Ctdb, Some(track)) => {
-                let shared = inside(line).as_deref().and_then(number);
-                paper.track(track).ctdb = shared.filter(|n| *n > 0);
+                paper.track(track).ctdb = shared(line);
             }
             (Table::AccurateRip, Some(track)) => {
-                let counts = inside(line).unwrap_or_default();
-                let counts = counts.split('/').next().unwrap_or_default().split('+');
-                let shared: u32 = counts.filter_map(number).fold(0, u32::saturating_add);
-                let confidence = (shared > 0).then_some(shared);
+                let confidence = shared(line);
                 let sums = bracketed(line).next().unwrap_or_default().split('|');
                 let versions = [ArVersion::V1, ArVersion::V2];
                 for (sum, version) in sums.map(|text| sum(text.trim())).zip(versions) {
@@ -370,8 +425,11 @@ fn files(text: &str) -> Paper {
         });
         let last = || {
             let (name, hash) = line.rsplit_once([':', ' ', '\t', '*'])?;
+            let is_colon = line.get(name.len()..)?.starts_with(':');
             let hash = match md5(hash) {
-                Some(hash) => FileHash::AudioMd5(hash),
+                // `name:sum` is how the sums of the audio are written.
+                Some(hash) if is_colon => FileHash::AudioMd5(hash),
+                Some(hash) => FileHash::Md5(hash),
                 None => FileHash::Crc32(sum(hash)?),
             };
             Some((name.trim_end(), hash))

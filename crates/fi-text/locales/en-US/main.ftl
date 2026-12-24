@@ -133,11 +133,13 @@ heading-calibration = How reliable is this?
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Matches what was recorded
-album-matches-note = This is a true copy of what was on that disc or in those files. It says nothing about how that was made.
+album-matches-note = The audio has not changed since that rip. This does not say how good the rip was, nor how the disc was made.
 album-matches-line = { $count ->
     [one] { $paper }: the audio of its only track is exactly what it records.
    *[other] { $paper }: the audio of its { $count } tracks is exactly what it records.
 }
+album-matches-in-part = Matches in part
+album-matches-part-line = { $paper }: the audio of { $count } of its { $total } tracks is exactly what it records.
 album-others = It also records that { $count } other rips were the same.
 album-files-match-line = { $count ->
     [one] { $paper }: the one file it names is exactly the one it records.
@@ -147,12 +149,14 @@ album-differs = Differs from what was recorded
 album-differs-note = Other explanations are a change of volume, a trimmed silence, another pressing of the disc, or a log put there from another copy.
 album-differs-line = { $paper }: the audio is not what it records in: { $tracks }.
 album-other-audio-line = { $paper } speaks of other audio: no track here is what it records.
+album-not-found-line = { $paper }: none of the tracks that could be compared is one that it records. There are not as many as it speaks of, or some could not be read, so it proves nothing.
 album-disc-differs-line = { $paper }: it has only one sum for the whole disc, and it is not that of these files together. Pauses saved in another way are enough for that, so it proves nothing.
 album-files-differ = Files changed since
 album-files-differ-note = Editing the tags of a file is enough to change it. That does not mean that its sound changed.
 album-files-differ-line = { $paper }: these files are not exactly those it records: { $tracks }.
 album-nothing = Nothing to compare
 album-nothing-line = { $paper }: nothing here can be compared with it. Rip logs speak only of audio at CD quality.
+album-nothing-files-line = { $paper }: none of the files here could be compared with it.
 album-paper-too-large = { $paper } was not read: it is too large.
 album-paper-unreadable = { $paper } could not be read.
 album-missing = { $count ->
@@ -163,6 +167,7 @@ album-missing-files = { $count ->
     [one] { $paper } also names a file that is not here.
    *[other] { $paper } also names { $count } files that are not here.
 }
+album-ends-unknown = AccurateRip leaves out the first and last moments of a disc (a fifteenth of a second), and { $paper } does not confirm them in: { $tracks }.
 album-extra = { $paper } says nothing about: { $tracks }.
 album-not-compared = These could not be compared with { $paper }: { $tracks }.
 album-not-alike = Not all alike

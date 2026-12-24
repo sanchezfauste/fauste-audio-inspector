@@ -91,7 +91,7 @@ cargo run --release -p fi-app      # the window
 |---|---|
 | [`fi-model`](crates/fi-model) | Domain types and pure rules: what was measured and what it means |
 | [`fi-decode`](crates/fi-decode) | Exact decoding: original samples of every channel, and every fault with its position |
-| [`fi-dsp`](crates/fi-dsp) | Windows, spectra, and the transforms of lossy codecs at any alignment |
+| [`fi-dsp`](crates/fi-dsp) | Windows, spectra, the transforms of lossy codecs at any alignment, and the checksums of rips |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
 | [`fi-album`](crates/fi-album) | Reads the rip logs and checksums next to an album and compares them with its audio |
 | [`fi-text`](crates/fi-text) | Explains results in plain words, in English and Spanish |

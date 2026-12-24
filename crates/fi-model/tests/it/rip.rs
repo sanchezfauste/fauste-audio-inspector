@@ -72,10 +72,22 @@ fn a2_the_track_that_differs_is_named() {
 
 #[test]
 fn a3_a_log_of_other_audio_does_not_belong() {
-    for tracks in [11..=13, 11..=15] {
-        let result = compare(&album(1..=3), &paper(tracks));
-        assert_eq!(result.verdict, RipVerdict::OtherAudio);
-    }
+    let result = compare(&album(1..=3), &paper(11..=13));
+    assert_eq!(result.verdict, RipVerdict::OtherAudio);
+    assert_eq!(result.differing, [0, 1, 2]);
+}
+
+#[test]
+fn a3_without_the_same_tracks_nothing_is_accused() {
+    // A disc kept as one file, or a bonus track by itself.
+    let one = compare(&album(9..=9), &paper(1..=3));
+    assert_eq!(one.verdict, RipVerdict::NotFound);
+    assert!(one.differing.is_empty());
+    // Two that cannot be compared, and a bonus track.
+    let some = [None, None, Some(sums(9))];
+    let some = compare(&some, &paper(1..=3));
+    assert_eq!(some.verdict, RipVerdict::NotFound);
+    assert!(some.differing.is_empty());
 }
 
 #[test]
@@ -156,6 +168,77 @@ fn a_track_that_another_paper_knows_is_not_accused() {
     assert!(result.extra.is_empty());
     // The log of a disc that is not here.
     let result = compare_tracks(&both[..2], &paper(31..=32), &[0, 1]);
-    assert_eq!(result.verdict, RipVerdict::OtherAudio);
     assert!(result.differing.is_empty());
+}
+
+#[test]
+fn a_track_at_the_end_is_accused_only_if_it_lasts_the_same() {
+    let mut album = album(1..=4);
+    album[3] = Some(sums(9));
+    let mut paper = paper(1..=4);
+    // A bonus track, for all that is known.
+    let result = compare(&album, &paper);
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert_eq!((result.missing, result.extra), (vec![4], vec![3]));
+    paper[3].frames = Some(1_000_000);
+    let result = compare(&album, &paper);
+    assert_eq!(result.verdict, RipVerdict::Differs);
+    assert_eq!(result.differing, [3]);
+    paper[3].frames = Some(999_999);
+    assert_eq!(compare(&album, &paper).verdict, RipVerdict::Matches);
+}
+
+#[test]
+fn what_accuraterip_leaves_out_is_not_taken_as_equal() {
+    let mut paper = paper(1..=3);
+    paper[0].accuraterip[0].sum = sums(1).first.v1;
+    // The CRC of all of it agrees.
+    assert!(compare(&album(1..=3), &paper).ends_unknown.is_empty());
+    for crc in [None, Some(1)] {
+        paper[0].crc = crc;
+        let result = compare(&album(1..=3), &paper);
+        assert_eq!(result.matched, [0, 1, 2]);
+        assert_eq!(result.ends_unknown, [0]);
+    }
+}
+
+#[test]
+fn silence_alone_decides_nothing() {
+    let silent = TrackSums {
+        frames: 100,
+        crc: 7,
+        ..TrackSums::default()
+    };
+    let zero = PaperTrack {
+        number: 1,
+        crc: Some(0),
+        accuraterip: vec![ArEntry {
+            sum: 0,
+            version: None,
+            confidence: Some(9),
+        }],
+        ..PaperTrack::default()
+    };
+    let result = compare(&[Some(silent)], std::slice::from_ref(&zero));
+    assert_eq!(result.verdict, RipVerdict::NothingToCompare);
+    // Not even with the right CRC, nor is it an extra track.
+    let mut album = album(1..=2);
+    album.push(Some(silent));
+    let mut paper = paper(1..=2);
+    paper.push(zero);
+    let result = compare(&album, &paper);
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert!(result.extra.is_empty() && result.missing.is_empty());
+}
+
+#[test]
+fn a_track_that_was_ripped_again_is_not_missing() {
+    let mut twice = paper(1..=3);
+    let mut first = twice[1].clone();
+    first.crc = Some(3);
+    first.accuraterip.clear();
+    twice.insert(1, first);
+    let result = compare(&album(1..=3), &twice);
+    assert_eq!(result.verdict, RipVerdict::Matches);
+    assert!(result.missing.is_empty(), "{:?}", result.missing);
 }

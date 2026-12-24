@@ -88,9 +88,10 @@ compares them with the audio. The window does not show this yet.
 | Result | What it means |
 |---|---|
 | **Matches what was recorded** | The audio is exactly that of the rip. |
+| **Matches in part** | What could be compared is the same, but there are tracks on one side only, or some could not be read. |
 | **Differs from what was recorded** | Some tracks, or all of them, are not. A log copied from another rip gives this, and so do a change of volume, a trimmed silence or another pressing. |
 | **Files changed since** | The files are not the same, which editing their tags is enough for. |
-| **Nothing to compare** | For example, a log of a CD next to files at 96 kHz. |
+| **Nothing to compare** | For example, a log of a CD next to files at 96 kHz, or next to a disc kept as one file. |
 
 A match says that the copy is exact, not that the disc had a good master. A log
 can be written by hand, and its signature is not checked.

@@ -6,7 +6,7 @@
 |---|---|---|
 | `fi-model` | Domain types and pure rules: streams, faults, integrity, evidence, verdicts | built |
 | `fi-decode` | Exact decoding on symphonia | built |
-| `fi-dsp` | Windows, spectra, the transforms of lossy codecs | built |
+| `fi-dsp` | Windows, spectra, the transforms of lossy codecs, the checksums of rips | built |
 | `fi-analysis` | Detectors, the single-pass analysis, the job pool | built |
 | `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
 | `fi-album` | A folder as an album: its rip logs and checksums against its audio, and the tracks unlike the rest | built |
@@ -37,8 +37,10 @@ I/O.
   shape, because logs come in the language of whoever made them, and never
   trusted: 4 MiB at most, and any bytes give a paper or an error.
 - **Rules** (`fi-model::rip`). Tracks are paired by their sums, not by order or
-  tags. A track that matches nothing is said to differ only if those around it
-  fix its place; otherwise the paper speaks of a track that is not here.
+  tags. A track that matches nothing is said to differ only if it is between two
+  that match, or if its place is certain and it lasts what the log says;
+  otherwise the paper speaks of a track that is not here. A log is of other
+  audio only if it has as many tracks as the album and all could be read.
 - **The sum of a whole disc** is combined from those of its tracks, with the
   silence that the log states before the first one.
 - Sums of files are kept apart: editing a tag changes a file, not its audio.

@@ -27,6 +27,7 @@ enum Result {
     Nothing,
     FilesMatch,
     FilesDiffer,
+    AudioMatchesInPart,
     AudioMatches,
     AudioDiffers,
 }
@@ -53,6 +54,7 @@ impl Texts {
         let (headline, note) = match worst? {
             Result::AudioDiffers => ("album-differs", Some("album-differs-note")),
             Result::AudioMatches => ("album-matches", Some("album-matches-note")),
+            Result::AudioMatchesInPart => ("album-matches-in-part", None),
             Result::FilesDiffer => ("album-files-differ", Some("album-files-differ-note")),
             Result::FilesMatch => ("album-matches", None),
             Result::Nothing => ("album-nothing", None),
@@ -81,17 +83,32 @@ impl Texts {
             }
         };
         let of_files = paper.is_of_files;
-        let count = ("count", Count(result.matched.len() as u64));
+        let matched = result.matched.len();
+        let total = matched + result.differing.len() + result.missing.len();
+        let count = ("count", Count(matched as u64));
+        let total = |name| [name, count.clone(), ("total", Count(total as u64))];
+        let is_whole = result.missing.is_empty();
         let differing = ("tracks", Text(names(album, &result.differing)));
         let mut line = match result.verdict {
-            RipVerdict::Matches if of_files => self.get("album-files-match-line", &[name, count]),
-            RipVerdict::Matches => self.get("album-matches-line", &[name, count]),
+            RipVerdict::Matches if of_files => {
+                self.get("album-files-match-line", &[name, count.clone()])
+            }
+            RipVerdict::Matches if is_whole => self.get("album-matches-line", &[name, count]),
+            RipVerdict::Matches => self.get("album-matches-part-line", &total(name)),
             RipVerdict::Differs | RipVerdict::OtherAudio if of_files => {
                 self.get("album-files-differ-line", &[name, differing])
             }
-            RipVerdict::Differs => self.get("album-differs-line", &[name, differing]),
+            RipVerdict::Differs => format!(
+                "{} {}",
+                self.get("album-differs-line", &[name.clone(), differing]),
+                self.get("album-matches-part-line", &total(name)),
+            ),
+            RipVerdict::NotFound => self.get("album-not-found-line", &[name]),
             RipVerdict::OtherAudio => self.get("album-other-audio-line", &[name]),
             RipVerdict::DiscDiffers => self.get("album-disc-differs-line", &[name]),
+            RipVerdict::NothingToCompare if of_files => {
+                self.get("album-nothing-files-line", &[name])
+            }
             RipVerdict::NothingToCompare => self.get("album-nothing-line", &[name]),
         };
         // One other can be the same person again.
@@ -131,6 +148,7 @@ impl Texts {
             lines.push(self.get(message, &values));
         }
         for (message, tracks) in [
+            ("album-ends-unknown", &result.ends_unknown),
             ("album-extra", &result.extra),
             ("album-not-compared", &result.not_compared),
         ] {
@@ -147,9 +165,18 @@ fn kind(paper: &Checked) -> Result {
         return Result::Nothing;
     };
     match (result.verdict, paper.is_of_files) {
-        (RipVerdict::Matches, false) => Result::AudioMatches,
+        (RipVerdict::Matches, false) => {
+            let parts = [&result.extra, &result.not_compared];
+            if result.missing.is_empty() && parts.iter().all(|part| part.is_empty()) {
+                Result::AudioMatches
+            } else {
+                Result::AudioMatchesInPart
+            }
+        }
         (RipVerdict::Matches, true) => Result::FilesMatch,
-        (RipVerdict::DiscDiffers | RipVerdict::NothingToCompare, _) => Result::Nothing,
+        (RipVerdict::NotFound | RipVerdict::DiscDiffers | RipVerdict::NothingToCompare, _) => {
+            Result::Nothing
+        }
         _ if result.differing.is_empty() => Result::Nothing,
         (_, false) => Result::AudioDiffers,
         (_, true) => Result::FilesDiffer,
