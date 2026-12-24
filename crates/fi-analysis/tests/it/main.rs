@@ -5,5 +5,6 @@
 mod analyze;
 mod bits;
 mod framing;
+mod spectrogram;
 mod spectrum;
 mod support;
