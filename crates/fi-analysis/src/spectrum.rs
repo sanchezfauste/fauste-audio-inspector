@@ -42,10 +42,15 @@ pub struct PartCutoff {
 
 /// Whether the sound of a part stops at the highest frequency of a lower
 /// rate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PartWall {
     None,
-    At { source_rate: u32, empty_above: bool },
+    At {
+        source_rate: u32,
+        /// The loudest band above the wall, in dB over the noise of rounding
+        /// to 16 bits.
+        above_db: f32,
+    },
 }
 
 impl SpectrumDetector {
@@ -172,7 +177,7 @@ impl PartSpectrum {
                 Some(wall) if wall.drop_db >= WALL_DROP_DB && reach.contains(&wall.hz) => {
                     return Ok(PartWall::At {
                         source_rate,
-                        empty_above: self.highest_from(wall.hz + GAP_HZ + SIDE_HZ) < EMPTY_MAX_DB,
+                        above_db: self.highest_from(wall.hz + GAP_HZ + SIDE_HZ),
                     });
                 }
                 _ => result = Ok(PartWall::None),
@@ -216,8 +221,8 @@ pub fn combine_walls(parts: &[(FrameRange, Option<PartWall>)]) -> Option<RateWal
         parts.iter().filter_map(move |(range, part)| match part {
             Some(PartWall::At {
                 source_rate,
-                empty_above,
-            }) if *source_rate == rate => Some((*range, *empty_above)),
+                above_db,
+            }) if *source_rate == rate => Some((*range, *above_db < EMPTY_MAX_DB)),
             _ => None,
         })
     };

@@ -1,0 +1,19 @@
+[package]
+name = "fi-calibration"
+description = "Developer tool: measures the detectors on reference recordings and their variants"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fi-analysis.workspace = true
+fi-decode.workspace = true
+fi-model.workspace = true
+rayon.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
