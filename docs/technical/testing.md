@@ -22,6 +22,10 @@ module per topic. Pure rules in `fi-model` have one test each.
 - **Synthetic music and a simulated codec.** `tests/it/support/` in
   `fi-analysis` writes notes over noise, and codes them with a real MDCT and
   rounding, so that the right answer of each detector is known.
+- **Coverage.** CI runs the whole suite, and then a second time to measure
+  coverage without the heaviest tests of `fi-analysis`: counting every step
+  makes the transforms over twenty times slower. A new test that analyses
+  many seconds of audio goes on that list in `ci.yml`.
 - **Fixtures.** `crates/fi-decode/tests/fixtures/` holds half a second of a
   synthetic signal in every format. Its README has the commands that made it.
 - **Reference recordings** are never committed (spec §6.1).
