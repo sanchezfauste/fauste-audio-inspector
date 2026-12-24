@@ -10,6 +10,7 @@ These pages describe what is **implemented** and how.
 | [Decoding](decoding.md) | How samples stay exact, which faults are found and how, known limits |
 | [Analysis](analysis.md) | How each detector works, how results combine, what they cannot see |
 | [Calibration](calibration.md) | How often each result appeared on recordings of known origin, and what that does not show |
+| [Release process](release-process.md) | The condition for the first release, versions, archives |
 | [Testing](testing.md) | Test layout, fixtures, fuzzing, checks against local audio |
 
 The implementation plans in [`docs/superpowers/plans`](../superpowers/plans)

@@ -61,6 +61,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                          # no audio device or display needed
 cargo test -p <crate> --test it <file>::<name>  # focused run (one integration binary per crate)
 cargo deny check                                # after dependency changes
+scripts/package-release.sh x86_64-unknown-linux-gnu  # a portable archive in dist/
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 cargo run --release -p fi-app -- <files or folders>                           # the window
 cargo run --release -p fi-cli -- --why <files or folders>                     # fauste-inspect
@@ -153,8 +154,11 @@ every locale file.
   (`git config core.hooksPath .githooks` once per clone).
 - The body explains *why*. Agent commits end with the co-author trailer the
   harness provides.
-- SemVer. Releases and release-please arrive with plan 5 of Phase 1: nothing
-  is published before the calibration covers the styles of spec §6.1.
+- SemVer, by release-please. It does nothing until the maintainer adds
+  `.release-please-manifest.json`: nothing is published before the calibration
+  covers the styles of spec §6.1 (`docs/technical/release-process.md`). **Agents
+  never add that file, nor merge a release pull request.**
+- A new crate needs its entry in `release-please-config.json`.
 
 ## Where things are
 
@@ -172,8 +176,8 @@ every locale file.
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |
 | `docs/technical` | Technical documentation |
-| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), Dependabot, the PR and issue templates |
-| `scripts/` | `check-commits.sh` |
+| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), releases (`release-please.yml`, `release-build.yml`), Dependabot, the PR and issue templates |
+| `scripts/` | `check-commits.sh`, `check-release-bump.sh`, `package-release.sh` |
 
 ## Testing notes
 

@@ -141,7 +141,8 @@ green on every OS. Deviations and decisions are recorded as rulings.
 
 There will be no release until the detectors have also been measured on several
 artists, with classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of
-proven origin.
+proven origin. See the
+[release process](docs/technical/release-process.md).
 
 ## Documentation
 
