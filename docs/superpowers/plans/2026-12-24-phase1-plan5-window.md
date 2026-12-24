@@ -91,13 +91,13 @@ Colours: a perceptually uniform dark-to-light scale, with a dBFS legend. Wheel z
 
 ### Task 6: Releases
 
-**Files:** create `release-please-config.json`, `.release-please-manifest.json`, `.github/workflows/release-please.yml`, `.github/workflows/release-build.yml`, `scripts/package-release.sh`, `docs/technical/release-process.md`; modify `ci.yml`, `CLAUDE.md`, `README.md`.
+**Files:** create `release-please-config.json`, `.github/workflows/release-please.yml`, `.github/workflows/release-build.yml`, `scripts/package-release.sh`, `docs/technical/release-process.md`; modify `ci.yml`, `CLAUDE.md`, `README.md`.
 
 As in Fauste Player, without its stores, site, signing or phone parts. The archives hold both programs, the licence, `NOTICE`, the third-party notices and the guide, for Linux x86_64, Windows x86_64 and macOS (both architectures), each with its SHA-256.
 
 - [ ] **Step 1:** `scripts/package-release.sh` makes an archive locally; its programs start from the unpacked folder.
 - [ ] **Step 2:** `release-build.yml` can be started by hand and builds the three systems without publishing. Expected: three archives as artifacts of the run.
-- [ ] **Step 3:** release-please opens a release pull request. **It is not merged:** `release-process.md` names the gate of spec §6.1 and who decides.
+- [ ] **Step 3:** release-please is ready but does nothing until the maintainer adds its manifest: `release-process.md` names the gate of spec §6.1 and who decides.
 - [ ] **Step 4: Commit** `ci: prepare releases`; review, pull request, merge.
 
 ## Self-Review

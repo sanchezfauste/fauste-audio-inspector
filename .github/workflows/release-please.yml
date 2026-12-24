@@ -1,0 +1,47 @@
+name: release-please
+
+# On every push to master, release-please keeps a release pull request up to
+# date: the version and the changelog, from the Conventional Commits. Merging
+# it tags vX.Y.Z and creates the GitHub release; the archives are then built
+# and attached in the same run, because releases created with GITHUB_TOKEN do
+# not start other workflows.
+#
+# It does nothing until .release-please-manifest.json exists. The maintainer
+# adds that file when the detectors may be published: see
+# docs/technical/release-process.md.
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: googleapis/release-please-action@v5
+        id: release
+        if: hashFiles('.release-please-manifest.json') != ''
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  binaries:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/release-build.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: write
