@@ -26,6 +26,8 @@ pub struct Spectrogram {
     span: u64,
     /// By channel, then column, then row: steps below full scale.
     cells: Vec<Vec<u8>>,
+    /// The mean power of all the channels.
+    mean: Vec<u8>,
 }
 
 impl Spectrogram {
@@ -70,19 +72,10 @@ impl Spectrogram {
         }
         let at = column.checked_mul(Self::ROWS)? + row;
         let of = |cells: &Vec<u8>| cells.get(at).map(|step| -f32::from(*step) / STEPS);
-        if let Some(channel) = channel {
-            return self.cells.get(channel).and_then(of);
+        match channel {
+            Some(channel) => self.cells.get(channel).and_then(of),
+            None => of(&self.mean),
         }
-        let mut power = 0.0;
-        for cells in &self.cells {
-            let level = of(cells)?;
-            // The lowest level stands for silence.
-            if level > Self::LOWEST {
-                power += 10f32.powf(level / 10.0);
-            }
-        }
-        let mean = power / self.cells.len().max(1) as f32;
-        (!self.cells.is_empty()).then(|| (10.0 * mean.log10()).max(Self::LOWEST))
     }
 }
 
@@ -264,8 +257,7 @@ impl Grid {
             cells.resize(cells.len().max(end), u8::MAX);
             let column = cells.get_mut(start..end).unwrap_or_default();
             for (cell, power) in column.iter_mut().zip(power) {
-                let steps = (-10.0 * STEPS * power.log10()).round();
-                *cell = (*cell).min(steps.clamp(0.0, f32::from(u8::MAX)) as u8);
+                *cell = (*cell).min(steps(*power));
                 *power = 0.0;
             }
         }
@@ -287,12 +279,40 @@ impl Grid {
             cells.resize(columns * Spectrogram::ROWS, u8::MAX);
         }
         Spectrogram {
+            mean: mean(&self.cells),
             range,
             sample_rate,
             span,
             cells: self.cells,
         }
     }
+}
+
+/// The mean power of the channels. The lowest level stands for silence.
+fn mean(channels: &[Vec<u8>]) -> Vec<u8> {
+    let powers: Vec<f32> = (0..=u8::MAX)
+        .map(|step| match step {
+            u8::MAX => 0.0,
+            _ => 10f32.powf(-f32::from(step) / STEPS / 10.0),
+        })
+        .collect();
+    let power = |cells: &Vec<u8>, at| {
+        let step = cells.get(at).copied().unwrap_or(u8::MAX);
+        powers.get(usize::from(step)).copied().unwrap_or(0.0)
+    };
+    let cells = channels.first().map_or(0, Vec::len);
+    (0..cells)
+        .map(|at| {
+            let sum: f32 = channels.iter().map(|cells| power(cells, at)).sum();
+            steps(sum / channels.len() as f32)
+        })
+        .collect()
+}
+
+/// A power as steps below full scale.
+fn steps(power: f32) -> u8 {
+    let steps = (-10.0 * STEPS * power.log10()).round();
+    steps.clamp(0.0, f32::from(u8::MAX)) as u8
 }
 
 /// Joins the columns in pairs.

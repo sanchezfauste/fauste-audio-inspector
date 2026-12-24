@@ -38,6 +38,8 @@ pub struct Evidence {
     /// Where it is in the track; empty when it is everywhere or nowhere in
     /// particular.
     pub ranges: Vec<FrameRange>,
+    /// The frequency it is about, if there is one.
+    pub hz: Option<u32>,
 }
 
 impl Texts {
@@ -90,7 +92,8 @@ impl Texts {
         }
     }
 
-    fn headline(&self, report: &Report) -> String {
+    /// The result in a word or two.
+    pub fn headline(&self, report: &Report) -> String {
         let message = match report.headline {
             Headline::Damaged => "headline-damaged",
             Headline::AlmostCertain if report.lossy_origin == Level::AlmostCertain => {
@@ -141,6 +144,7 @@ impl Texts {
             DecodeFault::Gap(range) if let Some(ms) = short(range.end - range.start) => Evidence {
                 text: self.get("evidence-gap-short", &[ms, ("at", time(range.start))]),
                 ranges: vec![range],
+                hz: None,
             },
             DecodeFault::Truncated { expected, decoded }
                 if let Some(ms) = short(expected.saturating_sub(decoded)) =>
@@ -158,6 +162,7 @@ impl Texts {
                     &[("from", time(range.start)), ("to", time(range.end))],
                 ),
                 ranges: vec![range],
+                hz: None,
             },
             DecodeFault::CorruptPacket { at } => {
                 plain(self.get("evidence-corrupt", &[("at", time(at))]))
@@ -198,8 +203,13 @@ impl Texts {
         if let Some(cutoff) = &evidence.cutoff {
             let khz = self.tenths(cutoff.hz);
             let found = self.get("evidence-cutoff", &[("khz", Text(khz))]);
-            out.evidence
-                .push(self.shared(report, found, cutoff.share, &cutoff.ranges));
+            out.evidence.push(self.shared(
+                report,
+                found,
+                cutoff.share,
+                &cutoff.ranges,
+                Some(cutoff.hz),
+            ));
             out.alternatives.push(self.get("alternative-cutoff", &[]));
         }
         if let Some(framing) = &evidence.framing {
@@ -210,14 +220,19 @@ impl Texts {
             };
             let found = self.get(message, &[("codec", codec)]);
             out.evidence
-                .push(self.shared(report, found, framing.share, &framing.ranges));
+                .push(self.shared(report, found, framing.share, &framing.ranges, None));
             out.alternatives.push(self.get("alternative-framing", &[]));
         }
         if let Some(holes) = &evidence.holes {
             let khz = self.tenths(holes.from_hz);
             let found = self.get("evidence-holes", &[("khz", Text(khz))]);
-            out.evidence
-                .push(self.shared(report, found, holes.share, &holes.ranges));
+            out.evidence.push(self.shared(
+                report,
+                found,
+                holes.share,
+                &holes.ranges,
+                Some(holes.from_hz),
+            ));
             out.alternatives.push(self.get("alternative-holes", &[]));
         }
         if matches!(
@@ -266,8 +281,13 @@ impl Texts {
             "evidence-wall"
         };
         let found = self.get(message, &[("source", source)]);
-        out.evidence
-            .push(self.shared(report, found, wall.share, &wall.ranges));
+        out.evidence.push(self.shared(
+            report,
+            found,
+            wall.share,
+            &wall.ranges,
+            Some(wall.source_rate / 2),
+        ));
         out.alternatives.push(self.get("alternative-wall", &[]));
     }
 
@@ -380,6 +400,7 @@ impl Texts {
         found: String,
         share: Share,
         ranges: &[FrameRange],
+        hz: Option<u32>,
     ) -> Evidence {
         let rate = report.info.sample_rate;
         let percent = 100.0 * f64::from(share.parts) / f64::from(share.of.max(1));
@@ -405,18 +426,19 @@ impl Texts {
         };
         Evidence {
             text: format!("{found} {}", self.get(message, &values)),
+            hz,
             ranges: ranges.to_vec(),
         }
     }
 
     /// A frequency in kHz, always with one decimal.
-    fn tenths(&self, hz: u32) -> String {
+    pub(crate) fn tenths(&self, hz: u32) -> String {
         let point = self.get("decimal-separator", &[]);
         format!("{:.1}", f64::from(hz) / 1000.0).replace('.', &point)
     }
 
     /// A sample rate in kHz, as it is usually written: 44.1, 96.
-    fn khz(&self, rate: u32) -> String {
+    pub fn khz(&self, rate: u32) -> String {
         let point = self.get("decimal-separator", &[]);
         (f64::from(rate) / 1000.0).to_string().replace('.', &point)
     }
@@ -431,11 +453,12 @@ fn is_lossy_format(report: &Report) -> bool {
 fn plain(text: String) -> Evidence {
     Evidence {
         text,
+        hz: None,
         ranges: Vec::new(),
     }
 }
 
-fn codec(family: CodecFamily) -> &'static str {
+pub(crate) fn codec(family: CodecFamily) -> &'static str {
     match family {
         CodecFamily::Mp3 => "MP3",
         CodecFamily::Aac => "AAC",
@@ -444,7 +467,7 @@ fn codec(family: CodecFamily) -> &'static str {
 }
 
 /// A position as minutes and seconds, or hours.
-fn clock(frame: u64, rate: u32) -> String {
+pub(crate) fn clock(frame: u64, rate: u32) -> String {
     let seconds = frame / u64::from(rate.max(1));
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {

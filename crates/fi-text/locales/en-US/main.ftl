@@ -142,3 +142,88 @@ cli-version = Show the version
 cli-exit-codes = Exit code: 0 if nothing was found or a file could not be assessed, 1 if a file is suspicious or damaged, 2 if one could not be analysed.
 cli-no-audio = There are no audio files here.
 cli-not-analysed = Not analysed
+
+## The window
+
+app-add-files = Add files
+app-add-folder = Add folder
+app-cancel = Cancel
+app-clear = Clear list
+app-remove = Remove from the list
+app-remove-help = The file itself is not touched.
+app-progress = { $done } of { $all }
+app-listing = Reading folders…
+app-empty-title = Drop an album or some files here
+app-empty-text = They are examined on this computer, and never changed.
+app-drop = Drop to add
+app-choose = Choose a track to see its result.
+app-show = Show
+app-show-help = Show it on the spectrogram
+app-waiting = Waiting
+app-waiting-text = This file is waiting to be analysed, or is being analysed now.
+app-cancelled = Cancelled
+app-cancelled-text = Its analysis was cancelled. Remove it from the list and add it again to analyse it.
+app-audio-files = Audio files
+app-integrity = Integrity: { $result }
+
+app-channels = Channels
+app-channel-mean = All channels
+app-channel = Channel { $n }
+app-zoom-in = Zoom in on time
+app-zoom-out = Zoom out of time
+app-zoom-in-hz = Zoom in on frequency
+app-zoom-out-hz = Zoom out of frequency
+app-zoom-reset = Show everything
+app-spectrogram = Spectrogram
+app-spectrogram-help = Time from left to right, frequency from bottom to top; the lighter, the louder. The wheel zooms time, Ctrl and the wheel zoom frequency, and dragging moves. With the keyboard: + and − for time, Page Up and Page Down for frequency, the arrows to move and 0 to see everything.
+app-spectrogram-working = Computing the spectrogram…
+app-spectrogram-failed = The spectrogram cannot be shown: { $error }
+app-readout = { $time } · { $khz } kHz · { $db } dBFS
+app-marked = Evidence: { $text }
+
+heading-figures = All figures
+
+figure-length = Length
+figure-checksum = Checksum
+figure-cutoff = Cutoff frequency
+figure-framing = Codec framing
+figure-holes = High-frequency holes
+figure-wall = Upsampling
+figure-bits = Effective bits
+figure-framing-parts = Parts examined for codec framing
+figure-cutoff-parts = Parts examined for a cutoff
+figure-thresholds = Version of the calibration
+figure-none = not found
+figure-not-looked-for = not looked for
+
+value-checksum-match = matches
+value-checksum-mismatch = does not match
+value-checksum-missing = none to compare with
+value-cutoff = { $khz } kHz, falls { $db } dB
+value-framing = { $codec }, score { $score }
+value-from = from { $khz } kHz
+value-of = { $parts } of { $of }
+
+format-pcm = PCM
+format-float = float
+
+## Terms explained. The words are separated by bars.
+
+term-lossy = lossy
+term-lossy-help = Lossy formats, such as MP3 and AAC, throw away part of the sound to take less space. It does not come back when the file is converted to a lossless one.
+term-upsampling = upsampling|raised to
+term-upsampling-help = Changing audio to a higher sample rate than it was made at. The file grows, and no detail is gained.
+term-traces = traces
+term-traces-help = Codecs round the sound in a way of their own. That rounding can still be measured after the file is converted to another format.
+term-alignment = same alignment
+term-alignment-help = Codecs cut the sound into blocks of equal length. Their traces only show when the file is read from where those blocks begin, so finding them always at the same place is hardly chance.
+term-cutoff = stops abruptly|cutoff
+term-cutoff-help = The frequency above which there is no sound. Lossy formats often cut the highest sounds, which are the hardest to hear. Some recordings are filtered that way too.
+term-khz = kHz
+term-khz-help = Thousands of vibrations per second. The more, the higher the sound. Young people hear up to about 20 kHz, and adults less.
+term-checksum = checksum
+term-checksum-help = A number worked out from the audio when the file was made. If the audio changes, it no longer matches.
+term-bits = bits
+term-bits-help = How finely each sample is stored. A CD uses 16. More of them only lower a noise that is already very faint.
+term-master = master|mastered
+term-master-help = The final version of a recording, from which the copies are made.

@@ -4,3 +4,5 @@
 
 mod session;
 mod support;
+mod view;
+mod window;

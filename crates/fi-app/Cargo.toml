@@ -7,13 +7,29 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "fauste-audio-inspector"
+path = "src/main.rs"
+
 [dependencies]
+eframe = { workspace = true, features = ["persistence"] }
+egui.workspace = true
+egui-phosphor.workspace = true
 fi-analysis.workspace = true
 fi-decode.workspace = true
 fi-model.workspace = true
 fi-text.workspace = true
+pollster.workspace = true
+rfd.workspace = true
+sys-locale.workspace = true
+
+# Wayland desktops without server-side decorations (GNOME) need the frame of
+# winit, which eframe leaves out with its default features.
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { workspace = true, features = ["wayland-csd-adwaita"] }
 
 [dev-dependencies]
+egui_kittest = { workspace = true, features = ["eframe"] }
 tempfile.workspace = true
 
 [lints]

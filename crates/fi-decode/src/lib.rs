@@ -26,7 +26,7 @@ use source::Reader;
 
 pub use check::{FileCheck, check_file};
 pub use faults::MAX_FAULTS;
-pub use files::{Found, find_audio};
+pub use files::{EXTENSIONS, Found, find_audio};
 pub use samples::Samples;
 
 /// Why a file could not be opened.

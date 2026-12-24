@@ -1,0 +1,336 @@
+use std::path::PathBuf;
+
+use egui::Key;
+use egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use fi_app::ui::{InspectorApp, theme};
+use tempfile::{TempDir, tempdir};
+
+use crate::support::{idle, wav};
+
+type Window = Harness<'static, InspectorApp>;
+
+fn window(language: &'static str) -> Window {
+    Harness::builder()
+        .with_size([900.0, 600.0])
+        .with_max_steps(32)
+        .build_eframe(move |cc| {
+            theme::apply(&cc.egui_ctx);
+            InspectorApp::new(&cc.egui_ctx, language).unwrap()
+        })
+}
+
+fn folder(names: &[&str], seconds: f32) -> (TempDir, PathBuf) {
+    let dir = tempdir().unwrap();
+    let wav = wav(seconds);
+    for name in names {
+        std::fs::write(dir.path().join(name), &wav).unwrap();
+    }
+    let path = dir.path().to_owned();
+    (dir, path)
+}
+
+/// Adds a folder and waits for its results.
+fn add(window: &mut Window, path: PathBuf, tracks: usize) {
+    window.state_mut().session_mut().add(vec![path]);
+    let start = std::time::Instant::now();
+    while window.state().session().tracks().len() < tracks || !idle(window.state().session()) {
+        window.step();
+        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    window.run_steps(3);
+}
+
+/// Every text in the window, as a screen reader finds it.
+fn texts(window: &Window) -> Vec<String> {
+    fn walk<'a>(node: egui_kittest::Node<'a>, out: &mut Vec<String>) {
+        let n = node.accesskit_node();
+        out.extend(n.label());
+        out.extend(n.value());
+        for child in node.children() {
+            walk(child, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(window.root(), &mut out);
+    out
+}
+
+fn says(window: &Window, part: &str) -> bool {
+    texts(window).iter().any(|text| text.contains(part))
+}
+
+#[test]
+fn an_empty_window_says_what_to_do() {
+    let mut window = window("en-US");
+    window.run_steps(2);
+    assert!(says(&window, "Drop an album or some files here"));
+    window.get_by_role_and_label(Role::Button, "Add files");
+    window.get_by_role_and_label(Role::Button, "Add folder");
+}
+
+#[test]
+fn choosing_a_row_shows_its_result() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.5);
+    std::fs::write(path.join("3.flac"), "nothing").unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path, 3);
+    // Every state has words, not only a colour.
+    window.get_by_label("1.wav. Not assessed");
+    window.get_by_label("3.flac. Not analysed").click();
+    window.run_steps(3);
+    assert!(
+        says(&window, "could not be read")
+            || says(&window, "not supported")
+            || says(&window, "malformed")
+    );
+    window.get_by_label("2.wav. Not assessed").click();
+    window.run_steps(3);
+    assert!(says(&window, "the track is too short."));
+    assert!(says(&window, "PCM · 44.1 kHz · 16 bits"));
+    assert!(says(&window, "Integrity: Cannot be verified"));
+}
+
+#[test]
+fn arrow_keys_move_through_the_list() {
+    let (_dir, path) = folder(&["1.wav", "2.wav", "3.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 3);
+    window.get_by_label("1.wav. Not assessed").click();
+    window.run_steps(2);
+    let chosen = |window: &Window| {
+        let id = window.state().selected().unwrap();
+        let track = window.state().session().track(id).unwrap();
+        track.path.file_name().unwrap().to_owned()
+    };
+    for (key, expected) in [
+        (Key::ArrowDown, "2.wav"),
+        (Key::ArrowDown, "3.wav"),
+        (Key::ArrowDown, "3.wav"),
+        (Key::ArrowUp, "2.wav"),
+        (Key::Home, "1.wav"),
+        (Key::End, "3.wav"),
+    ] {
+        window.key_press(key);
+        window.run_steps(3);
+        assert_eq!(chosen(&window), expected, "{key:?}");
+    }
+}
+
+#[test]
+fn removing_a_row_keeps_the_file() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path.clone(), 2);
+    window.get_by_label("1.wav. Not assessed").click();
+    window.run_steps(2);
+    window.key_press(Key::Delete);
+    window.run_steps(3);
+    assert_eq!(window.state().session().tracks().len(), 1);
+    assert!(path.join("1.wav").exists());
+    assert!(window.query_by_label("1.wav. Not assessed").is_none());
+    // The next one is chosen, so that several can be removed in a row.
+    assert!(window.state().selected().is_some());
+}
+
+#[test]
+fn progress_and_cancel_are_shown_while_analysing() {
+    let (_dir, path) = folder(&["1.wav", "2.wav", "3.wav"], 240.0);
+    let mut window = window("en-US");
+    window.state_mut().session_mut().add(vec![path]);
+    let start = std::time::Instant::now();
+    while window.state().session().tracks().is_empty() {
+        window.step();
+        assert!(start.elapsed().as_secs() < 30);
+    }
+    window.run_steps(2);
+    assert!(says(&window, "of 3"), "{:?}", texts(&window));
+    window.get_by_role_and_label(Role::Button, "Cancel").click();
+    window.run_steps(3);
+    assert!(idle(window.state().session()));
+    assert!(window.query_by_label("Cancel").is_none());
+    assert!(says(&window, "3.wav. Cancelled"));
+}
+
+#[test]
+fn a_list_of_10000_draws_only_what_is_seen() {
+    let dir = tempdir().unwrap();
+    for n in 0..10_000 {
+        std::fs::write(dir.path().join(format!("{n}.wav")), "").unwrap();
+    }
+    let mut window = window("en-US");
+    add(&mut window, dir.path().to_owned(), 10_000);
+    let rows = texts(&window)
+        .iter()
+        .filter(|t| t.contains(".wav. "))
+        .count();
+    assert!((5..60).contains(&rows), "{rows}");
+    let start = std::time::Instant::now();
+    window.run_steps(10);
+    assert!(start.elapsed().as_millis() < 1500, "{:?}", start.elapsed());
+}
+
+#[test]
+fn terms_are_explained_by_keyboard() {
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 1);
+    window.get_by_label("1.wav. Not assessed").click();
+    window.run_steps(3);
+    let help = "take less space";
+    assert!(!says(&window, help));
+    window.get_all_by_label("lossy").next().unwrap().focus();
+    window.run_steps(4);
+    assert!(says(&window, help), "{:?}", texts(&window));
+}
+
+#[test]
+fn the_spanish_window_has_no_english() {
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let mut window = window("es-ES");
+    window.run_steps(2);
+    assert!(says(&window, "Suelta aquí un disco"));
+    add(&mut window, path, 1);
+    window.get_by_label("1.wav. No evaluado").click();
+    window.run_steps(3);
+    for text in texts(&window) {
+        for english in ["the ", "Add", "file ", "Why", "None", "app-", "heading-"] {
+            assert!(!text.contains(english), "{text}");
+        }
+    }
+}
+
+#[test]
+fn long_names_do_not_break_the_layout() {
+    let name = format!("{}.wav", "A very long name ".repeat(12));
+    let (_dir, path) = folder(&[&name], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 1);
+    assert!(window.state().selected().is_some());
+    window.run_steps(3);
+    let button = window.get_by_role_and_label(Role::Button, "Remove from the list");
+    assert!(button.rect().right() <= 900.0, "{:?}", button.rect());
+    assert!(button.rect().width() > 10.0);
+}
+
+/// A window with one minute of noise and its spectrogram.
+fn with_spectrogram() -> (Window, TempDir, PathBuf) {
+    let (dir, path) = folder(&["1.wav"], 60.0);
+    let mut window = window("en-US");
+    add(&mut window, path.clone(), 1);
+    ready(&mut window);
+    (window, dir, path)
+}
+
+/// Waits until the spectrogram is as fine as the view asks for.
+fn ready(window: &mut Window) {
+    let start = std::time::Instant::now();
+    window.step();
+    while !window.state().picture().is_ready() {
+        window.step();
+        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    window.run_steps(2);
+}
+
+#[test]
+fn the_readout_gives_time_frequency_and_level() {
+    let (mut window, _dir, _path) = with_spectrogram();
+    let picture = window.get_all_by_role(Role::Image).next().unwrap().rect();
+    assert!(picture.height() > 200.0, "{picture:?}");
+    window.hover_at(picture.center());
+    window.run_steps(3);
+    assert!(
+        says(&window, "0:30.0 · 11.0 kHz · −"),
+        "{:?}",
+        texts(&window)
+    );
+}
+
+#[test]
+fn keys_do_what_the_wheel_does() {
+    let (mut window, _dir, _path) = with_spectrogram();
+    let range = |window: &Window| window.state().picture().view().unwrap().range();
+    let whole = range(&window);
+    window
+        .get_by_role_and_label(Role::Image, "Spectrogram")
+        .focus();
+    window.run_steps(2);
+    for _ in 0..4 {
+        window.key_press(Key::Plus);
+        window.run_steps(2);
+    }
+    let near = range(&window);
+    assert!((near.end - near.start) * 4 < whole.end, "{near:?}");
+    window.key_press(Key::ArrowRight);
+    window.run_steps(2);
+    assert!(range(&window).start > near.start);
+    window.key_press(Key::PageUp);
+    window.run_steps(2);
+    assert!(window.state().picture().view().unwrap().hz_at(1.0) < 22_050.0);
+    window.key_press(Key::Num0);
+    window.run_steps(2);
+    assert_eq!(range(&window), whole);
+    let at = window
+        .get_by_role_and_label(Role::Image, "Spectrogram")
+        .rect()
+        .center();
+    window.hover_at(at);
+    window.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, 3.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    window.run_steps(12);
+    assert!(range(&window).end < whole.end, "the wheel");
+}
+
+#[test]
+fn a_newer_zoom_replaces_the_older() {
+    let (mut window, _dir, _path) = with_spectrogram();
+    window
+        .get_by_role_and_label(Role::Image, "Spectrogram")
+        .focus();
+    window.run_steps(2);
+    for _ in 0..12 {
+        window.key_press(Key::Plus);
+        window.step();
+    }
+    ready(&mut window);
+    let picture = window.state().picture();
+    let (view, detail) = (picture.view().unwrap().range(), picture.detail().unwrap());
+    assert!(detail.start <= view.start && detail.end >= view.end);
+    assert!(detail.end - detail.start < 60 * 44_100 / 4, "{detail:?}");
+}
+
+#[test]
+fn a_missing_file_is_said_and_the_result_stays() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.5);
+    let mut window = window("en-US");
+    add(&mut window, path.clone(), 2);
+    std::fs::remove_file(path.join("2.wav")).unwrap();
+    window.get_by_label("2.wav. Not assessed").click();
+    window.run_steps(2);
+    ready(&mut window);
+    assert!(says(&window, "The spectrogram cannot be shown"));
+    assert!(says(&window, "the track is too short."));
+}
+
+#[test]
+fn another_track_brings_its_own_spectrogram() {
+    let (_dir, path) = folder(&["1.wav"], 20.0);
+    std::fs::write(path.join("2.wav"), wav(10.0)).unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    ready(&mut window);
+    window.get_by_label("2.wav. No indications").click();
+    window.run_steps(2);
+    ready(&mut window);
+    let view = window.state().picture().view().unwrap();
+    assert_eq!(view.range().end, 441_000);
+}

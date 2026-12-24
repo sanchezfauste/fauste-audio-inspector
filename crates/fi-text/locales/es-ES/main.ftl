@@ -141,3 +141,88 @@ cli-version = Muestra la versión
 cli-exit-codes = Código de salida: 0 si no se ha encontrado nada o no se ha podido evaluar, 1 si algún archivo es sospechoso o está dañado, 2 si alguno no se ha podido analizar.
 cli-no-audio = Aquí no hay archivos de audio.
 cli-not-analysed = No analizado
+
+## The window
+
+app-add-files = Añadir archivos
+app-add-folder = Añadir carpeta
+app-cancel = Cancelar
+app-clear = Vaciar la lista
+app-remove = Quitar de la lista
+app-remove-help = El archivo no se toca.
+app-progress = { $done } de { $all }
+app-listing = Leyendo carpetas…
+app-empty-title = Suelta aquí un disco o unos archivos
+app-empty-text = Se examinan en este ordenador y nunca se modifican.
+app-drop = Suelta para añadir
+app-choose = Elige una pista para ver su resultado.
+app-show = Ver
+app-show-help = Verlo en el espectrograma
+app-waiting = En espera
+app-waiting-text = Este archivo espera su turno o se está analizando ahora.
+app-cancelled = Cancelado
+app-cancelled-text = Se canceló su análisis. Para analizarlo, quítalo de la lista y añádelo otra vez.
+app-audio-files = Archivos de audio
+app-integrity = Integridad: { $result }
+
+app-channels = Canales
+app-channel-mean = Todos los canales
+app-channel = Canal { $n }
+app-zoom-in = Ampliar el tiempo
+app-zoom-out = Reducir el tiempo
+app-zoom-in-hz = Ampliar la frecuencia
+app-zoom-out-hz = Reducir la frecuencia
+app-zoom-reset = Verlo todo
+app-spectrogram = Espectrograma
+app-spectrogram-help = El tiempo va de izquierda a derecha y la frecuencia de abajo arriba; cuanto más claro, más fuerte. La rueda amplía el tiempo, Ctrl y la rueda amplían la frecuencia, y al arrastrar se mueve. Con el teclado: + y − para el tiempo, Re Pág y Av Pág para la frecuencia, las flechas para moverse y 0 para verlo todo.
+app-spectrogram-working = Calculando el espectrograma…
+app-spectrogram-failed = No se puede mostrar el espectrograma: { $error }
+app-readout = { $time } · { $khz } kHz · { $db } dBFS
+app-marked = Prueba: { $text }
+
+heading-figures = Todas las cifras
+
+figure-length = Duración
+figure-checksum = Suma de verificación
+figure-cutoff = Frecuencia de corte
+figure-framing = Huella del códec
+figure-holes = Huecos en frecuencias altas
+figure-wall = Sobremuestreo
+figure-bits = Bits efectivos
+figure-framing-parts = Partes examinadas en busca de la huella del códec
+figure-cutoff-parts = Partes examinadas en busca de un corte
+figure-thresholds = Versión de la calibración
+figure-none = no se encuentra
+figure-not-looked-for = no se ha buscado
+
+value-checksum-match = coincide
+value-checksum-mismatch = no coincide
+value-checksum-missing = no hay con qué comparar
+value-cutoff = { $khz } kHz, cae { $db } dB
+value-framing = { $codec }, puntuación { $score }
+value-from = desde { $khz } kHz
+value-of = { $parts } de { $of }
+
+format-pcm = PCM
+format-float = coma flotante
+
+## Terms explained. The words are separated by bars.
+
+term-lossy = con pérdida
+term-lossy-help = Los formatos con pérdida, como MP3 y AAC, descartan parte del sonido para ocupar menos. Esa parte no vuelve al convertir el archivo a uno sin pérdida.
+term-upsampling = sobremuestreo|se subiera después
+term-upsampling-help = Pasar un audio a una frecuencia de muestreo mayor que aquella a la que se hizo. El archivo crece y no se gana ningún detalle.
+term-traces = huellas
+term-traces-help = Cada códec redondea el sonido a su manera. Ese redondeo se puede medir incluso después de convertir el archivo a otro formato.
+term-alignment = misma alineación
+term-alignment-help = Los códecs parten el sonido en bloques de la misma longitud. Sus huellas solo se ven al leer el archivo desde donde empiezan esos bloques, así que encontrarlas siempre en el mismo sitio difícilmente es casualidad.
+term-cutoff = se corta de golpe|cortes de frecuencia
+term-cutoff-help = La frecuencia por encima de la cual no hay sonido. Los formatos con pérdida suelen cortar los sonidos más agudos, que son los más difíciles de oír. Algunas grabaciones también se filtran así.
+term-khz = kHz
+term-khz-help = Miles de vibraciones por segundo. Cuantas más, más agudo es el sonido. Una persona joven oye hasta unos 20 kHz, y un adulto menos.
+term-checksum = suma de verificación
+term-checksum-help = Un número calculado a partir del audio al crear el archivo. Si el audio cambia, deja de coincidir.
+term-bits = bits
+term-bits-help = Con cuánta finura se guarda cada muestra. Un CD usa 16. Tener más solo reduce un ruido que ya es muy débil.
+term-master = máster|masterizarla
+term-master-help = La versión final de una grabación, a partir de la que se hacen las copias.
