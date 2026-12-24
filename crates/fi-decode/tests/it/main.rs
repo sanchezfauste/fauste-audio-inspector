@@ -6,4 +6,5 @@ mod faults;
 mod flac;
 mod formats;
 mod pcm;
+mod read_only;
 mod support;
