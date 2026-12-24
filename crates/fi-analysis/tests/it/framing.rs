@@ -182,3 +182,24 @@ fn a_loop_counts_once() {
         .collect();
     assert_eq!(combine_framing(&parts), None);
 }
+
+/// The scores of synthetic signals with version 1 of the thresholds, which
+/// accepts 5.0. A change that brings either side closer to it needs a new
+/// calibration, even if every other test still passes.
+#[test]
+fn calibrated_detectors_keep_their_margins() {
+    let scores = |channels: &[Vec<f32>]| {
+        let mut detector = FramingDetector::new(RATE);
+        let mut scores: Vec<f32> = parts(channels, Part::FRAMES)
+            .iter()
+            .map(|part| detector.part(part).unwrap().score)
+            .collect();
+        scores.sort_by(f32::total_cmp);
+        scores
+    };
+    let track = music(21, RATE, LEN);
+    let clean = scores(&rounded(track.clone()));
+    let coded = scores(&rounded(coded(&track, 1.5)));
+    assert!(*clean.last().unwrap() < 4.5, "{clean:?}");
+    assert!(coded[0] > 50.0, "{coded:?}");
+}
