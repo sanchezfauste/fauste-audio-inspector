@@ -1,0 +1,71 @@
+# Fauste Audio Inspector: guía de usuario
+
+Examina tus archivos de audio y explica lo que muestra su sonido. Los archivos
+solo se leen, y nada sale de tu ordenador.
+
+## Cómo se usa
+
+Todavía no tiene ventana, solo una orden:
+
+```sh
+fauste-inspect "Mi disco"          # una carpeta con todo su contenido, o archivos
+fauste-inspect --why cancion.flac  # la explicación completa
+fauste-inspect --lang es "Disco"   # en español; por defecto, el idioma del sistema
+```
+
+`--jobs 2` analiza dos archivos a la vez, por si quieres el ordenador libre
+para otras cosas.
+
+## Qué significa cada resultado
+
+| Resultado | Qué significa |
+|---|---|
+| **Sin indicios** | Las comprobaciones no han encontrado nada raro. No es un certificado: mira más abajo. |
+| **Sospechoso** | Hay algo raro, que también tiene explicaciones inocentes. |
+| **Origen con pérdida casi seguro** | Es muy probable que el audio pasara por un MP3, un AAC o un Ogg Vorbis. Coinciden dos tipos de pruebas. |
+| **Dañado** | Falta parte del audio, o no es lo que se codificó. |
+| **No evaluado** | No se ha podido comprobar. Se dice el motivo. |
+
+La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
+**No se puede verificar**. Solo un FLAC guarda lo necesario para saber que está
+íntegro. Que lo esté no dice nada de dónde viene el audio.
+
+## En qué se fija
+
+- **Corte de frecuencia.** Los formatos con pérdida suelen tirar los sonidos
+  más agudos. Si se cortan de golpe, siempre en la misma frecuencia, se anota.
+  Algunas grabaciones se filtran así a propósito, por lo que esto solo no pasa
+  de sospechoso.
+- **Huella del códec.** Los formatos con pérdida parten el sonido en bloques
+  cortos y redondean cada uno. Eso deja huellas, incluso en un FLAC hecho a
+  partir de ellos.
+- **Frecuencias altas que se apagan y se encienden**, bloque a bloque.
+- **Sobremuestreo.** Si el sonido de un archivo a 96 kHz se corta donde acaba el
+  de un CD, es probable que se subiera después. De momento nunca pasa de
+  sospechoso.
+- **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
+  contiene 16.
+
+## Lo que no puede saber
+
+- **Los archivos con pérdida de alta calidad, o cuya frecuencia de muestreo se
+  cambió después**, pueden pasar desapercibidos. También Opus, salvo por su
+  corte de frecuencia.
+- **Quién lo hizo.** Una discográfica puede publicar un disco auténtico a partir
+  de un máster con pérdida. Por eso nunca dice que un archivo sea falso.
+- **Qué probabilidad hay de que los tuyos no sean auténticos.** Muestra lo que ha
+  medido y cómo salieron grabaciones auténticas en las
+  [pruebas](../technical/calibration.md) (en inglés). Todas eran de un solo
+  estilo musical.
+
+## Qué hacer con un archivo sospechoso
+
+Compáralo con otra edición o con una copia extraída del disco. Si lo has
+comprado, pregunta a la tienda de dónde viene su máster. Si está dañado,
+descárgalo o cópialo otra vez, y conserva el antiguo hasta comprobar el nuevo.
+
+## En scripts
+
+El código de salida es 0 si no se ha encontrado nada, 1 si algún archivo es
+sospechoso o está dañado, y 2 si alguno no se ha podido analizar o los
+argumentos son incorrectos.

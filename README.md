@@ -21,9 +21,9 @@ and are not audio engineers: first the result and the reasons for it, then
 the graphs and the figures. Everything runs on your computer, and your files
 are never modified.
 
-> **In development: there is nothing to install yet.** Today the code reads
-> audio files exactly as they are, reports whether they are damaged, and
-> looks for a lossy origin. The detectors have been
+> **In development: there is nothing to install yet.** Built from source, the
+> command `fauste-inspect` already says whether files are damaged and whether
+> they show a lossy origin; the window comes next. The detectors have been
 > [measured](docs/technical/calibration.md) on recordings by one artist only;
 > see the [Roadmap](#roadmap).
 
@@ -89,6 +89,8 @@ cargo test --workspace
 | [`fi-decode`](crates/fi-decode) | Exact decoding: original samples of every channel, and every fault with its position |
 | [`fi-dsp`](crates/fi-dsp) | Windows, spectra, and the transforms of lossy codecs at any alignment |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
+| [`fi-text`](crates/fi-text) | Explains results in plain words, in English and Spanish |
+| [`fi-cli`](crates/fi-cli) | The command `fauste-inspect` |
 | [`fi-calibration`](crates/fi-calibration) | Developer tool: measures the detectors on reference recordings |
 
 ### Everyday commands
@@ -100,11 +102,8 @@ cargo test --workspace                                 # all tests: no audio dev
 cargo deny check                                       # licences, advisories, sources
 git config core.hooksPath .githooks                    # enable the Conventional Commits hook
 
-# Check the integrity of your own files, one line for each
-cargo run --release -p fi-decode --example integrity -- <files or folders>
-
-# Look for traces of a lossy origin or a lower rate
-cargo run --release -p fi-analysis --example report -- <files>
+# Examine your own files; --why explains each result in full
+cargo run --release -p fi-cli -- --why <files or folders>
 ```
 
 ### Rules the code follows
@@ -142,6 +141,7 @@ proven origin.
 
 ## Documentation
 
+- [User guide](docs/user/README.md), in English and Spanish
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-audio-inspector-design.md) and [implementation plans](docs/superpowers/plans)
 
