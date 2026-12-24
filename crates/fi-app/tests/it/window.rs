@@ -594,7 +594,10 @@ fn a_track_too_short_to_draw_says_so() {
 
 #[test]
 fn an_album_has_its_dynamic_range() {
-    let (_dir, path) = folder(&["a.wav", "b.wav"], 4.0);
+    let (_dir, path) = folder(&[], 0.0);
+    for name in ["a.wav", "b.wav"] {
+        std::fs::write(path.join(name), light_wav(4.0)).unwrap();
+    }
     let mut window = window("en-US");
     add(&mut window, path.clone(), 2);
     let start = std::time::Instant::now();
@@ -608,7 +611,8 @@ fn an_album_has_its_dynamic_range() {
 
 #[test]
 fn everything_fits_in_the_smallest_window() {
-    let (_dir, path) = folder(&["a.wav"], 6.0);
+    let (_dir, path) = folder(&[], 0.0);
+    std::fs::write(path.join("a.wav"), light_wav(6.0)).unwrap();
     for language in ["en-US", "es-ES"] {
         let mut window = window(language);
         window.set_size(egui::vec2(720.0, 480.0));
