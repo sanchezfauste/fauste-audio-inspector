@@ -1,0 +1,15 @@
+[package]
+name = "fi-dsp"
+description = "Signal processing: windows, spectra, and the transforms of lossy codecs at any alignment"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+realfft.workspace = true
+rustfft.workspace = true
+
+[lints]
+workspace = true
