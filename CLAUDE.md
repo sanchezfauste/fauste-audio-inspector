@@ -62,6 +62,7 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run (one integration binary per crate)
 cargo deny check                                # after dependency changes
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
+cargo run --release -p fi-app -- <files or folders>                           # the window
 cargo run --release -p fi-cli -- --why <files or folders>                     # fauste-inspect
 cargo run --release -p fi-decode --example integrity -- <files or folders>   # one line per file
 cargo run --release -p fi-analysis --example report -- <files>                # the detectors, on some files
@@ -162,9 +163,10 @@ every locale file.
 | `crates/fi-model` | Domain types and pure rules: streams, integrity, evidence, the verdict rules |
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
 | `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank |
-| `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), and every threshold in `src/thresholds.rs` |
+| `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), `spectrogram`, and every threshold in `src/thresholds.rs` |
 | `crates/fi-text` | Reports as sentences: every string a person reads, in `locales/<tag>/main.ftl` |
 | `crates/fi-cli` | The command `fauste-inspect` |
+| `crates/fi-app` | The window: `session` (tracks and their analysis), `settings`, and `ui` |
 | `crates/fi-calibration` | Developer tool, never shipped: reference recordings, their versions and the published tables. It needs `ffmpeg`; its tests do not |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
@@ -175,6 +177,9 @@ every locale file.
 
 ## Testing notes
 
+- The window is tested without a display (`egui_kittest`): tests find things
+  by what a screen reader is told. `FAUSTE_INSPECTOR_HOME` gives a run its own
+  settings and logs.
 - Integration tests: one binary per crate. A new test file goes into
   `crates/<crate>/tests/it/` with a `mod` line in `tests/it/main.rs`.
 - Test files are written by helpers in the tests' support modules where a

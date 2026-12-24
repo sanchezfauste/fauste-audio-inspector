@@ -5,11 +5,14 @@
 //! is one file, `locales/<tag>/main.ftl`, and one entry in [`LOCALES`].
 
 mod explain;
+mod figures;
+mod terms;
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 use unic_langid::LanguageIdentifier;
 
 pub use explain::{Evidence, Explanation};
+pub use terms::Piece;
 
 /// A language of the application.
 #[derive(Debug)]

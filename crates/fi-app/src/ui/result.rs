@@ -1,0 +1,166 @@
+//! The result of one track, explained.
+
+use egui::{FontFamily, RichText, Sense, Ui};
+use fi_text::{Evidence, Explanation, Texts, Value};
+
+use super::list::file_name;
+use super::look::look;
+use super::theme;
+use crate::session::{Track, TrackId, TrackState};
+
+/// The texts of the result on show, written once.
+pub struct Shown {
+    pub id: TrackId,
+    pub explanation: Explanation,
+    integrity: String,
+    format: String,
+    figures: Vec<(String, String)>,
+}
+
+impl Shown {
+    pub fn new(texts: &Texts, track: &Track) -> Option<Self> {
+        let TrackState::Done(report) = &track.state else {
+            return None;
+        };
+        let integrity = Value::Text(texts.integrity(report));
+        Some(Self {
+            id: track.id,
+            explanation: texts.explain(report),
+            integrity: texts.get("app-integrity", &[("result", integrity)]),
+            format: texts.format(&report.info),
+            figures: texts.figures(report),
+        })
+    }
+}
+
+/// What the person asked for.
+pub enum Asked {
+    Remove,
+    /// To see this evidence.
+    See(Evidence),
+}
+
+pub fn show(ui: &mut Ui, texts: &Texts, track: &Track, shown: Option<&Shown>) -> Option<Asked> {
+    let mut asked = None;
+    let look = look(texts, &track.state);
+    ui.horizontal(|ui| {
+        // The button first, from the right, so that a long name cannot push
+        // it out of the window.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let remove = ui.button(egui_phosphor::regular::TRASH).on_hover_text(
+                texts.get("app-remove", &[]) + ". " + &texts.get("app-remove-help", &[]),
+            );
+            let label = texts.get("app-remove", &[]);
+            remove.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+            if remove.clicked() {
+                asked = Some(Asked::Remove);
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let name = RichText::new(file_name(&track.path)).size(18.0);
+                let name = name.family(FontFamily::Name(theme::SEMIBOLD.into()));
+                ui.add(egui::Label::new(name).truncate())
+                    .on_hover_text(track.path.display().to_string());
+            });
+        });
+    });
+    if let Some(shown) = shown {
+        ui.label(RichText::new(&shown.format).color(theme::NEUTRAL_400));
+    }
+    ui.add_space(10.0);
+    ui.horizontal(|ui| {
+        let icon = RichText::new(look.icon).size(28.0).color(look.color);
+        ui.label(icon.family(FontFamily::Name(theme::ICONS_FILL.into())));
+        let words = RichText::new(&look.words).size(22.0).color(look.color);
+        ui.label(words.family(FontFamily::Name(theme::SEMIBOLD.into())));
+    });
+    ui.add_space(6.0);
+    let Some(shown) = shown else {
+        let text = match &track.state {
+            TrackState::NotOpened(error) => texts.error(error),
+            TrackState::Crashed => texts.get("error-crashed", &[]),
+            TrackState::Cancelled => texts.get("app-cancelled-text", &[]),
+            TrackState::Waiting | TrackState::Done(_) => texts.get("app-waiting-text", &[]),
+        };
+        ui.label(text);
+        return asked;
+    };
+    let explanation = &shown.explanation;
+    for line in &explanation.summary {
+        sentence(ui, texts, line);
+    }
+    ui.label(RichText::new(&shown.integrity).color(theme::NEUTRAL_400));
+    ui.add_space(8.0);
+    if !explanation.evidence.is_empty() {
+        part(ui, texts, "heading-why", true, |ui| {
+            for evidence in &explanation.evidence {
+                sentence(ui, texts, &evidence.text);
+                if !evidence.ranges.is_empty() {
+                    let see = ui.button(texts.get("app-show", &[]));
+                    if see.on_hover_text(texts.get("app-show-help", &[])).clicked() {
+                        asked = Some(Asked::See(evidence.clone()));
+                    }
+                }
+                ui.add_space(6.0);
+            }
+        });
+    }
+    for (heading, lines) in [
+        ("heading-alternatives", &explanation.alternatives),
+        ("heading-advice", &explanation.advice),
+        ("heading-limits", &explanation.limits),
+        ("heading-calibration", &explanation.calibration),
+    ] {
+        if !lines.is_empty() {
+            part(ui, texts, heading, false, |ui| {
+                for line in lines {
+                    sentence(ui, texts, line);
+                    ui.add_space(4.0);
+                }
+            });
+        }
+    }
+    part(ui, texts, "heading-figures", false, |ui| {
+        egui::Grid::new("figures").num_columns(2).show(ui, |ui| {
+            for (name, value) in &shown.figures {
+                ui.label(RichText::new(name).color(theme::NEUTRAL_400));
+                ui.label(value);
+                ui.end_row();
+            }
+        });
+    });
+    asked
+}
+
+/// A part that can be folded.
+fn part(ui: &mut Ui, texts: &Texts, heading: &str, open: bool, add: impl FnOnce(&mut Ui)) {
+    let title = RichText::new(texts.get(heading, &[])).size(15.0);
+    let title = title.family(FontFamily::Name(theme::MEDIUM.into()));
+    egui::CollapsingHeader::new(title)
+        .id_salt(heading)
+        .default_open(open)
+        .show(ui, add);
+}
+
+/// A sentence whose technical terms explain themselves, on hover and with
+/// the keyboard.
+pub fn sentence(ui: &mut Ui, texts: &Texts, text: &str) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for piece in texts.terms(text) {
+            let Some(help) = piece.help else {
+                ui.label(piece.text);
+                continue;
+            };
+            let term = RichText::new(piece.text)
+                .underline()
+                .color(theme::ACCENT_300);
+            let label = egui::Label::new(term).sense(Sense::focusable_noninteractive());
+            let response = ui.add(label);
+            if response.has_focus() {
+                response.show_tooltip_text(&help);
+            } else {
+                response.on_hover_text(help);
+            }
+        }
+    });
+}

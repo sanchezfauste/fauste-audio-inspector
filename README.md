@@ -22,8 +22,8 @@ the graphs and the figures. Everything runs on your computer, and your files
 are never modified.
 
 > **In development: there is nothing to install yet.** Built from source, the
-> command `fauste-inspect` already says whether files are damaged and whether
-> they show a lossy origin; the window comes next. The detectors have been
+> window and the command `fauste-inspect` already say whether files are damaged
+> and whether they show a lossy origin. The detectors have been
 > [measured](docs/technical/calibration.md) on recordings by one artist only;
 > see the [Roadmap](#roadmap).
 
@@ -77,6 +77,7 @@ itself. No system package is needed besides a C linker:
 git clone https://github.com/sanchezfauste/fauste-audio-inspector.git
 cd fauste-audio-inspector
 cargo test --workspace
+cargo run --release -p fi-app      # the window
 ```
 
 ## Develop
@@ -91,6 +92,7 @@ cargo test --workspace
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
 | [`fi-text`](crates/fi-text) | Explains results in plain words, in English and Spanish |
 | [`fi-cli`](crates/fi-cli) | The command `fauste-inspect` |
+| [`fi-app`](crates/fi-app) | The window, `fauste-audio-inspector` |
 | [`fi-calibration`](crates/fi-calibration) | Developer tool: measures the detectors on reference recordings |
 
 ### Everyday commands
@@ -102,7 +104,9 @@ cargo test --workspace                                 # all tests: no audio dev
 cargo deny check                                       # licences, advisories, sources
 git config core.hooksPath .githooks                    # enable the Conventional Commits hook
 
-# Examine your own files; --why explains each result in full
+# Examine your own files in the window, or as a command (--why explains each
+# result in full)
+cargo run --release -p fi-app
 cargo run --release -p fi-cli -- --why <files or folders>
 ```
 

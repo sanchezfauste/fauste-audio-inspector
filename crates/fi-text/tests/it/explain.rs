@@ -593,3 +593,84 @@ fn no_combination_contradicts_itself() {
     }
     assert_eq!(seen, 288);
 }
+
+#[test]
+fn the_format_is_said_as_people_write_it() {
+    let texts = Texts::new("en-US");
+    let mut info = report().info;
+    assert_eq!(texts.format(&info), "FLAC · 44.1 kHz · 16 bits");
+    info.codec = Codec::Mp3;
+    info.format = None;
+    assert_eq!(texts.format(&info), "MP3 · 44.1 kHz");
+    info.codec = Codec::Pcm;
+    info.format = Some(SampleFormat::Float);
+    info.sample_rate = 96_000;
+    assert_eq!(texts.format(&info), "PCM · 96 kHz · float");
+}
+
+#[test]
+fn figures_say_what_was_measured() {
+    let figures = Texts::new("en-US").figures(&lossy(Level::Suspicious));
+    let value = |name: &str| {
+        let found = figures.iter().find(|(n, _)| n == name);
+        found.unwrap_or_else(|| panic!("{name}")).1.as_str()
+    };
+    assert_eq!(value("Length"), "3:20");
+    assert_eq!(value("Cutoff frequency"), "16.0 kHz, falls 50 dB");
+    assert_eq!(value("Codec framing"), "MP3, score 40.0");
+    assert_eq!(value("High-frequency holes"), "not found");
+    assert_eq!(value("Upsampling"), "not examined");
+    assert_eq!(value("Effective bits"), "16 of 16");
+    assert_eq!(value("Checksum"), "matches");
+}
+
+#[test]
+fn terms_are_found_inside_sentences() {
+    for tag in ["en-US", "es-ES"] {
+        let texts = Texts::new(tag);
+        let sentence = &texts.explain(&lossy(Level::AlmostCertain)).evidence[0].text;
+        let pieces = texts.terms(sentence);
+        let whole: String = pieces.iter().map(|piece| piece.text).collect();
+        assert_eq!(&whole, sentence);
+        let explained: Vec<&str> = pieces
+            .iter()
+            .filter(|piece| piece.help.is_some())
+            .map(|piece| piece.text)
+            .collect();
+        assert_eq!(explained.len(), 2, "{explained:?}");
+        assert!(explained.contains(&"kHz"), "{explained:?}");
+    }
+    // Inside another word it is not the term.
+    let english = Texts::new("en-US");
+    let pieces = english.terms("glossy bitsy masterful");
+    assert!(pieces.iter().all(|piece| piece.help.is_none()));
+}
+
+#[test]
+fn the_marks_of_an_axis_say_their_time() {
+    let texts = Texts::new("en-US");
+    let time = |seconds, step| texts.time(seconds, step);
+    assert_eq!(time(0.0, 10.0), "0:00");
+    assert_eq!(time(70.0, 10.0), "1:10");
+    // Sums of steps are not exact.
+    assert_eq!(time(0.1 * 3.0, 0.1), "0:00.3");
+    assert_eq!(time(12.0 - 1e-9, 0.5), "0:12.0");
+    assert_eq!(time(59.99, 0.01), "0:59.99");
+}
+
+#[test]
+fn a_check_that_was_not_made_has_no_result() {
+    let mut report = lossy(Level::NoIndications);
+    report.lossy = fi_model::LossyEvidence::default();
+    report.coverage.framing.parts = 0;
+    report.coverage.cutoff.parts = 0;
+    report.coverage.holes.parts = 0;
+    report.outcome.checksum = fi_model::Checksum::Absent;
+    let figures = Texts::new("en-US").figures(&report);
+    for name in ["Cutoff frequency", "Codec framing", "High-frequency holes"] {
+        let found = figures.iter().find(|(n, _)| n == name).unwrap();
+        assert_eq!(found.1, "not examined", "{name}");
+    }
+    let found = figures.iter().find(|(n, _)| n == "Checksum").unwrap();
+    assert_eq!(found.1, "could not be compared");
+}

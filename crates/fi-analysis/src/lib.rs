@@ -9,6 +9,7 @@ mod framing;
 mod holes;
 mod part;
 mod pool;
+mod spectrogram;
 mod spectrum;
 mod thresholds;
 
@@ -18,6 +19,7 @@ pub use framing::{FramingDetector, PartFraming, combine_framing};
 pub use holes::{HoleDetector, PartHoles, combine_holes};
 pub use part::Part;
 pub use pool::{Job, JobResult, Pool};
+pub use spectrogram::{Spectrogram, spectrogram};
 pub use spectrum::{
     PartCutoff, PartSpectrum, PartWall, SpectrumDetector, combine_cutoffs, combine_walls,
 };

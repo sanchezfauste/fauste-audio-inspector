@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- A spectrum whose highest part is missing, and the line where it stops. -->
+  <rect width="256" height="256" fill="#171923"/>
+  <g fill="#8b7cf0">
+    <rect x="28" y="60" width="24" height="164"/>
+    <rect x="60" y="84" width="24" height="140"/>
+    <rect x="92" y="72" width="24" height="152"/>
+    <rect x="124" y="104" width="24" height="120"/>
+  </g>
+  <g fill="#3b3a5c">
+    <rect x="172" y="180" width="24" height="44"/>
+    <rect x="204" y="196" width="24" height="28"/>
+  </g>
+  <rect x="156" y="32" width="8" height="192" fill="#f5b82e"/>
+</svg>
