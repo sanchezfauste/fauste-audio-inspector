@@ -255,6 +255,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fi-app"
+version = "0.1.0"
+dependencies = [
+ "fi-analysis",
+ "fi-decode",
+ "fi-model",
+ "fi-text",
+ "tempfile",
+]
+
+[[package]]
 name = "fi-calibration"
 version = "0.1.0"
 dependencies = [
