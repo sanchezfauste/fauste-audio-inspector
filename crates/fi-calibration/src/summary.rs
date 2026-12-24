@@ -21,8 +21,8 @@ impl Row {
     }
 }
 
-/// Set, class and question of a table.
-type Key = (String, String, &'static str);
+/// Set, class, version of the thresholds and question of a table.
+type Key = (String, String, String, &'static str);
 
 const LEVELS: [&str; 4] = [
     "AlmostCertain",
@@ -32,7 +32,7 @@ const LEVELS: [&str; 4] = [
 ];
 
 /// Markdown tables of the overall result, lossy origin and upsampling, by
-/// set and class, with 95 % intervals for "suspicious or more". Versions that
+/// set, class and version of the thresholds, with 95 % intervals for "suspicious or more". Versions that
 /// a question does not apply to are left out.
 pub fn summary(results: &str) -> String {
     let mut lines = results.lines();
@@ -47,7 +47,8 @@ pub fn summary(results: &str) -> String {
                 .unwrap_or_default()
         };
         for question in ["headline", "lossy_origin", "upsampled"] {
-            let key = (get("set").to_owned(), get("class").to_owned(), question);
+            let [set, class, version] = ["set", "class", "thresholds"].map(|c| get(c).to_owned());
+            let key = (set, class, version, question);
             let rows = tables.entry(key).or_default();
             let variant = get("variant");
             let at = rows.iter().position(|(name, _)| name == variant);
@@ -75,13 +76,16 @@ pub fn summary(results: &str) -> String {
     }
     tables
         .iter_mut()
-        .map(|((set, class, question), rows)| {
+        .map(|((set, class, version, question), rows)| {
             rows.retain(|(_, row)| row.errors > 0 || row.is_assessed());
             rows.sort_by_key(|(name, _)| order(name));
             if rows.is_empty() {
                 return String::new();
             }
-            table(set, class, question, rows)
+            table(
+                &format!("{question}, {class}, {set} set, thresholds {version}"),
+                rows,
+            )
         })
         .collect()
 }
@@ -93,9 +97,9 @@ fn order(name: &str) -> usize {
     at.unwrap_or(all.len())
 }
 
-fn table(set: &str, class: &str, question: &str, rows: &[(String, Row)]) -> String {
+fn table(title: &str, rows: &[(String, Row)]) -> String {
     let mut out = format!(
-        "\n### {question}, {class}, {set} set\n\n\
+        "\n### {title}\n\n\
          | Version | Tracks | Albums | Almost certain | Suspicious | No indications | Not assessed | Suspicious or more, 95 % interval | Errors |\n\
          |---|---|---|---|---|---|---|---|---|\n"
     );
@@ -141,7 +145,8 @@ pub fn interval(albums: &[(u32, u32)]) -> (f64, f64) {
     }
     // Where every album agrees, drawing again shows no spread. What they
     // agree on can still fail in the next album: this is the exact limit
-    // for that many.
+    // for that many. One exception must not look safer than none, so the
+    // interval always reaches at least that far.
     let unseen = 1.0 - 0.05f64.powf(1.0 / count as f64);
     if found == 0 {
         return (0.0, unseen);
@@ -168,5 +173,5 @@ pub fn interval(albums: &[(u32, u32)]) -> (f64, f64) {
         let index = (share * (DRAWS - 1) as f64).round() as usize;
         shares.get(index).copied().unwrap_or(0.0)
     };
-    (at(0.025), at(0.975))
+    (at(0.025).min(1.0 - unseen), at(0.975).max(unseen))
 }

@@ -80,3 +80,28 @@ fn a_question_that_does_not_apply_is_left_out() {
     assert!(!table.contains("### upsampled"), "{table}");
     assert!(table.contains("### lossy_origin"), "{table}");
 }
+
+#[test]
+fn one_exception_does_not_narrow_the_interval() {
+    let (low, high) = interval(&[(1, 13), (0, 12), (0, 12), (0, 12), (0, 12)]);
+    assert_eq!(low, 0.0);
+    assert!(high >= 0.45, "{high}");
+    let (low, high) = interval(&[(12, 13), (12, 12), (12, 12), (12, 12), (12, 12)]);
+    assert!(low <= 0.55, "{low}");
+    assert_eq!(high, 1.0);
+}
+
+#[test]
+fn versions_of_the_thresholds_are_not_mixed() {
+    let old = results(&[(2, "original", "Suspicious")]);
+    let new = results(&[(2, "original", "NoIndications")]).replace("\t1\tok", "\t2\tok");
+    let both = old + new.split_once('\n').unwrap().1;
+    let table = summary(&both);
+    let rows: Vec<&str> = table
+        .split("\n### ")
+        .filter(|t| t.starts_with("lossy_origin"))
+        .collect();
+    assert_eq!(rows.len(), 2, "{table}");
+    assert!(rows[0].contains("thresholds 1") && rows[0].contains("| original | 1 | 1 |"));
+    assert!(rows[1].contains("thresholds 2") && rows[1].contains("| original | 1 | 1 |"));
+}

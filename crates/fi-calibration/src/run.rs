@@ -198,12 +198,14 @@ pub fn run(
 }
 
 /// Opens a results file for appending, and lists what it has. A last line
-/// that was cut is removed.
+/// that was cut is removed; Windows only allows that in a file opened for
+/// writing, not for appending.
 fn open(path: &Path) -> std::io::Result<(File, HashSet<String>)> {
     let mut file = OpenOptions::new()
         .read(true)
-        .append(true)
+        .write(true)
         .create(true)
+        .truncate(false)
         .open(path)?;
     let mut text = String::new();
     file.read_to_string(&mut text)?;

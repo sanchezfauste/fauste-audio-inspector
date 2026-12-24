@@ -18,8 +18,8 @@ pub enum Variant {
     Padded,
     /// Coded at 48 kHz, as the sound of a video is.
     LossyAt48(Encoder),
-    /// A steep low-pass at this frequency and nothing else, as some masters
-    /// have, at this sample rate. It must never be more than suspicious.
+    /// A steep low-pass at this frequency, as some masters have, at this
+    /// sample rate: raised to it with a steep filter if it is not 44.1 kHz. It must never be more than suspicious.
     Filtered(u32, u32),
 }
 
@@ -45,7 +45,8 @@ pub enum Disguise {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Resampler {
-    /// A long filter, which leaves nothing above the old highest frequency.
+    /// A long filter, which leaves nothing above the old highest frequency
+    /// unless the peaks clip.
     Steep,
     /// The default one of `ffmpeg`: short, it lets a mirror image of the
     /// highest sounds through.
