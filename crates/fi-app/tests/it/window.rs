@@ -8,7 +8,7 @@ use fi_app::settings::Settings;
 use fi_app::ui::{InspectorApp, theme};
 use tempfile::{TempDir, tempdir};
 
-use crate::support::{idle, wav};
+use crate::support::{idle, light_wav, wav};
 
 type Window = Harness<'static, InspectorApp>;
 
@@ -224,9 +224,11 @@ fn long_names_do_not_break_the_layout() {
     assert!(button.rect().width() > 10.0);
 }
 
-/// A window with one minute of noise and its spectrogram.
+/// A window with half a minute of noise and its spectrogram.
 fn with_spectrogram() -> (Window, TempDir, PathBuf) {
-    let (dir, path) = folder(&["1.wav"], 60.0);
+    let dir = tempdir().unwrap();
+    let path = dir.path().to_owned();
+    std::fs::write(path.join("1.wav"), light_wav(30.0)).unwrap();
     let mut window = window("en-US");
     add(&mut window, path.clone(), 1);
     ready(&mut window);
@@ -253,7 +255,7 @@ fn the_readout_gives_time_frequency_and_level() {
     window.hover_at(picture.center());
     window.run_steps(3);
     assert!(
-        says(&window, "0:30.0 · 11.0 kHz · −"),
+        says(&window, "0:15.0 · 22.1 kHz · −"),
         "{:?}",
         texts(&window)
     );
@@ -279,7 +281,7 @@ fn keys_do_what_the_wheel_does() {
     assert!(range(&window).start > near.start);
     window.key_press(Key::PageUp);
     window.run_steps(2);
-    assert!(window.state().picture().view().unwrap().hz_at(1.0) < 22_050.0);
+    assert!(window.state().picture().view().unwrap().hz_at(1.0) < 44_100.0);
     window.key_press(Key::Num0);
     window.run_steps(2);
     assert_eq!(range(&window), whole);
@@ -314,7 +316,7 @@ fn a_newer_zoom_replaces_the_older() {
     let picture = window.state().picture();
     let (view, detail) = (picture.view().unwrap().range(), picture.detail().unwrap());
     assert!(detail.start <= view.start && detail.end >= view.end);
-    assert!(detail.end - detail.start < 60 * 44_100 / 4, "{detail:?}");
+    assert!(detail.end - detail.start < 30 * 88_200 / 4, "{detail:?}");
 }
 
 #[test]
@@ -332,8 +334,10 @@ fn a_missing_file_is_said_and_the_result_stays() {
 
 #[test]
 fn another_track_brings_its_own_spectrogram() {
-    let (_dir, path) = folder(&["1.wav"], 20.0);
-    std::fs::write(path.join("2.wav"), wav(10.0)).unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path().to_owned();
+    std::fs::write(path.join("1.wav"), light_wav(20.0)).unwrap();
+    std::fs::write(path.join("2.wav"), light_wav(10.0)).unwrap();
     let mut window = window("en-US");
     add(&mut window, path, 2);
     ready(&mut window);
@@ -341,7 +345,7 @@ fn another_track_brings_its_own_spectrogram() {
     window.run_steps(2);
     ready(&mut window);
     let view = window.state().picture().view().unwrap();
-    assert_eq!(view.range().end, 441_000);
+    assert_eq!(view.range().end, 882_000);
 }
 
 #[test]
@@ -447,7 +451,7 @@ fn a_closer_look_that_fails_leaves_the_picture() {
 #[test]
 fn a_file_that_got_shorter_is_not_read_for_ever() {
     let (mut window, _dir, path) = with_spectrogram();
-    std::fs::write(path.join("1.wav"), wav(5.0)).unwrap();
+    std::fs::write(path.join("1.wav"), light_wav(5.0)).unwrap();
     zoom_in(&mut window, 4);
     ready(&mut window);
 }

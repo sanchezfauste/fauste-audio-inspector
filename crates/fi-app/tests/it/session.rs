@@ -6,11 +6,18 @@ use std::time::{Duration, Instant};
 use fi_app::session::{Session, TrackState};
 use tempfile::{TempDir, tempdir};
 
-use crate::support::{idle, until, wav};
+use crate::support::{idle, light_wav, until, wav};
 
 fn folder(files: usize, seconds: f32) -> (TempDir, PathBuf) {
+    folder_of(files, wav(seconds))
+}
+
+fn light_folder(files: usize, seconds: f32) -> (TempDir, PathBuf) {
+    folder_of(files, light_wav(seconds))
+}
+
+fn folder_of(files: usize, wav: Vec<u8>) -> (TempDir, PathBuf) {
     let dir = tempdir().unwrap();
-    let wav = wav(seconds);
     for n in 1..=files {
         std::fs::write(dir.path().join(format!("{n}.wav")), &wav).unwrap();
     }
@@ -29,7 +36,7 @@ fn names(session: &Session) -> Vec<String> {
 
 #[test]
 fn results_arrive_without_waiting() {
-    let (_dir, path) = folder(3, 20.0);
+    let (_dir, path) = light_folder(3, 20.0);
     let woken = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&woken);
     let mut session = Session::new(Some(2), move || {
@@ -69,7 +76,7 @@ fn the_same_folder_twice_adds_nothing() {
 
 #[test]
 fn a_removed_track_does_not_come_back_until_it_is_added() {
-    let (_dir, path) = folder(3, 20.0);
+    let (_dir, path) = light_folder(3, 20.0);
     let mut session = session();
     session.add(vec![path.clone()]);
     until(&mut session, |s| s.tracks().len() == 3);
@@ -158,7 +165,7 @@ fn dropping_the_session_ends_its_jobs() {
 
 #[test]
 fn analysing_leaves_the_file_unchanged() {
-    let (_dir, path) = folder(1, 5.0);
+    let (_dir, path) = light_folder(1, 5.0);
     let file = path.join("1.wav");
     let state = || {
         let meta = std::fs::metadata(&file).unwrap();
@@ -176,7 +183,7 @@ fn analysing_leaves_the_file_unchanged() {
 
 #[test]
 fn a_cancelled_file_is_analysed_when_it_is_added_again() {
-    let (_dir, path) = folder(6, 20.0);
+    let (_dir, path) = light_folder(6, 20.0);
     let mut session = Session::new(Some(1), || {}).unwrap();
     session.add(vec![path.clone()]);
     until(&mut session, |s| s.tracks().len() == 6);

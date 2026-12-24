@@ -27,7 +27,8 @@ module per topic. Pure rules in `fi-model` have one test each.
 - **Coverage.** CI runs the whole suite, and then a second time to measure
   coverage without the heaviest tests of `fi-analysis`: counting every step
   makes the transforms over twenty times slower. A new test that analyses
-  many seconds of audio goes on that list in `ci.yml`.
+  many seconds of audio goes on that list in `ci.yml`. The tests of the window
+  use 88.2 kHz audio instead, where the heaviest detector has nothing to do.
 - **Fixtures.** `crates/fi-decode/tests/fixtures/` holds half a second of a
   synthetic signal in every format. Its README has the commands that made it.
 - **Reference recordings** are never committed (spec §6.1).
