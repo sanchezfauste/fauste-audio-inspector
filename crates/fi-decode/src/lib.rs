@@ -76,6 +76,8 @@ pub struct Decoder {
     /// Where the next block starts.
     position: u64,
     decoded_frames: u64,
+    /// The stream was read to its end.
+    ended: bool,
 }
 
 impl Decoder {
@@ -99,6 +101,7 @@ impl Decoder {
             samples: Samples::Int(Vec::new()),
             position: 0,
             decoded_frames: 0,
+            ended: false,
             format,
         })
     }
@@ -111,7 +114,14 @@ impl Decoder {
     /// is a fault in the outcome, not an error here.
     pub fn next_block(&mut self) -> Option<Block<'_>> {
         loop {
-            let packet = self.format.next_packet().ok().flatten()?;
+            let packet = match self.format.next_packet() {
+                Ok(Some(packet)) => packet,
+                Ok(None) => {
+                    self.ended = true;
+                    return None;
+                }
+                Err(_) => return None,
+            };
             if packet.track_id != self.track_id {
                 continue;
             }
@@ -134,9 +144,18 @@ impl Decoder {
         }
     }
 
-    pub fn finish(self) -> Outcome {
+    pub fn finish(mut self) -> Outcome {
+        // A checksum covers the whole stream: a part of it proves nothing.
+        let verified = self
+            .ended
+            .then(|| self.decoder.finalize().verify_ok)
+            .flatten();
         Outcome {
-            checksum: Checksum::Absent,
+            checksum: match verified {
+                Some(true) => Checksum::Match,
+                Some(false) => Checksum::Mismatch,
+                None => Checksum::Absent,
+            },
             decoded_frames: self.decoded_frames,
             faults: Vec::new(),
             faults_omitted: 0,

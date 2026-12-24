@@ -1,8 +1,9 @@
 //! Writers for test files, and a decoder that collects a whole file.
 
+pub mod flac;
 pub mod wav;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use fi_decode::{Decoder, Outcome, Samples};
 use fi_model::{DecodeFault, StreamInfo};
@@ -63,5 +64,27 @@ pub fn justified(channels: &[Vec<i32>], bits: u32) -> Vec<Vec<i32>> {
     channels
         .iter()
         .map(|c| c.iter().map(|v| v << (32 - bits)).collect())
+        .collect()
+}
+
+/// A committed test file (see `tests/fixtures/README.md`).
+pub fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
+}
+
+/// Repeatable noise over the full range of `bits`, right-justified.
+pub fn noise(seed: u64, bits: u8, channels: usize, frames: usize) -> Vec<Vec<i32>> {
+    let mut state = seed | 1;
+    let mut next = || {
+        // xorshift64
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state as i32) >> (32 - u32::from(bits))
+    };
+    (0..channels)
+        .map(|_| (0..frames).map(|_| next()).collect())
         .collect()
 }
