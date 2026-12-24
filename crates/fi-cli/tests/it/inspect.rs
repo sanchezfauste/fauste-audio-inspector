@@ -23,12 +23,15 @@ fn text(output: &Output) -> String {
 /// One second of noise: too short to be assessed, but healthy.
 fn wav() -> Vec<u8> {
     let mut state = 1u32;
-    let data: Vec<u8> = (0..44_100 * 4)
+    let mut data: Vec<u8> = (0..44_100 * 4)
         .map(|_| {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (state >> 24) as u8
         })
         .collect();
+    // It ends in silence, so that it is not cut.
+    let end = data.len() - 4000;
+    data[end..].fill(0);
     let mut out = b"RIFF".to_vec();
     out.extend((36 + data.len() as u32).to_le_bytes());
     out.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
@@ -190,7 +193,8 @@ fn files_of_several_folders_can_be_told_apart() {
 fn track(seed: u32) -> Vec<u8> {
     let mut wav = wav();
     let mut state = seed;
-    for byte in &mut wav[44..] {
+    let end = wav.len() - 4000;
+    for byte in &mut wav[44..end] {
         state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         *byte = (state >> 24) as u8;
     }
@@ -285,4 +289,23 @@ fn invisible_marks_and_line_separators_are_not_printed() {
     let (_dir, path) = folder(&[("a\u{61c}\u{2028}b.wav", &wav[..])]);
     let text = text(&inspect(&[], &[&path]));
     assert!(text.starts_with("a\u{fffd}\u{fffd}b.wav"), "{text:?}");
+}
+
+#[test]
+fn damage_in_the_sound_is_worth_a_listen_and_no_error() {
+    let mut skips = track(5);
+    // 10 ms of silence in the middle.
+    skips[80_044..80_044 + 1764].fill(0);
+    // And no silence at the end.
+    let end = skips.len();
+    skips.copy_within(44..4044, end - 4000);
+    let (_dir, path) = folder(&[("1.wav", &skips)]);
+    let output = inspect(&[], &[&path]);
+    let text = text(&output);
+    assert!(text.contains("falls to complete silence"), "{text}");
+    assert!(
+        text.contains("stops suddenly at the end of: 1.wav"),
+        "{text}"
+    );
+    assert_eq!(output.status.code(), Some(0), "{text}");
 }

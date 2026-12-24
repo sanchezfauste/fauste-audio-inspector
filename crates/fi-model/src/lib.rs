@@ -2,6 +2,7 @@
 //! No I/O, no threads.
 
 mod calibration;
+mod damage;
 mod evidence;
 mod integrity;
 mod rip;
@@ -9,6 +10,7 @@ mod stream;
 mod verdict;
 
 pub use calibration::{CALIBRATION, Calibration};
+pub use damage::{Damage, Finding, Marks, is_cut_at_end};
 pub use evidence::{
     BandHoles, CodecFamily, Cutoff, EffectiveBits, Framing, LossyEvidence, RateWall, Share,
 };

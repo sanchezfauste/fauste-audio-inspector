@@ -59,6 +59,31 @@ pub const RATE_WALL_REACH: (f32, f32) = (0.94, 1.01);
 /// D4: a band is empty below this level over rounding noise to 16 bits.
 pub const EMPTY_MAX_DB: f32 = 6.0;
 
+/// D6: how long a dropout lasts. Shorter is not heard; longer is a pause.
+pub const DROPOUT_MIN_MS: usize = 1;
+pub const DROPOUT_MAX_MS: usize = 500;
+/// D6: the sound right before and after, with full scale at 1: -50 dBFS.
+pub const DROPOUT_SOUND: f32 = 3.2e-3;
+/// D7: how many equal samples in a row at 44.1 kHz, in proportion above.
+pub const STUCK_MIN_FRAMES: usize = 32;
+/// D7: nearer to the peak of its channel than this, it is clipping.
+pub const STUCK_MAX_PEAK: f32 = 0.8;
+/// D7: how much the wave moves around, from sample to sample. A slow quiet
+/// wave stays at one value by itself.
+pub const STUCK_MIN_MOTION: f32 = 2.5e-4;
+/// D8: how far the sample is from where its neighbours put it.
+pub const CLICK_MIN: f32 = 0.02;
+/// D8: how many times that of any other sample around, and how far that is.
+pub const CLICK_CLEARANCE: f32 = 10.0;
+pub const CLICK_REACH: usize = 64;
+/// D9: the sound in the first and last 10 ms: -40 and -30 dBFS.
+pub const CUT_START: f32 = 1e-2;
+pub const CUT_END: f32 = 3.2e-2;
+/// D9: how much of the sound just before is left, if it does not fade.
+pub const CUT_FADE: f32 = 0.5;
+/// Places kept of each kind; the rest are counted.
+pub const MARKS_KEPT: usize = 16;
+
 /// Parts of a track: one every so many seconds, or closer together in short
 /// tracks to have about this many.
 pub const PART_SECONDS: u64 = 10;

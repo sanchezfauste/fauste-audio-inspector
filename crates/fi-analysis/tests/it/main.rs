@@ -4,6 +4,7 @@
 
 mod analyze;
 mod bits;
+mod damage;
 mod framing;
 mod spectrogram;
 mod spectrum;

@@ -24,6 +24,7 @@ fn album(papers: Vec<Checked>) -> Album {
         tracks: (1..=12).map(track).collect(),
         papers,
         coherence: Coherence::default(),
+        cut_at_end: Vec::new(),
     }
 }
 
@@ -222,4 +223,13 @@ fn tracks_that_are_not_in_a_log_are_not_an_accusation() {
     let said = explain(vec![paper("a.log", result(RipVerdict::NotFound))]);
     assert_eq!(said.headline, "Nothing to compare");
     assert!(said.lines[0].contains("proves nothing"), "{:?}", said.lines);
+}
+
+#[test]
+fn a_cut_at_the_end_is_worth_a_listen() {
+    let mut album = album(vec![]);
+    album.cut_at_end = vec![4];
+    let said = Texts::new("en-US").explain_album(&album).unwrap();
+    assert_eq!(said.headline, "Worth a listen");
+    assert!(said.lines[0].contains("05.flac"), "{:?}", said.lines);
 }

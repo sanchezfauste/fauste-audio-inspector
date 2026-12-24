@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
 use fi_dsp::RipSums;
 use fi_model::{
-    EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, RateWall, Reason,
+    Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, RateWall, Reason,
     SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin, upsampled,
 };
 
@@ -14,8 +14,9 @@ use crate::thresholds::{
     MIN_ASSESSED_PARTS, MIN_SECONDS, PART_SECONDS, THRESHOLDS_VERSION, TRUST, USUAL_PARTS,
 };
 use crate::{
-    BitCounter, FramingDetector, HoleDetector, Part, PartCutoff, PartFraming, PartHoles, PartWall,
-    SpectrumDetector, combine_cutoffs, combine_framing, combine_holes, combine_walls,
+    BitCounter, DamageDetector, FramingDetector, HoleDetector, Part, PartCutoff, PartFraming,
+    PartHoles, PartWall, SpectrumDetector, combine_cutoffs, combine_framing, combine_holes,
+    combine_walls,
 };
 
 /// What the analysis of one file showed.
@@ -37,6 +38,8 @@ pub struct Report {
     /// What each part showed, in order.
     pub parts: Vec<PartFindings>,
     pub thresholds_version: u32,
+    /// Damage in the sound. Not looked for in lossy files.
+    pub damage: Option<Damage>,
     /// Only for CD audio read without faults.
     pub sums: Option<TrackSums>,
 }
@@ -86,6 +89,8 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
     // to check.
     let lossless = info.codec.is_lossless() == Some(true);
     let mut track = lossless.then(|| Track::new(&info));
+    let channels = usize::from(info.channels);
+    let mut damage = lossless.then(|| DamageDetector::new(info.sample_rate, channels));
     let mut sums = is_cd_audio(&info).then(RipSums::default);
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -100,6 +105,9 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
             for (left, right) in left.iter().zip(right) {
                 sums.add([left, right].map(|sample| (sample >> 16) as i16));
             }
+        }
+        if let Some(damage) = &mut damage {
+            damage.add(block.start, block.samples);
         }
         if let Some(track) = &mut track {
             track.add(block.start, block.samples);
@@ -120,6 +128,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
     };
     let sums = sums.filter(|_| outcome.faults.is_empty() && outcome.decoded_frames > 0);
     Ok(Some(Report {
+        damage: damage.map(DamageDetector::finish),
         sums: sums.map(RipSums::finish),
         limits: limits(&info, &findings),
         headline: headline(

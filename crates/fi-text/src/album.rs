@@ -23,6 +23,7 @@ pub struct AlbumExplanation {
 /// From the one that says least to the one that says most.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Result {
+    CutAtEnd,
     NotAlike,
     Nothing,
     FilesMatch,
@@ -51,6 +52,11 @@ impl Texts {
             };
             lines.push(self.get(message, &[("tracks", Text(names(album, tracks)))]));
         }
+        if !album.cut_at_end.is_empty() {
+            worst = worst.max(Some(Result::CutAtEnd));
+            let tracks = Text(names(album, &album.cut_at_end));
+            lines.push(self.get("album-cut-at-end", &[("tracks", tracks)]));
+        }
         let (headline, note) = match worst? {
             Result::AudioDiffers => ("album-differs", Some("album-differs-note")),
             Result::AudioMatches => ("album-matches", Some("album-matches-note")),
@@ -58,6 +64,7 @@ impl Texts {
             Result::FilesDiffer => ("album-files-differ", Some("album-files-differ-note")),
             Result::FilesMatch => ("album-matches", None),
             Result::Nothing => ("album-nothing", None),
+            Result::CutAtEnd => ("heading-listen", None),
             Result::NotAlike => ("album-not-alike", None),
         };
         Some(AlbumExplanation {

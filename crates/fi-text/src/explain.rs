@@ -3,8 +3,8 @@
 use fi_analysis::{Limit, Report};
 use fi_decode::OpenError;
 use fi_model::{
-    CALIBRATION, Checksum, Codec, CodecFamily, DecodeFault, FrameRange, Headline, Integrity, Level,
-    Reason, SampleFormat, Share,
+    CALIBRATION, Checksum, Codec, CodecFamily, DecodeFault, Finding, FrameRange, Headline,
+    Integrity, Level, Reason, SampleFormat, Share,
 };
 
 use crate::Texts;
@@ -22,6 +22,9 @@ pub struct Explanation {
     /// say.
     pub summary: Vec<String>,
     pub evidence: Vec<Evidence>,
+    /// Places worth a listen: they may be damage, and do not change the
+    /// result.
+    pub listen: Vec<Evidence>,
     /// What else could explain it.
     pub alternatives: Vec<String>,
     /// What can be done.
@@ -48,6 +51,7 @@ impl Texts {
             headline: self.headline(report),
             summary: Vec::new(),
             evidence: Vec::new(),
+            listen: Vec::new(),
             alternatives: Vec::new(),
             advice: Vec::new(),
             limits: Vec::new(),
@@ -57,8 +61,15 @@ impl Texts {
         self.lossy(report, &mut out);
         self.upsampling(report, &mut out);
         self.padding(report, &mut out);
+        self.listen(report, &mut out);
         if out.summary.is_empty() {
-            out.summary.push(self.get("summary-no-indications", &[]));
+            let has_places = out.listen.iter().any(|found| !found.ranges.is_empty());
+            let summary = if has_places {
+                "summary-worth-a-listen"
+            } else {
+                "summary-no-indications"
+            };
+            out.summary.push(self.get(summary, &[]));
         }
         if out.advice.is_empty() {
             let advice = match report.headline {
@@ -289,6 +300,49 @@ impl Texts {
             Some(wall.source_rate / 2),
         ));
         out.alternatives.push(self.get("alternative-wall", &[]));
+    }
+
+    /// Damage in the sound itself (phase 2 design, §4).
+    fn listen(&self, report: &Report, out: &mut Explanation) {
+        let Some(damage) = &report.damage else {
+            return;
+        };
+        for (found, places, habit) in [
+            (
+                damage.dropouts(),
+                "listen-dropouts",
+                "listen-dropouts-habit",
+            ),
+            (damage.stuck(), "listen-stuck", ""),
+            (damage.clicks(), "listen-clicks", "listen-clicks-habit"),
+        ] {
+            match found {
+                Finding::None => {}
+                Finding::Habit(total) => {
+                    let count = [("count", Count(u64::from(total)))];
+                    out.listen.push(plain(self.get(habit, &count)));
+                }
+                Finding::Places(marks) => {
+                    let rate = report.info.sample_rate;
+                    let mut times: Vec<String> = Vec::new();
+                    for range in &marks.ranges {
+                        let time = clock(range.start, rate);
+                        if times.last() != Some(&time) {
+                            times.push(time);
+                        }
+                    }
+                    let values = [
+                        ("count", Count(u64::from(marks.total))),
+                        ("times", Text(times.join(", "))),
+                    ];
+                    out.listen.push(Evidence {
+                        text: self.get(places, &values),
+                        ranges: marks.ranges.clone(),
+                        hz: None,
+                    });
+                }
+            }
+        }
     }
 
     fn padding(&self, report: &Report, out: &mut Explanation) {

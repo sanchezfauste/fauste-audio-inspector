@@ -129,6 +129,25 @@ heading-advice = ¿Qué puedo hacer?
 heading-limits = Lo que esto no puede descartar
 heading-calibration = ¿Cuánto me puedo fiar?
 
+## Worth a listen: what may be damage in the sound itself
+
+heading-listen = Para escuchar
+summary-worth-a-listen = No se ha encontrado nada raro sobre el origen del audio, pero hay algo que merece una escucha.
+listen-dropouts = { $count ->
+    [one] El sonido cae al silencio total durante un instante en { $times }. Puede ser un salto de una mala copia o parte de la música.
+   *[other] El sonido cae al silencio total durante un instante { $count } veces: { $times }. Pueden ser saltos de una mala copia o parte de la música.
+}
+listen-dropouts-habit = El sonido cae al silencio total durante un instante { $count } veces. Tantas suelen ser parte de la música.
+listen-stuck = { $count ->
+    [one] La onda se queda quieta un instante en { $times }. Puede ser un error de copia.
+   *[other] La onda se queda quieta un instante { $count } veces: { $times }. Pueden ser errores de copia.
+}
+listen-clicks = { $count ->
+    [one] Puede haber un chasquido en { $times }: una sola muestra está fuera de sitio.
+   *[other] Puede haber { $count } chasquidos: { $times }. En cada uno, una sola muestra está fuera de sitio.
+}
+listen-clicks-habit = Hay { $count } muestras sueltas fuera de sitio. Tantas suelen ser parte de la música o venir de un disco de vinilo.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Coincide con lo registrado
@@ -169,6 +188,7 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip deja fuera el primer y el último instante de un disco (una quinceava parte de segundo), y { $paper } no los confirma en: { $tracks }.
 album-extra = { $paper } no dice nada de: { $tracks }.
 album-not-compared = No se han podido comparar con { $paper }: { $tracks }.
+album-cut-at-end = El sonido se corta de golpe al final de: { $tracks }. Pueden estar incompletas o estar hechas así.
 album-not-alike = No todas son iguales
 album-odd-format = No tienen el formato de las demás: { $tracks }.
 album-odd-rate = No tienen la frecuencia de muestreo de las demás: { $tracks }.

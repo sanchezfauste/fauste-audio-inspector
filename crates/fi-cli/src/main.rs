@@ -13,7 +13,7 @@ use fi_album::{AlbumTrack, album, is_whole};
 use fi_analysis::{JobResult, Pool};
 use fi_decode::{Found, OpenError, find_audio};
 use fi_model::Headline;
-use fi_text::{Explanation, LOCALES, Texts, Value, choose, is_known};
+use fi_text::{Evidence, Explanation, LOCALES, Texts, Value, choose, is_known};
 
 /// The width names are padded to, at most.
 const NAME_WIDTH: usize = 48;
@@ -234,6 +234,10 @@ impl<W: Write> Screen<'_, W> {
             let evidence = explanation.evidence.iter();
             self.list(evidence.map(|e| &e.text))?;
         }
+        if !self.why {
+            let listen = explanation.listen.iter();
+            self.list(listen.filter(|e| !e.ranges.is_empty()).map(|e| &e.text))?;
+        }
         self.out.flush()
     }
 
@@ -268,14 +272,13 @@ impl<W: Write> Screen<'_, W> {
 
     fn explain(&mut self, explanation: &Explanation) -> io::Result<()> {
         self.list(&explanation.summary)?;
-        let evidence: Vec<String> = explanation
-            .evidence
-            .iter()
-            .map(|e| e.text.clone())
-            .collect();
+        let texts =
+            |found: &[Evidence]| -> Vec<String> { found.iter().map(|e| e.text.clone()).collect() };
+        let (evidence, listen) = (texts(&explanation.evidence), texts(&explanation.listen));
         for (heading, lines) in [
             ("heading-why", &evidence),
             ("heading-alternatives", &explanation.alternatives),
+            ("heading-listen", &listen),
             ("heading-advice", &explanation.advice),
             ("heading-limits", &explanation.limits),
             ("heading-calibration", &explanation.calibration),

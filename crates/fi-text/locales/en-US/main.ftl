@@ -130,6 +130,25 @@ heading-advice = What can I do?
 heading-limits = What this cannot rule out
 heading-calibration = How reliable is this?
 
+## Worth a listen: what may be damage in the sound itself
+
+heading-listen = Worth a listen
+summary-worth-a-listen = Nothing unusual was found about where the audio comes from, but there is something worth a listen.
+listen-dropouts = { $count ->
+    [one] The sound falls to complete silence for an instant at { $times }. It may be a skip of a bad copy, or part of the music.
+   *[other] The sound falls to complete silence for an instant { $count } times: { $times }. They may be skips of a bad copy, or part of the music.
+}
+listen-dropouts-habit = The sound falls to complete silence for an instant { $count } times. So many are usually part of the music.
+listen-stuck = { $count ->
+    [one] The wave stays still for an instant at { $times }. It may be an error of a copy.
+   *[other] The wave stays still for an instant { $count } times: { $times }. They may be errors of a copy.
+}
+listen-clicks = { $count ->
+    [one] There may be a click at { $times }: a single sample is out of place.
+   *[other] There may be { $count } clicks: { $times }. In each, a single sample is out of place.
+}
+listen-clicks-habit = There are { $count } single samples out of place. So many are usually part of the music, or come from a vinyl record.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Matches what was recorded
@@ -170,6 +189,7 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip leaves out the first and last moments of a disc (a fifteenth of a second), and { $paper } does not confirm them in: { $tracks }.
 album-extra = { $paper } says nothing about: { $tracks }.
 album-not-compared = These could not be compared with { $paper }: { $tracks }.
+album-cut-at-end = The sound stops suddenly at the end of: { $tracks }. They may be incomplete, or made to end like that.
 album-not-alike = Not all alike
 album-odd-format = Not in the format of the rest: { $tracks }.
 album-odd-rate = Not at the sample rate of the rest: { $tracks }.

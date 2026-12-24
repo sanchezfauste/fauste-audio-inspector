@@ -5,6 +5,7 @@
 
 mod analyze;
 mod bits;
+mod damage;
 mod framing;
 mod holes;
 mod part;
@@ -15,6 +16,7 @@ mod thresholds;
 
 pub use analyze::{Coverage, Limit, PartFindings, Report, analyze};
 pub use bits::BitCounter;
+pub use damage::DamageDetector;
 pub use framing::{FramingDetector, PartFraming, combine_framing};
 pub use holes::{HoleDetector, PartHoles, combine_holes};
 pub use part::Part;

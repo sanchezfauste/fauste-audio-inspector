@@ -357,3 +357,17 @@ fn a_list_of_sums_in_any_order_accuses_no_audio() {
     disc.write("a.md5", "01.wav 00112233445566778899aabbccddeeff\n");
     assert!(!disc.album().differs());
 }
+
+#[test]
+fn d9_a_track_cut_at_the_end_is_named_unless_the_next_goes_on() {
+    let mut disc = disc(1..=2);
+    // Noise up to the very end, then a track that starts with it.
+    assert_eq!(disc.album().cut_at_end, [1]);
+    let mut quiet = wav(3, 44_100);
+    quiet[44..44 + 4000].fill(0);
+    std::fs::write(&disc.tracks[1].path, quiet).unwrap();
+    disc.tracks[1] = track(disc.tracks[1].path.clone());
+    assert_eq!(disc.album().cut_at_end, [0, 1]);
+    disc.tracks[1].report = None;
+    assert!(disc.album().cut_at_end.is_empty());
+}

@@ -45,6 +45,7 @@ pub fn report() -> Report {
         },
         parts: Vec::new(),
         thresholds_version: 1,
+        damage: None,
         sums: None,
     }
 }
@@ -106,6 +107,7 @@ fn everything(explanation: &Explanation) -> String {
         headline,
         summary,
         evidence,
+        listen,
         alternatives,
         advice,
         limits,
@@ -113,7 +115,7 @@ fn everything(explanation: &Explanation) -> String {
     } = explanation;
     let mut all = vec![headline.clone()];
     all.extend(summary.clone());
-    all.extend(evidence.iter().map(|e| e.text.clone()));
+    all.extend(evidence.iter().chain(listen).map(|e| e.text.clone()));
     for more in [alternatives, advice, limits, calibration] {
         all.extend(more.clone());
     }
@@ -674,4 +676,38 @@ fn a_check_that_was_not_made_has_no_result() {
     }
     let found = figures.iter().find(|(n, _)| n == "Checksum").unwrap();
     assert_eq!(found.1, "could not be compared");
+}
+
+#[test]
+fn places_worth_a_listen_do_not_change_the_result() {
+    use fi_model::{Damage, Marks};
+    let at = |second: u64| FrameRange {
+        start: second * RATE,
+        end: second * RATE + 1,
+    };
+    let mut report = report();
+    report.damage = Some(Damage {
+        clicks: Marks {
+            ranges: vec![at(5), at(65), at(65)],
+            total: 3,
+        },
+        dropouts: Marks {
+            ranges: vec![at(7)],
+            total: 9,
+        },
+        ..Damage::default()
+    });
+    let said = Texts::new("en-US").explain(&report);
+    assert_eq!(said.headline, "No indications");
+    assert!(said.evidence.is_empty());
+    let texts: Vec<&str> = said.listen.iter().map(|e| e.text.as_str()).collect();
+    assert!(texts[0].contains("9 times. So many"), "{texts:?}");
+    assert!(said.listen[0].ranges.is_empty());
+    assert!(texts[1].contains("3 clicks: 0:05, 1:05."), "{texts:?}");
+    assert_eq!(said.listen[1].ranges.len(), 3);
+    assert!(
+        said.summary[0].contains("worth a listen"),
+        "{:?}",
+        said.summary
+    );
 }
