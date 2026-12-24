@@ -230,3 +230,47 @@ fn a_part_says_how_loud_it_is_above_the_wall() {
     };
     assert!(above_db < 0.0, "{above_db}");
 }
+
+/// The noise that every DSD has above the sound: it rises with frequency.
+fn with_dsd_noise(mut channels: Vec<Vec<f32>>) -> Vec<Vec<f32>> {
+    for (seed, channel) in channels.iter_mut().enumerate() {
+        let mut random = Random::new(seed as u64 + 9);
+        let mut noise: Vec<f64> = channel.iter().map(|_| random.gauss() * 1.5e-6).collect();
+        for _ in 0..6 {
+            let mut last = 0.0;
+            for v in &mut noise {
+                (*v, last) = (*v - last, *v);
+            }
+        }
+        for (v, noise) in channel.iter_mut().zip(noise) {
+            *v += noise as f32;
+        }
+    }
+    channels
+}
+
+fn dsd_wall(channels: Vec<Vec<f32>>) -> Option<RateWall> {
+    let mut detector = SpectrumDetector::for_dsd(88_200);
+    let walls: Vec<_> = parts(&with_dsd_noise(channels), Part::FRAMES)
+        .iter()
+        .map(|part| (part.range(), detector.part(part).rate_wall().ok()))
+        .collect();
+    combine_walls(&walls)
+}
+
+#[test]
+fn dsd_made_from_a_lower_rate_has_its_wall_under_the_noise() {
+    let channels = doubled(&music(1, 44_100, LEN / 2), 44_100);
+    assert_eq!(dsd_wall(channels).map(|w| w.source_rate), Some(44_100));
+}
+
+#[test]
+fn the_noise_of_dsd_hides_that_wall_from_the_usual_search() {
+    let channels = doubled(&music(1, 44_100, LEN / 2), 44_100);
+    assert_eq!(wall(&with_dsd_noise(channels), 88_200), None);
+}
+
+#[test]
+fn dsd_with_sound_all_the_way_up_has_no_wall() {
+    assert_eq!(dsd_wall(music(1, 88_200, LEN)), None);
+}

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
 use fi_dsp::RipSums;
 use fi_model::{
-    Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, Mastering,
+    Codec, Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, Mastering,
     RateWall, Reason, SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin,
     upsampled,
 };
@@ -236,7 +236,10 @@ impl Track {
         let step = step.max(Part::FRAMES as u64);
         Self {
             framing: FramingDetector::new(info.sample_rate),
-            spectrum: SpectrumDetector::new(info.sample_rate),
+            spectrum: match info.codec {
+                Codec::Dsd { .. } => SpectrumDetector::for_dsd(info.sample_rate),
+                _ => SpectrumDetector::new(info.sample_rate),
+            },
             holes: HoleDetector::new(info.sample_rate),
             bits: BitCounter::default(),
             found: Vec::new(),

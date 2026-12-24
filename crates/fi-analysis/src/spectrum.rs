@@ -7,7 +7,8 @@ use crate::Part;
 use crate::part::median;
 use crate::thresholds::{
     CUTOFF_MAX_HZ, CUTOFF_MIN_HZ, CUTOFF_MIN_PARTS, CUTOFF_MIN_SHARE, CUTOFF_MIN_SOUND_DB,
-    CUTOFF_SPREAD_HZ, EMPTY_MAX_DB, RATE_WALL_REACH, ROUNDING_NOISE, WALL_DROP_DB, WALL_RISE_DB,
+    CUTOFF_SPREAD_HZ, DSD_QUIET_HZ, EMPTY_MAX_DB, RATE_WALL_REACH, ROUNDING_NOISE, WALL_DROP_DB,
+    WALL_RISE_DB,
 };
 
 const LEN: usize = 4096;
@@ -20,6 +21,7 @@ const SOURCE_RATES: [u32; 4] = [44_100, 48_000, 88_200, 96_000];
 pub struct SpectrumDetector {
     rate: u32,
     spectrum: PowerSpectrum,
+    quiet_reach: f32,
 }
 
 /// The mean spectrum of a part, in dB over the noise of rounding to 16 bits.
@@ -31,6 +33,8 @@ pub struct PartSpectrum {
     bin_hz: f32,
     /// Why there may be no sound in a band.
     silence: Reason,
+    /// How far above a wall it has to stay quiet.
+    quiet_reach: f32,
 }
 
 /// The steepest fall of the level in a part.
@@ -63,6 +67,16 @@ impl SpectrumDetector {
         Self {
             rate,
             spectrum: PowerSpectrum::new(LEN),
+            quiet_reach: f32::INFINITY,
+        }
+    }
+
+    /// For audio converted from DSD, whose own noise rises above the sound.
+    /// A wall need only be quiet right above it.
+    pub fn for_dsd(rate: u32) -> Self {
+        Self {
+            quiet_reach: DSD_QUIET_HZ,
+            ..Self::new(rate)
         }
     }
 
@@ -88,6 +102,7 @@ impl SpectrumDetector {
             sums,
             bin_hz: self.rate as f32 / LEN as f32,
             silence: part.silence(),
+            quiet_reach: self.quiet_reach,
         }
     }
 }
@@ -117,9 +132,10 @@ impl PartSpectrum {
         self.rate as f32 / 2.0
     }
 
-    /// The loudest band from `hz` up.
+    /// The loudest band from `hz` up, as far as it has to be quiet.
     fn highest_from(&self, hz: f32) -> f32 {
-        let steps = ((self.top() - hz) / SIDE_HZ) as usize;
+        let to_hz = self.top().min(hz + self.quiet_reach);
+        let steps = ((to_hz - hz) / SIDE_HZ) as usize;
         (0..steps)
             .map(|n| hz + n as f32 * SIDE_HZ)
             .map(|from| self.level(from, from + SIDE_HZ))
