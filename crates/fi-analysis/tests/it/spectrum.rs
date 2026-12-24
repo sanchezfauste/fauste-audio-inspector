@@ -1,5 +1,5 @@
 use fi_analysis::{
-    HoleDetector, Part, SpectrumDetector, combine_cutoffs, combine_holes, combine_walls,
+    HoleDetector, Part, PartWall, SpectrumDetector, combine_cutoffs, combine_holes, combine_walls,
 };
 use fi_model::{BandHoles, Cutoff, RateWall};
 
@@ -218,4 +218,15 @@ fn percussion_that_dies_away_has_no_holes() {
             assert_eq!(holes(&track), None, "decay {decay}, low-pass {hz}");
         }
     }
+}
+
+#[test]
+fn a_part_says_how_loud_it_is_above_the_wall() {
+    let track = doubled(&music(12, 48_000, Part::FRAMES), 48_000);
+    let part = parts(&track, Part::FRAMES).remove(0);
+    let wall = SpectrumDetector::new(96_000).part(&part).rate_wall();
+    let Ok(PartWall::At { above_db, .. }) = wall else {
+        panic!("{wall:?}");
+    };
+    assert!(above_db < 0.0, "{above_db}");
 }

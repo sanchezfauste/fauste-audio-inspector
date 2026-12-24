@@ -4,9 +4,10 @@
 a `Report`. The detectors measure; the rules in `fi-model` decide what it
 means.
 
-> **Not calibrated.** Every threshold is provisional until plan 3, and
-> `TRUST` is off for every detector, so nothing can be "almost certain" yet
-> (rule V9).
+> The thresholds are version 1. [Calibration](calibration.md) says how they
+> were chosen, and how often each result appeared on recordings of known
+> origin. Upsampling is never "almost certain" yet (rule V9): it was not tested
+> on genuine high-resolution recordings.
 
 ## Parts
 

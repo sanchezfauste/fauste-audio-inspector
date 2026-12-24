@@ -23,8 +23,9 @@ are never modified.
 
 > **In development: there is nothing to install yet.** Today the code reads
 > audio files exactly as they are, reports whether they are damaged, and
-> looks for a lossy origin with detectors that are not calibrated yet; see the
-> [Roadmap](#roadmap).
+> looks for a lossy origin. The detectors have been
+> [measured](docs/technical/calibration.md) on recordings by one artist only;
+> see the [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Audio Inspector and
 > its documentation were developed with substantial help from AI tools. It
@@ -88,6 +89,7 @@ cargo test --workspace
 | [`fi-decode`](crates/fi-decode) | Exact decoding: original samples of every channel, and every fault with its position |
 | [`fi-dsp`](crates/fi-dsp) | Windows, spectra, and the transforms of lossy codecs at any alignment |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
+| [`fi-calibration`](crates/fi-calibration) | Developer tool: measures the detectors on reference recordings |
 
 ### Everyday commands
 
@@ -101,8 +103,7 @@ git config core.hooksPath .githooks                    # enable the Conventional
 # Check the integrity of your own files, one line for each
 cargo run --release -p fi-decode --example integrity -- <files or folders>
 
-# Look for traces of a lossy origin or a lower rate. Not calibrated yet: do
-# not judge a file by it
+# Look for traces of a lossy origin or a lower rate
 cargo run --release -p fi-analysis --example report -- <files>
 ```
 
@@ -134,6 +135,10 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | planned |
 | 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | planned |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | planned |
+
+There will be no release until the detectors have also been measured on several
+artists, with classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of
+proven origin.
 
 ## Documentation
 

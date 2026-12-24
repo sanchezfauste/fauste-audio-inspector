@@ -89,7 +89,8 @@ jobs:
           tool: cargo-llvm-cov
       - run: >-
           cargo llvm-cov --no-report --workspace --locked --no-fail-fast --
-          --skip framing::untouched --skip framing::quantised
+          --skip framing::calibrated --skip framing::untouched
+          --skip framing::quantised
           --skip framing::an_mp3 --skip framing::identical
           --skip framing::a_side --skip framing::regular
           --skip framing::sounds --skip framing::silence

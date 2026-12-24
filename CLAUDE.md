@@ -63,7 +63,8 @@ cargo test -p <crate> --test it <file>::<name>  # focused run (one integration b
 cargo deny check                                # after dependency changes
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 cargo run --release -p fi-decode --example integrity -- <files or folders>   # one line per file
-cargo run --release -p fi-analysis --example report -- <files>                # the detectors, not calibrated yet
+cargo run --release -p fi-analysis --example report -- <files>                # the detectors, on some files
+cargo run --release -p fi-calibration -- run <list> <results> --set tuning    # see docs/technical/calibration.md
 (cd fuzz && cargo +nightly fuzz run decode corpus/decode ../crates/fi-decode/tests/fixtures -- -max_total_time=60)
 ```
 
@@ -151,7 +152,7 @@ every locale file.
 - The body explains *why*. Agent commits end with the co-author trailer the
   harness provides.
 - SemVer. Releases and release-please arrive with plan 5 of Phase 1: nothing
-  is published before the detectors are calibrated.
+  is published before the calibration covers the styles of spec §6.1.
 
 ## Where things are
 
@@ -161,6 +162,7 @@ every locale file.
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
 | `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank |
 | `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), and every threshold in `src/thresholds.rs` |
+| `crates/fi-calibration` | Developer tool, never shipped: reference recordings, their versions and the published tables. It needs `ffmpeg`; its tests do not |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |

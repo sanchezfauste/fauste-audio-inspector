@@ -3,8 +3,9 @@
 
 use fi_model::Trust;
 
-/// Raised with every change below. Version 0 is not calibrated.
-pub const THRESHOLDS_VERSION: u32 = 0;
+/// Raised with every change below. `docs/technical/calibration.md` says how
+/// each value was chosen.
+pub const THRESHOLDS_VERSION: u32 = 1;
 
 /// The noise of rounding to 16 bits, with full scale at 1.
 pub const ROUNDING_NOISE: f32 = 0.288_675_13 / 32_768.0;
@@ -19,7 +20,7 @@ pub const FRAMING_MIN_LEVEL: f32 = 0.7;
 /// look quantised at one alignment.
 pub const FRAMING_MAX_REPETITION: f32 = 0.9;
 /// D2: the score that makes an alignment stand out in one part.
-pub const FRAMING_MIN_SCORE: f32 = 3.5;
+pub const FRAMING_MIN_SCORE: f32 = 5.0;
 /// D2: the parts that must share one alignment, at least, and as a fraction
 /// of the parts assessed.
 pub const FRAMING_MIN_PARTS: u32 = 3;
@@ -68,10 +69,11 @@ pub const QUIET_LEVEL: f32 = 1e-4;
 pub const MIN_SECONDS: u64 = 5;
 pub const MIN_ASSESSED_PARTS: usize = 4;
 
-/// V9: no detector has passed calibration yet.
+/// V9: what calibration allows. No genuine recording of high resolution was
+/// available, so upsampling was not shown to be free of false results.
 pub const TRUST: Trust = Trust {
-    cutoff: false,
-    framing: false,
-    holes: false,
+    cutoff: true,
+    framing: true,
+    holes: true,
     upsampling: false,
 };
