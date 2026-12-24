@@ -77,3 +77,13 @@ fn a_link_to_the_parent_folder_ends() {
     let found = find_audio(&[dir.path().to_owned()]);
     assert_eq!(names(dir.path(), &found.files), ["a.flac"], "the same file");
 }
+
+#[test]
+fn companion_files_of_macos_are_not_audio() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["01.flac", "._01.flac"] {
+        std::fs::write(dir.path().join(name), "x").unwrap();
+    }
+    let found = fi_decode::find_audio(&[dir.path().to_owned()]);
+    assert_eq!(found.files, [dir.path().join("01.flac")]);
+}

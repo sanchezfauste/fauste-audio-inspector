@@ -359,3 +359,237 @@ fn upsampling_says_that_it_was_not_tested() {
 fn a_clean_result_claims_no_reliability() {
     assert!(english(&report()).calibration.is_empty());
 }
+
+/// Whether a line contains `part`.
+fn says(lines: &[String], part: &str) -> bool {
+    lines.iter().any(|line| line.contains(part))
+}
+
+fn padded(used: u8, stated: u8) -> Report {
+    let mut report = report();
+    report.bits = Some(EffectiveBits { used, stated });
+    report.headline = Headline::Suspicious;
+    report
+}
+
+fn damaged(fault: DecodeFault) -> Report {
+    let mut report = report();
+    report.integrity = Integrity::Damaged;
+    report.headline = Headline::Damaged;
+    report.outcome.faults = vec![fault];
+    report
+}
+
+#[test]
+fn v6_throughout_means_the_whole_track() {
+    // Sound in the first six parts only, and evidence in all of them.
+    let mut report = lossy(Level::AlmostCertain);
+    let framing = report.lossy.framing.as_mut().unwrap();
+    framing.share = Share { parts: 6, of: 6 };
+    framing.ranges = ranges(0..6);
+    report.coverage.framing.parts = 6;
+    let explanation = english(&report);
+    let text = &explanation.evidence[1].text;
+    assert!(
+        text.ends_with("Found in 6 of the 6 parts analysed (100 %), between 0:00 and 0:51."),
+        "{text}"
+    );
+    let limits = &explanation.limits;
+    assert!(says(limits, "6 of the 20 parts of the track"), "{limits:?}");
+}
+
+#[test]
+fn unused_bits_are_explained_by_their_number() {
+    let explain = |used, stated| english(&padded(used, stated));
+    assert!(says(&explain(16, 24).alternatives, "A 16-bit master"));
+    for (used, stated) in [(24, 32), (20, 24), (15, 16)] {
+        let said = explain(used, stated).alternatives;
+        assert!(!says(&said, "16-bit"), "{said:?}");
+        assert!(says(&said, &format!("{used} bits")), "{said:?}");
+    }
+    let one = &explain(15, 16).evidence[0].text;
+    assert_eq!(one, "The lowest bit of every sample is zero.");
+}
+
+#[test]
+fn advice_on_upsampling_is_no_surer_than_the_result() {
+    let mut report = raised(Level::Suspicious);
+    assert!(says(
+        &english(&report).advice,
+        "If so, it needs no replacement"
+    ));
+    report.wall.as_mut().unwrap().empty_above = false;
+    assert!(!says(&english(&report).advice, "no replacement"));
+    report.wall.as_mut().unwrap().empty_above = true;
+    report.integrity = Integrity::Damaged;
+    report.headline = Headline::Damaged;
+    assert!(!says(&english(&report).advice, "no replacement"));
+}
+
+#[test]
+fn framing_is_no_surer_than_the_result() {
+    let text = |level| english(&lossy(level)).evidence[1].text.clone();
+    assert!(text(Level::AlmostCertain).starts_with("There are traces of MP3 encoding"));
+    assert!(text(Level::Suspicious).starts_with("There are traces like those"));
+}
+
+#[test]
+fn calibration_is_quoted_only_for_what_was_tested() {
+    let mut high = lossy(Level::Suspicious);
+    high.info.sample_rate = 96_000;
+    let mut deep = lossy(Level::Suspicious);
+    deep.info.format = Some(SampleFormat::Int { bits: 24 });
+    for report in [high, deep] {
+        let said = english(&report).calibration;
+        assert!(!says(&said, "61 genuine"), "{said:?}");
+        assert!(says(&said, "all were at 44.1 kHz and 16 bits"), "{said:?}");
+    }
+    let mut filtered = lossy(Level::Suspicious);
+    filtered.lossy.framing = None;
+    let said = english(&filtered).calibration;
+    assert!(says(&said, "steep filter at 20 kHz"), "{said:?}");
+    let said = english(&lossy(Level::Suspicious)).calibration;
+    assert!(!says(&said, "steep filter"), "{said:?}");
+}
+
+#[test]
+fn a_clean_check_is_said_when_another_could_not_be_done() {
+    let mut report = report();
+    report.info.sample_rate = 96_000;
+    report.upsampled = Level::NotAssessed(Reason::NoHighSound);
+    report.headline = Headline::NotAssessed;
+    let summary = english(&report).summary;
+    assert!(
+        says(&summary, "lossy origin found nothing unusual"),
+        "{summary:?}"
+    );
+}
+
+#[test]
+fn short_damage_is_said_by_its_length() {
+    let gap = |start: u64, frames| {
+        let range = FrameRange {
+            start,
+            end: start + frames,
+        };
+        english(&damaged(DecodeFault::Gap(range))).evidence[0]
+            .text
+            .clone()
+    };
+    assert_eq!(
+        gap(29 * RATE + 10, 4096),
+        "93 ms of audio are missing at 0:29."
+    );
+    assert_eq!(gap(0, 1), "1 ms of audio are missing at 0:00.");
+    let expected = 30 * RATE;
+    let decoded = expected - 441;
+    let ends = damaged(DecodeFault::Truncated { expected, decoded });
+    assert_eq!(
+        english(&ends).evidence[0].text,
+        "The file ends early: the last 10 ms are missing."
+    );
+    let ends = damaged(DecodeFault::Incomplete { expected, decoded });
+    assert_eq!(
+        english(&ends).evidence[0].text,
+        "The last 10 ms of the file could not be read."
+    );
+}
+
+#[test]
+fn a_lossy_format_is_said_plainly() {
+    let mut report = report();
+    report.info.codec = Codec::Mp3;
+    report.lossy_origin = Level::NotAssessed(Reason::LossyFormat);
+    report.upsampled = Level::NotAssessed(Reason::LossyFormat);
+    report.headline = Headline::NotAssessed;
+    let explanation = english(&report);
+    assert_eq!(
+        explanation.summary,
+        ["This file is in a lossy format, so there is no lossy origin to look for."]
+    );
+    assert_eq!(explanation.advice, ["Nothing needs to be done."]);
+}
+
+#[test]
+fn a_file_that_cannot_be_verified_says_why() {
+    let mut report = report();
+    report.integrity = Integrity::CannotBeVerified;
+    assert!(says(&english(&report).limits, "carries no checksum"));
+}
+
+#[test]
+fn no_combination_contradicts_itself() {
+    let levels = [
+        Level::AlmostCertain,
+        Level::Suspicious,
+        Level::NoIndications,
+    ];
+    let mut seen = 0;
+    for origin in levels {
+        for raised_level in levels {
+            for (assessed, damage) in [(20, false), (20, true), (6, false), (6, true)] {
+                for (used, stated) in [(16, 16), (16, 24), (24, 24), (23, 24)] {
+                    for empty_above in [true, false] {
+                        let mut report = report();
+                        report.coverage.framing.parts = assessed;
+                        report.coverage.cutoff.parts = assessed;
+                        let share = Share {
+                            parts: assessed,
+                            of: assessed,
+                        };
+                        if origin != Level::NoIndications {
+                            report.lossy = lossy(origin).lossy;
+                            let framing = report.lossy.framing.as_mut().unwrap();
+                            framing.share = share;
+                            framing.ranges = ranges(0..assessed.into());
+                            report.lossy.holes = Some(BandHoles {
+                                from_hz: 16_000,
+                                share,
+                                ranges: ranges(0..assessed.into()),
+                            });
+                        }
+                        report.lossy_origin = origin;
+                        report.upsampled = raised_level;
+                        if raised_level != Level::NoIndications {
+                            report.info.sample_rate = 96_000;
+                            report.wall = Some(RateWall {
+                                source_rate: 44_100,
+                                empty_above,
+                                share,
+                                ranges: ranges(0..assessed.into()),
+                            });
+                        }
+                        report.bits = Some(EffectiveBits { used, stated });
+                        if damage {
+                            report.integrity = Integrity::Damaged;
+                            report.headline = Headline::Damaged;
+                        }
+                        let e = english(&report);
+                        let all = everything(&e);
+                        let evidence: Vec<String> =
+                            e.evidence.iter().map(|e| e.text.clone()).collect();
+                        // The cutoff of `lossy` is in 19 of 20 parts.
+                        let others = evidence.iter().filter(|t| !t.contains("stops abruptly"));
+                        for text in others {
+                            assert!(assessed == 20 || !text.contains("throughout"), "{all}");
+                        }
+                        let no_need = says(&e.advice, "no replacement");
+                        assert!(!no_need || (empty_above && !damage), "{all}");
+                        assert!(!damage || !says(&e.advice, "Nothing needs"), "{all}");
+                        let quoted = says(&e.calibration, "61 genuine");
+                        assert!(!quoted || report.info.sample_rate == 44_100, "{all}");
+                        // Each kind of evidence has an innocent explanation.
+                        assert!(e.alternatives.len() >= e.evidence.len(), "{all}");
+                        assert!(!e.summary.is_empty() && !e.advice.is_empty(), "{all}");
+                        let mut advice = e.advice.clone();
+                        advice.sort();
+                        advice.dedup();
+                        assert_eq!(advice.len(), e.advice.len(), "{all}");
+                        seen += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(seen, 288);
+}

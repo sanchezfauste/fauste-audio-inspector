@@ -20,6 +20,8 @@ integrity-cannot-be-verified = No se puede verificar
 summary-damaged = El archivo está dañado: falta parte del audio o no es lo que se codificó.
 summary-lossy-almost-certain = Es muy probable que este audio se hiciera a partir de un archivo con pérdida ({ $codec }).
 summary-lossy-suspicious = Algo en este audio es típico de los archivos con pérdida, pero también tiene explicaciones inocentes.
+summary-lossy-clean = La comprobación del origen con pérdida no ha encontrado nada raro.
+summary-lossy-format = Este archivo usa un formato con pérdida, así que no hay que buscarle un origen con pérdida.
 summary-upsampled-almost-certain = Es muy probable que este audio se hiciera a { $source } kHz y se subiera después a { $rate } kHz.
 summary-upsampled-suspicious = Puede que este audio se hiciera a { $source } kHz y se subiera después a { $rate } kHz.
 summary-padded = Solo { $used } de sus { $stated } bits llevan información.
@@ -27,7 +29,6 @@ summary-no-indications = Las comprobaciones no han encontrado nada raro. Eso no 
 summary-not-assessed-lossy = No se ha podido comprobar si tiene un origen con pérdida: { $reason }
 summary-not-assessed-upsampled = No se ha podido comprobar el sobremuestreo: { $reason }
 
-reason-lossy-format = el archivo usa un formato con pérdida, así que su audio es con pérdida por definición.
 reason-unknown-format = no se sabe si este formato es sin pérdida.
 reason-too-short = la pista es demasiado corta.
 reason-too-quiet = la pista está en silencio o casi.
@@ -40,15 +41,22 @@ reason-rate-too-low = no es habitual subir audio de una frecuencia menor a esta.
 ## Evidence
 
 evidence-cutoff = El sonido se corta de golpe en { $khz } kHz.
-evidence-framing = Hay huellas de la codificación { $codec }, siempre con la misma alineación.
+evidence-framing = Hay huellas como las de la codificación { $codec }, todas con la misma alineación.
+evidence-framing-certain = Hay huellas de la codificación { $codec }, todas con la misma alineación.
 evidence-holes = Las frecuencias altas, desde { $khz } kHz, se apagan y se encienden por bloques.
 evidence-wall-empty = El sonido se corta donde acaba el de una grabación a { $source } kHz, y por encima no hay nada.
 evidence-wall = El sonido se corta donde acaba el de una grabación a { $source } kHz, aunque por encima queda algo.
-evidence-padded = Los { $unused } bits más bajos de todas las muestras son cero.
+evidence-padded = { $unused ->
+    [one] El bit más bajo de todas las muestras es cero.
+   *[other] Los { $unused } bits más bajos de todas las muestras son cero.
+}
 evidence-gap = Falta audio entre { $from } y { $to }.
+evidence-gap-short = Faltan { $ms } ms de audio en { $at }.
 evidence-corrupt = Hay datos dañados en { $at }.
 evidence-truncated = El archivo acaba antes de tiempo: están { $decoded } de { $expected }.
+evidence-truncated-short = El archivo acaba antes de tiempo: faltan los últimos { $ms } ms.
 evidence-incomplete = El archivo debería durar { $expected }, pero solo se han podido leer { $decoded }.
+evidence-incomplete-short = No se han podido leer los últimos { $ms } ms del archivo.
 evidence-non-finite = { $count ->
     [one] Una muestra no es un número válido, en { $at }.
    *[other] { $count } muestras no son números válidos, la primera en { $at }.
@@ -59,8 +67,8 @@ evidence-more-faults = { $count ->
    *[other] Hay { $count } fallos más.
 }
 
-share-throughout = Aparece en { $parts } de las { $of } partes analizadas ({ $percent } %), en toda la pista.
-share-between = Aparece en { $parts } de las { $of } partes analizadas ({ $percent } %), entre { $from } y { $to }.
+share-throughout = Detectado en { $parts } de las { $of } partes analizadas ({ $percent } %), en toda la pista.
+share-between = Detectado en { $parts } de las { $of } partes analizadas ({ $percent } %), entre { $from } y { $to }.
 
 ## What else could explain it
 
@@ -68,14 +76,15 @@ alternative-cutoff = La grabación se filtró al masterizarla, o viene de una fu
 alternative-framing = La propia discográfica la publicó a partir de un máster con pérdida, o usó un fragmento con pérdida en la mezcla.
 alternative-holes = Se usó una puerta de ruido o una reducción de ruido fuerte, o la música es sintética y muy escasa.
 alternative-wall = Se grabó o se masterizó a la frecuencia menor, o no tiene sonido en frecuencias tan altas.
-alternative-padded = Un máster de 16 bits se entregó en un archivo mayor. El sonido es el mismo.
+alternative-padded-16 = Un máster de 16 bits se entregó en un archivo mayor. El sonido es el mismo.
+alternative-padded = Se grabó o se procesó con { $used } bits y se guardó en { $stated }. El sonido es el mismo.
 alternative-damaged = La descarga o la copia se interrumpió, o el disco tiene errores.
 
 ## What you can do
 
 advice-compare = Compáralo con otra edición o con una copia extraída del disco.
 advice-ask = Si lo has comprado, pregunta a la tienda de dónde viene su máster.
-advice-original-rate = No hace falta sustituirlo: contiene lo mismo que un archivo a la frecuencia menor, pero ocupa más.
+advice-original-rate = Si es así, no hace falta sustituirlo: contiene lo mismo que un archivo a la frecuencia menor, pero ocupa más.
 advice-again = Descarga o copia el archivo otra vez, y conserva este hasta comprobar el nuevo.
 advice-nothing = No hace falta hacer nada.
 advice-other-check = Su origen se puede comprobar de otras maneras, por ejemplo comparándolo con otra edición.
@@ -90,6 +99,7 @@ limit-hidden-padding = Un cambio de volumen o el ruido añadido pueden ocultar q
 limit-gentle-upsampling = No se detecta el sobremuestreo con un filtro suave, ni el de una fuente sin frecuencias altas.
 limit-coverage = Se han podido examinar { $parts } de las { $of } partes de la pista.
 limit-intact = Íntegro solo significa que el archivo contiene lo que se codificó, venga de donde venga.
+limit-cannot-be-verified = El archivo no lleva una suma de verificación de su audio, así que no se puede descartar un cambio pequeño. La mayoría de los formatos no la tienen.
 
 ## How reliable the result is
 
@@ -98,6 +108,8 @@ calibration-lossy = { $count ->
    *[other] En las pruebas con { $tracks } pistas auténticas de { $albums } discos, { $count } dieron este resultado.
 }
 calibration-one-artist = Todas eran de un mismo artista. Otra música no se ha probado y podría comportarse de otra manera.
+calibration-filtered = Pero al aplicar un filtro abrupto a 20 kHz a esas mismas pistas, todas lo dieron.
+calibration-other-format = No se han probado grabaciones auténticas como esta: todas eran a 44,1 kHz y 16 bits.
 calibration-upsampled = La comprobación del sobremuestreo no se ha probado con grabaciones auténticas de alta resolución.
 
 ## Files that could not be analysed
@@ -126,6 +138,6 @@ cli-lang = Idioma de los resultados: { $languages }
 cli-jobs = Archivos que se analizan a la vez
 cli-help = Muestra esta ayuda
 cli-version = Muestra la versión
-cli-exit-codes = Código de salida: 0 si no se ha encontrado nada, 1 si algún archivo es sospechoso o está dañado, 2 si alguno no se ha podido analizar.
+cli-exit-codes = Código de salida: 0 si no se ha encontrado nada o no se ha podido evaluar, 1 si algún archivo es sospechoso o está dañado, 2 si alguno no se ha podido analizar.
 cli-no-audio = Aquí no hay archivos de audio.
 cli-not-analysed = No analizado

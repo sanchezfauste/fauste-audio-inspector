@@ -26,7 +26,7 @@ para otras cosas.
 | **Dañado** | Falta parte del audio, o no es lo que se codificó. |
 | **No evaluado** | No se ha podido comprobar. Se dice el motivo. |
 
-La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
+La última columna dice si el archivo está entero: **Íntegro**, **Dañado** o
 **No se puede verificar**. Solo un FLAC guarda lo necesario para saber que está
 íntegro. Que lo esté no dice nada de dónde viene el audio.
 
@@ -41,7 +41,7 @@ La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
   partir de ellos.
 - **Frecuencias altas que se apagan y se encienden**, bloque a bloque.
 - **Sobremuestreo.** Si el sonido de un archivo a 96 kHz se corta donde acaba el
-  de un CD, es probable que se subiera después. De momento nunca pasa de
+  de un CD, puede que se subiera después. De momento nunca pasa de
   sospechoso.
 - **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
   contiene 16.
@@ -51,6 +51,8 @@ La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
 - **Los archivos con pérdida de alta calidad, o cuya frecuencia de muestreo se
   cambió después**, pueden pasar desapercibidos. También Opus, salvo por su
   corte de frecuencia.
+- **El sobremuestreo de 44,1 a 48 kHz, o hecho con un filtro suave.** En las
+  pruebas no se detectó ninguno.
 - **Quién lo hizo.** Una discográfica puede publicar un disco auténtico a partir
   de un máster con pérdida. Por eso nunca dice que un archivo sea falso.
 - **Qué probabilidad hay de que los tuyos no sean auténticos.** Muestra lo que ha
@@ -61,11 +63,15 @@ La segunda columna dice si el archivo está entero: **Íntegro**, **Dañado** o
 ## Qué hacer con un archivo sospechoso
 
 Compáralo con otra edición o con una copia extraída del disco. Si lo has
-comprado, pregunta a la tienda de dónde viene su máster. Si está dañado,
-descárgalo o cópialo otra vez, y conserva el antiguo hasta comprobar el nuevo.
+comprado, pregunta a la tienda de dónde viene su máster. Si lo sospechoso es
+solo su frecuencia de muestreo o sus bits, el archivo no es peor que uno a la
+frecuencia menor o con menos bits: solo ocupa más.
+
+Si está dañado, descárgalo o cópialo otra vez, y conserva el antiguo hasta
+comprobar el nuevo.
 
 ## En scripts
 
-El código de salida es 0 si no se ha encontrado nada, 1 si algún archivo es
-sospechoso o está dañado, y 2 si alguno no se ha podido analizar o los
-argumentos son incorrectos.
+El código de salida es 0 si no se ha encontrado nada o no se ha podido evaluar,
+1 si algún archivo es sospechoso o está dañado, y 2 si alguno no se ha podido
+analizar o los argumentos son incorrectos.

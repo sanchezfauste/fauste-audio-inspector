@@ -4,7 +4,7 @@ use fi_analysis::{Limit, Report};
 use fi_decode::OpenError;
 use fi_model::{
     CALIBRATION, Checksum, Codec, CodecFamily, DecodeFault, FrameRange, Headline, Integrity, Level,
-    Reason, Share,
+    Reason, SampleFormat, Share,
 };
 
 use crate::Texts;
@@ -60,7 +60,7 @@ impl Texts {
         }
         if out.advice.is_empty() {
             let advice = match report.headline {
-                Headline::NotAssessed => "advice-other-check",
+                Headline::NotAssessed if !is_lossy_format(report) => "advice-other-check",
                 _ => "advice-nothing",
             };
             out.advice.push(self.get(advice, &[]));
@@ -127,11 +127,31 @@ impl Texts {
     }
 
     fn fault(&self, report: &Report, fault: &DecodeFault) -> Evidence {
-        let time = |frame: u64| Text(clock(frame, report.info.sample_rate));
+        let rate = report.info.sample_rate;
+        let time = |frame: u64| Text(clock(frame, rate));
         let lengths = |expected: u64, decoded: u64| {
             [("expected", time(expected)), ("decoded", time(decoded))]
         };
+        // Under a second, both times could look the same: say how much.
+        let short = |frames: u64| {
+            let ms = (u128::from(frames) * 1000).div_ceil(u128::from(rate.max(1)));
+            (ms < 1000).then_some(("ms", Count(ms as u64)))
+        };
         match *fault {
+            DecodeFault::Gap(range) if let Some(ms) = short(range.end - range.start) => Evidence {
+                text: self.get("evidence-gap-short", &[ms, ("at", time(range.start))]),
+                ranges: vec![range],
+            },
+            DecodeFault::Truncated { expected, decoded }
+                if let Some(ms) = short(expected.saturating_sub(decoded)) =>
+            {
+                plain(self.get("evidence-truncated-short", &[ms]))
+            }
+            DecodeFault::Incomplete { expected, decoded }
+                if let Some(ms) = short(expected.saturating_sub(decoded)) =>
+            {
+                plain(self.get("evidence-incomplete-short", &[ms]))
+            }
             DecodeFault::Gap(range) => Evidence {
                 text: self.get(
                     "evidence-gap",
@@ -164,8 +184,13 @@ impl Texts {
                 self.get("summary-lossy-almost-certain", &[("codec", codec)])
             }
             Level::Suspicious => self.get("summary-lossy-suspicious", &[]),
-            Level::NotAssessed(reason) => {
-                self.not_assessed("summary-not-assessed-lossy", report, reason)
+            Level::NotAssessed(_) if is_lossy_format(report) => {
+                self.get("summary-lossy-format", &[])
+            }
+            Level::NotAssessed(reason) => self.not_assessed("summary-not-assessed-lossy", reason),
+            // Another check could not be done: say that this one was.
+            Level::NoIndications if report.headline == Headline::NotAssessed => {
+                self.get("summary-lossy-clean", &[])
             }
             Level::NoIndications => return,
         };
@@ -179,7 +204,11 @@ impl Texts {
         }
         if let Some(framing) = &evidence.framing {
             let codec = Text(codec(framing.family).to_owned());
-            let found = self.get("evidence-framing", &[("codec", codec)]);
+            let message = match report.lossy_origin {
+                Level::AlmostCertain => "evidence-framing-certain",
+                _ => "evidence-framing",
+            };
+            let found = self.get(message, &[("codec", codec)]);
             out.evidence
                 .push(self.shared(report, found, framing.share, &framing.ranges));
             out.alternatives.push(self.get("alternative-framing", &[]));
@@ -205,7 +234,7 @@ impl Texts {
         if let Level::NotAssessed(reason) = report.upsampled
             && !matches!(reason, Reason::RateTooLow | Reason::LossyFormat)
         {
-            let text = self.not_assessed("summary-not-assessed-upsampled", report, reason);
+            let text = self.not_assessed("summary-not-assessed-upsampled", reason);
             out.summary.push(text);
         }
         let Some(wall) = &report.wall else {
@@ -223,7 +252,13 @@ impl Texts {
         };
         if let Some(message) = message {
             out.summary.push(self.get(message, &rates));
-            out.advice.push(self.get("advice-original-rate", &[]));
+            // A damaged file does need a replacement, and sound above the wall
+            // is something that the lower rate would not hold.
+            if wall.empty_above && report.integrity != Integrity::Damaged {
+                out.advice.push(self.get("advice-original-rate", &[]));
+            } else if out.advice.is_empty() {
+                out.advice.push(self.get("advice-compare", &[]));
+            }
         }
         let message = if wall.empty_above {
             "evidence-wall-empty"
@@ -246,7 +281,11 @@ impl Texts {
         let unused = [("unused", count(bits.stated - bits.used))];
         out.evidence
             .push(plain(self.get("evidence-padded", &unused)));
-        out.alternatives.push(self.get("alternative-padded", &[]));
+        let alternative = match (bits.used, bits.stated) {
+            (16, 17..) => "alternative-padded-16",
+            _ => "alternative-padded",
+        };
+        out.alternatives.push(self.get(alternative, &values));
         if out.advice.is_empty() {
             out.advice.push(self.get("advice-nothing", &[]));
         }
@@ -258,7 +297,8 @@ impl Texts {
         } else {
             report.coverage.framing
         };
-        if report.lossy_origin == Level::NoIndications && examined.parts < examined.of {
+        let assessed = !matches!(report.lossy_origin, Level::NotAssessed(_));
+        if assessed && examined.parts < examined.of {
             let values = [
                 ("parts", Count(examined.parts.into())),
                 ("of", Count(examined.of.into())),
@@ -276,8 +316,12 @@ impl Texts {
             };
             self.get(message, &[])
         }));
-        if report.integrity == Integrity::Intact {
-            out.limits.push(self.get("limit-intact", &[]));
+        match report.integrity {
+            Integrity::Intact => out.limits.push(self.get("limit-intact", &[])),
+            Integrity::CannotBeVerified => {
+                out.limits.push(self.get("limit-cannot-be-verified", &[]));
+            }
+            Integrity::Damaged => {}
         }
     }
 
@@ -294,21 +338,30 @@ impl Texts {
                 ("tracks", Count(CALIBRATION.genuine_tracks.into())),
                 ("albums", Count(CALIBRATION.genuine_albums.into())),
             ];
-            out.calibration.push(self.get("calibration-lossy", &values));
-            out.calibration
-                .push(self.get("calibration-one-artist", &[]));
+            // What the genuine recordings of the calibration were.
+            let tested = report.info.sample_rate == 44_100
+                && report.info.format == Some(SampleFormat::Int { bits: 16 });
+            if tested {
+                out.calibration.push(self.get("calibration-lossy", &values));
+                if report.lossy.cutoff.is_some() && report.lossy.framing.is_none() {
+                    out.calibration.push(self.get("calibration-filtered", &[]));
+                }
+                out.calibration
+                    .push(self.get("calibration-one-artist", &[]));
+            } else {
+                out.calibration
+                    .push(self.get("calibration-other-format", &[]));
+            }
         }
         if matches!(report.upsampled, Level::AlmostCertain | Level::Suspicious) {
             out.calibration.push(self.get("calibration-upsampled", &[]));
         }
     }
 
-    fn not_assessed(&self, message: &str, report: &Report, reason: Reason) -> String {
+    fn not_assessed(&self, message: &str, reason: Reason) -> String {
         let reason = match reason {
-            Reason::LossyFormat if matches!(report.info.codec, Codec::Other(_)) => {
-                "reason-unknown-format"
-            }
-            Reason::LossyFormat => "reason-lossy-format",
+            // A format known to be lossy is said in another way.
+            Reason::LossyFormat => "reason-unknown-format",
             Reason::TooShort => "reason-too-short",
             Reason::TooQuiet => "reason-too-quiet",
             Reason::NoHighSound => "reason-no-high-sound",
@@ -336,8 +389,10 @@ impl Texts {
             // Never 100 % when a part is missing.
             ("percent", Count(percent as u64)),
         ];
-        // Nine parts in ten are the whole track to a listener.
-        let message = if percent >= 90.0 {
+        // Nine parts in ten are the whole track to a listener. They are counted
+        // out of all: a part that could not be analysed showed nothing.
+        let all = report.coverage.cutoff.of.max(share.of);
+        let message = if 10 * u64::from(share.parts) >= 9 * u64::from(all) {
             "share-throughout"
         } else {
             let from = ranges.iter().map(|r| r.start).min().unwrap_or(0);
@@ -365,6 +420,12 @@ impl Texts {
         let point = self.get("decimal-separator", &[]);
         (f64::from(rate) / 1000.0).to_string().replace('.', &point)
     }
+}
+
+/// Whether the file is an MP3, an AAC or the like, and not just unknown.
+fn is_lossy_format(report: &Report) -> bool {
+    report.lossy_origin == Level::NotAssessed(Reason::LossyFormat)
+        && !matches!(report.info.codec, Codec::Other(_))
 }
 
 fn plain(text: String) -> Evidence {

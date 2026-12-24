@@ -26,7 +26,7 @@ for other things.
 | **Damaged** | Part of the audio is missing, or is not what was encoded. |
 | **Not assessed** | It could not be checked. The reason is given. |
 
-The second column says whether the file is whole: **Intact**, **Damaged** or
+The last column says whether the file is whole: **Intact**, **Damaged** or
 **Cannot be verified**. Only a FLAC holds what is needed to call it intact.
 Being intact says nothing about where the audio comes from.
 
@@ -39,13 +39,15 @@ Being intact says nothing about where the audio comes from.
   each of them. That leaves traces, even in a FLAC made from them.
 - **High frequencies that switch off and on**, block by block.
 - **Upsampling.** A file at 96 kHz whose sound stops where that of a CD does
-  was probably raised. It is never more than suspicious for now.
+  may have been raised. It is never more than suspicious for now.
 - **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
 
 ## What it cannot tell
 
 - **Lossy files of high quality, or whose sample rate was changed later**, may
   go unnoticed. So may Opus, other than by its cutoff.
+- **Upsampling from 44.1 to 48 kHz, or made with a gentle filter.** The tests
+  missed all of it.
 - **Who did it.** A record label can publish a genuine release made from a
   lossy master. That is why it never says that a file is false.
 - **How likely it is that yours are not genuine.** It shows what it measured,
@@ -55,10 +57,15 @@ Being intact says nothing about where the audio comes from.
 ## What to do with a suspicious file
 
 Compare it with another edition, or with a rip of the disc. If you bought it,
-ask the shop where its master comes from. If it is damaged, download or copy
-it again, and keep the old one until you have checked the new one.
+ask the shop where its master comes from. If what is suspicious is only its
+sample rate or its bits, the file is not worse than one at the lower rate or
+with fewer bits: it just takes more space.
+
+If it is damaged, download or copy it again, and keep the old one until you
+have checked the new one.
 
 ## In scripts
 
-The exit code is 0 if nothing was found, 1 if a file is suspicious or damaged,
-and 2 if one could not be analysed or the arguments are wrong.
+The exit code is 0 if nothing was found or a file could not be assessed, 1 if a
+file is suspicious or damaged, and 2 if one could not be analysed or the
+arguments are wrong.

@@ -69,10 +69,17 @@ fn add(path: &Path, found: &mut Found, seen: &mut HashSet<PathBuf>) {
     }
 }
 
+/// By its name. macOS leaves companions named `._…` on other disks, which hold
+/// no audio.
 fn is_audio(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
+    let companion = path
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with("._"));
+    !companion
+        && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
 }
 
 /// Compares names with their numbers taken as numbers, ignoring case.

@@ -35,7 +35,7 @@ fn main() -> ExitCode {
         out: io::stdout().lock(),
         texts: &texts,
         why: args.get_flag("why"),
-        roots: paths.into_iter().filter(|p| p.is_dir()).collect(),
+        root: <[PathBuf; 1]>::try_from(paths).ok().map(|[path]| path),
         width: 0,
         code: 0,
     };
@@ -126,7 +126,8 @@ struct Screen<'a, W: Write> {
     out: W,
     texts: &'a Texts,
     why: bool,
-    roots: Vec<PathBuf>,
+    /// The only path that was named, if there was one.
+    root: Option<PathBuf>,
     /// Of the column with the names.
     width: usize,
     /// The exit code: the highest that any file asks for.
@@ -176,9 +177,19 @@ impl<W: Write> Screen<'_, W> {
     }
 
     /// The path inside the folder that was named, or the name of the file.
+    /// With several, all of the path, so that they can be told apart.
     fn name(&self, file: &Path) -> String {
-        let inside = self.roots.iter().find_map(|r| file.strip_prefix(r).ok());
-        clean(inside.unwrap_or_else(|| file.file_name().map_or(file, Path::new)))
+        let Some(root) = &self.root else {
+            return clean(file);
+        };
+        let inside = file.strip_prefix(root).unwrap_or(file);
+        // The path of a file inside itself is empty.
+        let is_file = inside.as_os_str().is_empty();
+        clean(if is_file {
+            file.file_name().map_or(file, Path::new)
+        } else {
+            inside
+        })
     }
 
     fn show(&mut self, name: &str, result: &JobResult) -> io::Result<()> {

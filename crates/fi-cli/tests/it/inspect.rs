@@ -166,3 +166,19 @@ fn spanish_is_spanish() {
     assert!(run(&["--lang=es-ES", "--help"]).contains("Examina archivos"));
     assert!(run(&["--help", "--lang", "en"]).contains("Examines audio"));
 }
+
+#[test]
+fn files_of_several_folders_can_be_told_apart() {
+    let wav = wav();
+    let (_dir, path) = folder(&[]);
+    let discs = ["CD 1", "CD 2"].map(|disc| path.join(disc));
+    for disc in &discs {
+        std::fs::create_dir(disc).unwrap();
+        std::fs::write(disc.join("01.wav"), &wav).unwrap();
+    }
+    let text = text(&inspect(&[], &[&discs[0], &discs[1]]));
+    for disc in &discs {
+        let name = disc.join("01.wav");
+        assert!(text.contains(name.to_str().unwrap()), "{text}");
+    }
+}
