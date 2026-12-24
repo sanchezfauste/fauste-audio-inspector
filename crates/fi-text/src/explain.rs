@@ -25,6 +25,9 @@ pub struct Explanation {
     /// Places worth a listen: they may be damage, and do not change the
     /// result.
     pub listen: Vec<Evidence>,
+    /// How it was mastered: its usual figures first. It does not change the
+    /// result either.
+    pub mastering: Vec<Evidence>,
     /// What else could explain it.
     pub alternatives: Vec<String>,
     /// What can be done.
@@ -52,6 +55,7 @@ impl Texts {
             summary: Vec::new(),
             evidence: Vec::new(),
             listen: Vec::new(),
+            mastering: self.mastering(report),
             alternatives: Vec::new(),
             advice: Vec::new(),
             limits: Vec::new(),

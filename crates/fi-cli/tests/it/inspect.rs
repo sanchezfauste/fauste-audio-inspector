@@ -271,6 +271,20 @@ fn an_album_without_papers_says_nothing_bad() {
 }
 
 #[test]
+fn why_says_how_it_was_mastered_and_nothing_does_without_it() {
+    let wav = wav();
+    let (_dir, path) = folder(&[("1.wav", &wav[..]), ("2.wav", &wav[..])]);
+    let said = text(&inspect(&["--why"], &[&path]));
+    assert!(said.contains("How is it mastered?"), "{said}");
+    assert!(said.contains("LUFS"), "{said}");
+    let said = text(&inspect(&[], &[&path]));
+    assert!(
+        !said.contains("LUFS") && !said.contains("mastered"),
+        "{said}"
+    );
+}
+
+#[test]
 fn an_unknown_language_is_told() {
     let output = inspect(&["--lang", "xx-YY"], &[Path::new("/nowhere")]);
     let errors = String::from_utf8_lossy(&output.stderr);

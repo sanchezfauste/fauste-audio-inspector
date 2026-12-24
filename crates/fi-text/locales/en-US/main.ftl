@@ -151,6 +151,28 @@ listen-clicks = { $count ->
 }
 listen-clicks-habit = There are { $count } single samples out of place. So many are usually part of the music, or come from a vinyl record.
 
+## How a track was mastered
+
+heading-mastering = How is it mastered?
+mastering-silent = The track is silent, so there is nothing to measure.
+mastering-too-short = The track is too short to measure its dynamic range.
+mastering-narrow = Its peaks stand out little from the rest of the sound: it has a low dynamic range. That is usual in music pushed to sound loud.
+mastering-moderate = Its peaks stand out somewhat from the rest of the sound: it has a medium dynamic range.
+mastering-wide = Its peaks stand out a lot from the rest of the sound: it has a high dynamic range. That is usual where the volume was not pushed.
+mastering-clipped = { $count ->
+    [one] The top of the wave is cut flat in one place, at { $at }. It can be heard as harshness, or be on purpose.
+   *[other] The tops of the wave are cut flat in { $count } places, the first at { $at }. It can be heard as harshness, or be on purpose.
+}
+mastering-over-limit = Between its samples the wave goes over the limit by { $db } dB, at { $at }. Some equipment distorts there.
+mastering-mono = Both channels are identical: it is mono, stored as stereo.
+mastering-silent-left = The left channel is silent all along.
+mastering-silent-right = The right channel is silent all along.
+mastering-quieter-left = The left channel is { $db } dB quieter than the right one on average.
+mastering-quieter-right = The right channel is { $db } dB quieter than the left one on average.
+mastering-opposite = The channels cancel each other in part: it can sound hollow in stereo, and lose much in mono.
+mastering-offset = The wave is off centre by { $percent } % of the scale. It is not heard, but it leaves less room for the peaks.
+album-mastering = The dynamic range of the whole is DR { $dr }. Its tracks go from { $low } to { $high } LUFS.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Matches what was recorded
@@ -257,6 +279,13 @@ app-spectrogram-crashed = there was an error in the application.
 app-spectrogram-failed = The spectrogram cannot be shown: { $error }
 app-readout = { $time } · { $khz } kHz · { $db } dBFS
 
+app-loudness = Loudness
+app-loudness-picture = Loudness along the track, between { $low } and { $high } LUFS
+app-spectrum = Average spectrum
+app-spectrum-picture = Average spectrum, with the most sound around { $hz }
+app-picture-nothing = There is nothing to draw: the track is silent or too short.
+app-whole-track = The whole track
+
 app-close = Close
 app-settings = Settings
 app-language = Language
@@ -287,6 +316,18 @@ figure-wall = Upsampling
 figure-bits = Effective bits
 figure-framing-parts = Parts examined for codec framing
 figure-cutoff-parts = Parts examined for a cutoff
+figure-dr = Dynamic range (DR)
+figure-loudness = Loudness
+figure-loudest = Loudest 3 seconds
+figure-loudness-range = Loudness range (LRA)
+figure-true-peak = True peak
+figure-sample-peak = Peak of the samples
+figure-plr = From loudness to peak (PLR)
+figure-clipping = Cut peaks
+figure-correlation = Likeness of the channels (from −1 to 1)
+figure-balance = Left channel over the right one
+figure-offset = Wave off centre
+figure-quietest = Quietest moment
 figure-thresholds = Version of the calibration
 figure-none = not found
 figure-not-examined = not examined
@@ -297,6 +338,8 @@ value-checksum-missing = could not be compared
 value-cutoff = { $khz } kHz, falls { $db } dB
 value-framing = { $codec }, score { $score }
 value-from = from { $khz } kHz
+value-at = { $value }, at { $at }
+value-clipping = { $count } places, up to { $longest } samples
 value-of = { $parts } of { $of }
 
 format-pcm = PCM
@@ -322,3 +365,15 @@ term-bits = bits
 term-bits-help = How finely each sample is stored. A CD uses 16. More of them only lower a noise that is already very faint.
 term-master = master|mastered
 term-master-help = The final version of a recording, from which the copies are made.
+term-dynamics = dynamic range
+term-dynamics-help = How far the peaks are above the loudest passages. A low one sounds dense and even; a high one leaves drums and attacks more room. Neither is better by itself.
+term-dr = DR
+term-dr-help = Dynamic range in decibels, as published for many albums. It can be compared between editions of the same album. A vinyl or a filtered copy can give a higher figure from the same master.
+term-lufs = LUFS
+term-lufs-help = The unit of loudness as it is perceived. Closer to zero is louder. Streaming services usually play music at around −14.
+term-lra = LRA
+term-lra-help = Loudness range: how much the loudness changes along the track, between its quiet and loud passages.
+term-dbtp = dBTP
+term-dbtp-help = The highest point of the wave once it is turned into sound, also between samples. Above 0, some equipment distorts.
+term-mono = mono
+term-mono-help = The same sound in both loudspeakers. Many old recordings are like that.

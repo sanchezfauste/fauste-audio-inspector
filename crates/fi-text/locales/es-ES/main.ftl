@@ -150,6 +150,28 @@ listen-clicks = { $count ->
 }
 listen-clicks-habit = Hay { $count } muestras sueltas fuera de sitio. Tantas suelen ser parte de la música o venir de un disco de vinilo.
 
+## How a track was mastered
+
+heading-mastering = ¿Cómo está masterizado?
+mastering-silent = La pista está en silencio, así que no hay nada que medir.
+mastering-too-short = La pista es demasiado corta para medir su rango dinámico.
+mastering-narrow = Sus picos destacan poco sobre el resto del sonido: tiene un rango dinámico bajo. Es habitual en la música forzada para que suene fuerte.
+mastering-moderate = Sus picos destacan algo sobre el resto del sonido: tiene un rango dinámico medio.
+mastering-wide = Sus picos destacan mucho sobre el resto del sonido: tiene un rango dinámico alto. Es habitual cuando no se fuerza el volumen.
+mastering-clipped = { $count ->
+    [one] La cresta de la onda está recortada en un lugar, en { $at }. Puede oírse como aspereza o ser intencionado.
+   *[other] Las crestas de la onda están recortadas en { $count } lugares, el primero en { $at }. Puede oírse como aspereza o ser intencionado.
+}
+mastering-over-limit = Entre sus muestras, la onda supera el límite en { $db } dB, en { $at }. Algunos equipos distorsionan ahí.
+mastering-mono = Los dos canales son idénticos: es mono, guardado como estéreo.
+mastering-silent-left = El canal izquierdo está en silencio de principio a fin.
+mastering-silent-right = El canal derecho está en silencio de principio a fin.
+mastering-quieter-left = El canal izquierdo suena de media { $db } dB más bajo que el derecho.
+mastering-quieter-right = El canal derecho suena de media { $db } dB más bajo que el izquierdo.
+mastering-opposite = Los canales se anulan en parte: puede sonar hueco en estéreo y perder mucho en mono.
+mastering-offset = La onda está descentrada un { $percent } % de la escala. No se oye, pero deja menos sitio a los picos.
+album-mastering = El rango dinámico del conjunto es DR { $dr }. Sus pistas van de { $low } a { $high } LUFS.
+
 ## A folder and its papers (rip logs and checksum files)
 
 album-matches = Coincide con lo registrado
@@ -256,6 +278,13 @@ app-spectrogram-crashed = ha habido un error en la aplicación.
 app-spectrogram-failed = No se puede mostrar el espectrograma: { $error }
 app-readout = { $time } · { $khz } kHz · { $db } dBFS
 
+app-loudness = Sonoridad
+app-loudness-picture = Sonoridad a lo largo de la pista, entre { $low } y { $high } LUFS
+app-spectrum = Espectro medio
+app-spectrum-picture = Espectro medio, con más sonido alrededor de { $hz }
+app-picture-nothing = No hay nada que dibujar: la pista está en silencio o es demasiado corta.
+app-whole-track = Toda la pista
+
 app-close = Cerrar
 app-settings = Ajustes
 app-language = Idioma
@@ -286,6 +315,18 @@ figure-wall = Sobremuestreo
 figure-bits = Bits efectivos
 figure-framing-parts = Partes examinadas en busca de la huella del códec
 figure-cutoff-parts = Partes examinadas en busca de un corte
+figure-dr = Rango dinámico (DR)
+figure-loudness = Sonoridad
+figure-loudest = Los 3 segundos más fuertes
+figure-loudness-range = Variación de la sonoridad (LRA)
+figure-true-peak = Pico real
+figure-sample-peak = Pico de las muestras
+figure-plr = De la sonoridad al pico (PLR)
+figure-clipping = Picos recortados
+figure-correlation = Parecido entre canales (de −1 a 1)
+figure-balance = Canal izquierdo sobre el derecho
+figure-offset = Desvío del centro de la onda
+figure-quietest = Momento más silencioso
 figure-thresholds = Versión de la calibración
 figure-none = no se encuentra
 figure-not-examined = no se ha examinado
@@ -296,6 +337,8 @@ value-checksum-missing = no se ha podido comparar
 value-cutoff = { $khz } kHz, cae { $db } dB
 value-framing = { $codec }, puntuación { $score }
 value-from = desde { $khz } kHz
+value-at = { $value }, en { $at }
+value-clipping = { $count } lugares, de hasta { $longest } muestras
 value-of = { $parts } de { $of }
 
 format-pcm = PCM
@@ -321,3 +364,15 @@ term-bits = bits
 term-bits-help = Con cuánta finura se guarda cada muestra. Un CD usa 16. Tener más solo reduce un ruido que ya es muy débil.
 term-master = máster|masterizarla
 term-master-help = La versión final de una grabación, a partir de la que se hacen las copias.
+term-dynamics = rango dinámico
+term-dynamics-help = Cuánto sobresalen los picos sobre los pasajes más fuertes. Si es bajo, suena denso y uniforme; si es alto, la percusión y los ataques tienen más sitio. Ninguno es mejor por sí mismo.
+term-dr = DR
+term-dr-help = El rango dinámico en decibelios, tal como se publica para muchos discos. Sirve para comparar ediciones de un mismo disco. Un vinilo o una copia filtrada pueden dar una cifra mayor con el mismo máster.
+term-lufs = LUFS
+term-lufs-help = La unidad de la sonoridad tal como se percibe. Cuanto más cerca de cero, más fuerte. Los servicios de streaming suelen reproducir la música a unos −14.
+term-lra = LRA
+term-lra-help = Cuánto cambia la sonoridad a lo largo de la pista, entre sus pasajes suaves y los fuertes.
+term-dbtp = dBTP
+term-dbtp-help = El punto más alto de la onda al convertirla en sonido, también entre muestras. Por encima de 0, algunos equipos distorsionan.
+term-mono = mono
+term-mono-help = El mismo sonido en los dos altavoces. Muchas grabaciones antiguas son así.

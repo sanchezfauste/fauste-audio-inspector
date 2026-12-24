@@ -39,18 +39,18 @@ A lossy file decodes above full scale when its peaks do: such samples count for 
 
 | Rule | Condition | Statement |
 |---|---|---|
-| M1 | 10 clipped runs or more, or one of 10 samples | "Peaks are cut flat in *n* places", with their times. It can be heard as harshness, and it can be a choice |
+| M1 | 10 clipped places or more, or one of 10 samples | "Peaks are cut flat in *n* places", with their times. It can be heard as harshness, and it can be a choice |
 | M2 | True peak above +0.3 dBTP | "Between samples the wave goes over the limit by *x* dB": some equipment distorts there |
-| M3 | DR and LRA are both known | One sentence that places DR: up to 7, "little difference between loud and quiet moments"; 8 to 13, "moderate"; 14 or more, "wide". Never better or worse |
+| M3 | DR is known | One sentence that places DR: up to 7, "little difference between loud and quiet moments"; 8 to 13, "moderate"; 14 or more, "wide". Never better or worse |
 | M4 | Left and right identical | "It is mono, in two channels" |
 | M5 | One channel silent, or 6 dB quieter or more all along | Said, with which one |
-| M6 | Correlation below −0.5 over the track | "The channels are opposite: the sound is hollow in stereo and almost disappears in mono." |
+| M6 | Correlation below −0.5 over the track | "The channels cancel each other in part": hollow in stereo, and much is lost in mono |
 | M7 | DC offset above 0.5 % of full scale | Said, with how much |
 | M8 | Shorter than 3 s, or silent | DR and loudness are not given, and the reason is said |
 
 - None of them changes the headline or the exit code: mastering is not authenticity.
 - The limits of M3 are ours, described as such in the user guide, and change no figure.
-- An album adds: its DR (mean of the tracks, rounded, as others publish it), the loudness of the whole, and the loudest and quietest track.
+- An album adds: its DR (the mean of the rounded values of its tracks, rounded, as others publish it) and how loud its quietest and loudest track are. The loudness of the whole is left out: the standard asks for all the audio again.
 
 ## 5. How it is shown
 

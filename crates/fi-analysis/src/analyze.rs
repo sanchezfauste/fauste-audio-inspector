@@ -6,17 +6,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
 use fi_dsp::RipSums;
 use fi_model::{
-    Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, RateWall, Reason,
-    SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin, upsampled,
+    Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, Mastering,
+    RateWall, Reason, SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin,
+    upsampled,
 };
 
 use crate::thresholds::{
     MIN_ASSESSED_PARTS, MIN_SECONDS, PART_SECONDS, THRESHOLDS_VERSION, TRUST, USUAL_PARTS,
 };
 use crate::{
-    BitCounter, DamageDetector, FramingDetector, HoleDetector, Part, PartCutoff, PartFraming,
-    PartHoles, PartWall, SpectrumDetector, combine_cutoffs, combine_framing, combine_holes,
-    combine_walls,
+    BitCounter, DamageDetector, FramingDetector, HoleDetector, MasteringMeter, Part, PartCutoff,
+    PartFraming, PartHoles, PartWall, SpectrumDetector, combine_cutoffs, combine_framing,
+    combine_holes, combine_walls,
 };
 
 /// What the analysis of one file showed.
@@ -42,6 +43,8 @@ pub struct Report {
     pub damage: Option<Damage>,
     /// Only for CD audio read without faults.
     pub sums: Option<TrackSums>,
+    /// How it was mastered, for lossy files too.
+    pub mastering: Mastering,
 }
 
 /// How many parts each detector could assess, out of all parts looked at.
@@ -91,6 +94,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
     let mut track = lossless.then(|| Track::new(&info));
     let channels = usize::from(info.channels);
     let mut damage = lossless.then(|| DamageDetector::new(info.sample_rate, channels));
+    let mut mastering = MasteringMeter::new(info.sample_rate, channels);
     let mut sums = is_cd_audio(&info).then(RipSums::default);
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -106,6 +110,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
                 sums.add([left, right].map(|sample| (sample >> 16) as i16));
             }
         }
+        mastering.add(block.start, block.samples);
         if let Some(damage) = &mut damage {
             damage.add(block.start, block.samples);
         }
@@ -129,6 +134,7 @@ pub fn analyze(path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenE
     let sums = sums.filter(|_| outcome.faults.is_empty() && outcome.decoded_frames > 0);
     Ok(Some(Report {
         damage: damage.map(DamageDetector::finish),
+        mastering: mastering.finish(),
         sums: sums.map(RipSums::finish),
         limits: limits(&info, &findings),
         headline: headline(
