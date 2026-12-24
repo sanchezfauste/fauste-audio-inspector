@@ -65,8 +65,8 @@ FLAC, ALAC, WAV, AIFF, CAF, WavPack, Monkey's Audio and DSD (DSF and DSDIFF);
 MP3, AAC (M4A), Ogg Vorbis and Opus are also read, to say what they are. Only
 FLAC, WavPack and Monkey's Audio carry checksums of their audio, so only they
 can be called intact: for the others the answer is "damaged" or "cannot be
-verified". WavPack in hybrid mode, or with more than two channels, and DSD
-compressed with DST are not supported.
+verified". WavPack in hybrid mode, or with more than two channels, Monkey's Audio
+with floating-point samples, and DSD compressed with DST are not supported.
 
 ## Build from source
 

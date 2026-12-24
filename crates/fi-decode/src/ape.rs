@@ -8,7 +8,7 @@ use ape_decoder::{ApeDecoder, ApeError, ApeFileInfo, format};
 use fi_model::{Codec, SampleFormat, StreamInfo};
 
 use crate::parts::{Opened, Part, Parts, read_at};
-use crate::{OpenError, Samples};
+use crate::{OpenError, Samples, Variant};
 
 /// The fewest bytes a frame can take: its sum, and the state of its coder.
 const MIN_FRAME: u64 = 8;
@@ -51,6 +51,9 @@ pub(crate) fn open(file: File, _start: u64) -> Opened {
     if info.total_samples == 0 {
         return Err(OpenError::NoAudio);
     }
+    if info.is_floating_point {
+        return Err(OpenError::Variant(Variant::FloatMonkeysAudio));
+    }
     let depth = info.bits_per_sample;
     if info.sample_rate == 0 || !matches!(depth, 8 | 16 | 24 | 32) {
         return Err(malformed("its header is wrong"));
@@ -59,11 +62,7 @@ pub(crate) fn open(file: File, _start: u64) -> Opened {
         codec: Codec::MonkeysAudio,
         sample_rate: info.sample_rate,
         channels: info.channels,
-        format: Some(if info.is_floating_point {
-            SampleFormat::Float
-        } else {
-            SampleFormat::Int { bits: depth as u8 }
-        }),
+        format: Some(SampleFormat::Int { bits: depth as u8 }),
         declared_frames: Some(info.total_samples),
     };
     let audio = layout.ape_frame_data_bytes;
@@ -157,11 +156,7 @@ impl Parts for Ape {
             integer(word, info.is_signed_8bit)
         });
         Part::Audio {
-            frames: if info.is_floating_point {
-                samples.fill_floats(channels, values.map(|v| f32::from_bits(v as u32)))
-            } else {
-                samples.fill_ints(channels, values)
-            },
+            frames: samples.fill_ints(channels, values),
         }
     }
 

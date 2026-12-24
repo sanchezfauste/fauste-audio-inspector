@@ -109,6 +109,7 @@ impl Texts {
                     Variant::DsdWavPack => "error-dsd-wavpack",
                     Variant::CompressedDsd => "error-compressed-dsd",
                     Variant::MultichannelOpus => "error-multichannel-opus",
+                    Variant::FloatMonkeysAudio => "error-float-monkeys-audio",
                 };
                 self.get(message, &[])
             }

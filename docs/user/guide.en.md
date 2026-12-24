@@ -90,7 +90,8 @@ Being intact says nothing about where the audio comes from.
   may have been raised. It is never more than suspicious for now.
 - **DSD made from a CD.** A DSD file (from an SACD) whose sound stops where that of
   a CD does was probably made from audio like that of a CD. Many record labels did
-  it, so it is only suspicious. The noise above some 25 kHz is of every DSD.
+  it, so it is only suspicious. Every DSD has
+  noise of its own above what can be heard.
 - **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
 
 ## How it was mastered

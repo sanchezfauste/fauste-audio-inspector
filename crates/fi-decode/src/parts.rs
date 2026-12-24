@@ -171,7 +171,11 @@ pub(crate) fn read_at(file: &mut File, at: u64, buf: &mut [u8]) -> std::io::Resu
     Ok(read)
 }
 
-/// Where the audio starts after an ID3v2 tag.
+/// The most zeros passed over after a tag.
+const MAX_PADDING: usize = 1 << 16;
+
+/// Where the audio starts after an ID3v2 tag, and the zeros that some
+/// programs leave behind it.
 fn after_tag(file: &mut File) -> std::io::Result<u64> {
     let mut head = [0; 10];
     read_at(file, 0, &mut head)?;
@@ -182,7 +186,11 @@ fn after_tag(file: &mut File) -> std::io::Result<u64> {
         .iter()
         .fold(0, |size, byte| (size << 7) | u64::from(byte & 0x7F));
     let footer = if flags & 0x10 != 0 { 10 } else { 0 };
-    Ok(10 + size + footer)
+    let end = 10 + size + footer;
+    let mut padding = vec![0; MAX_PADDING];
+    let read = read_at(file, end, &mut padding)?;
+    let zeros = padding.iter().take(read).take_while(|byte| **byte == 0);
+    Ok(end + zeros.count() as u64)
 }
 
 impl Samples {

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use fi_decode::{Decoder, FileCheck, check_file};
+use fi_decode::{Decoder, FileCheck, OpenError, Variant, check_file};
 use fi_model::{Codec, DecodeFault, Integrity, SampleFormat};
 use tempfile::{TempDir, tempdir};
 
@@ -84,4 +84,28 @@ fn a_header_that_lies_is_refused() {
     // The number of frames, far more than the file can hold.
     let (_dir, path) = changed(|bytes| bytes[52 + 12..52 + 16].fill(0xFF));
     assert!(Decoder::open(&path).is_err());
+}
+
+#[test]
+fn floats_are_refused_by_name() {
+    // Bit 12 of the flags. Nobody could check such a file against another decoder.
+    let (_dir, path) = changed(|bytes| bytes[52 + 3] |= 0x10);
+    let error = Decoder::open(&path).err();
+    assert!(
+        matches!(error, Some(OpenError::Variant(Variant::FloatMonkeysAudio))),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn zeros_after_a_tag_are_passed_over() {
+    let (_dir, path) = changed(|bytes| {
+        let mut all = b"ID3\x04\x00\x00\x00\x00\x00\x05hello".to_vec();
+        all.extend([0; 50]);
+        all.append(bytes);
+        *bytes = all;
+    });
+    let checked = check(&path);
+    assert_eq!(checked.info.codec, Codec::MonkeysAudio);
+    assert_eq!(checked.integrity, Integrity::Intact);
 }

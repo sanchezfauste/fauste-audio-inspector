@@ -155,7 +155,20 @@ fn opened(file: File, layout: Layout) -> Opened {
     // Only whole groups of blocks can be told apart.
     let group = layout.block * u64::from(layout.channels);
     let stored = file.metadata()?.len().saturating_sub(layout.start);
-    let held = (stored / group * layout.block).min(layout.declared);
+    let whole = layout.declared / layout.block;
+    let rest = layout.declared % layout.block;
+    // Some files end where the audio does, without the padding of the last
+    // channel.
+    let last = match rest {
+        0 => 0,
+        rest => layout.block * u64::from(layout.channels - 1) + rest,
+    };
+    let needed = whole.checked_mul(group).and_then(|n| n.checked_add(last));
+    let held = if needed.is_some_and(|needed| stored >= needed) {
+        layout.declared
+    } else {
+        (stored / group * layout.block).min(layout.declared)
+    };
     let dsd = Dsd {
         file,
         layout,
@@ -183,8 +196,17 @@ impl Parts for Dsd {
         let bytes = (groups * block) as usize;
         self.piece.resize(bytes * channels, 0);
         let at = self.layout.start + self.read * channels as u64;
-        if !matches!(read_at(&mut self.file, at, &mut self.piece), Ok(n) if n == self.piece.len()) {
+        let Ok(read) = read_at(&mut self.file, at, &mut self.piece) else {
             return Part::End;
+        };
+        if let Some(padding) = self.piece.get_mut(read..).filter(|rest| !rest.is_empty()) {
+            // The padding that the file may lack, and no more.
+            let short = padding.len() as u64;
+            if self.read + bytes as u64 <= self.held || short > self.read + bytes as u64 - self.held
+            {
+                return Part::End;
+            }
+            padding.fill(0);
         }
         let audio = (self.held - self.read).min(bytes as u64) as usize;
         self.read += bytes as u64;

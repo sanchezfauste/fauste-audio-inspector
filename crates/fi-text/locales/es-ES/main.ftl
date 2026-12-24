@@ -47,7 +47,7 @@ evidence-framing-certain = Hay huellas de la codificación { $codec }, todas con
 evidence-holes = Las frecuencias altas, desde { $khz } kHz, se apagan y se encienden por bloques.
 evidence-wall-empty = El sonido se corta donde acaba el de una grabación a { $source } kHz, y por encima no hay nada.
 evidence-wall = El sonido se corta donde acaba el de una grabación a { $source } kHz, aunque por encima queda algo.
-evidence-dsd-wall = El sonido se detiene donde acaba el de una grabación a { $source } kHz. Más arriba está el ruido propio del DSD.
+evidence-dsd-wall = El sonido se detiene donde acaba el de una grabación a { $source } kHz. Por encima solo hay, como mucho, el ruido propio del DSD.
 evidence-padded = { $unused ->
     [one] El bit más bajo de todas las muestras es cero.
    *[other] Los { $unused } bits más bajos de todas las muestras son cero.
@@ -100,7 +100,7 @@ limit-not-covered-codecs = No hay una comprobación específica para algunos có
 limit-framing-not-covered = Por encima de 48 kHz no se buscan huellas de códecs, solo cortes de frecuencia.
 limit-hidden-padding = Un cambio de volumen o el ruido añadido pueden ocultar que un archivo tenía menos bits.
 limit-gentle-upsampling = No se detecta el sobremuestreo con un filtro suave, ni el de una fuente sin frecuencias altas.
-limit-dsd-noise = Todo DSD tiene un ruido que crece a partir de unos 25 kHz. No es un defecto, pero puede ocultar lo demás que haya ahí.
+limit-dsd-noise = Todo DSD tiene un ruido por encima de lo audible: desde unos 25 kHz en DSD64 y más arriba en los demás. No es un defecto, pero puede ocultar lo demás que haya ahí.
 limit-dsd-source = No se detecta el DSD hecho desde una grabación digital de frecuencia de muestreo alta, ni con un filtro suave.
 limit-coverage = Se han podido examinar { $parts } de las { $of } partes de la pista.
 limit-intact = Íntegro solo significa que el archivo contiene lo que se codificó, venga de donde venga.
@@ -125,6 +125,7 @@ error-stereo-flac-32 = El FLAC estéreo de 32 bits todavía no es compatible.
 error-hybrid-wavpack = El WavPack con pérdida, o con archivo de corrección, no es compatible.
 error-multichannel-wavpack = El WavPack de más de dos canales no es compatible.
 error-dsd-wavpack = El DSD dentro de WavPack no es compatible.
+error-float-monkeys-audio = Monkey's Audio con muestras en coma flotante no es compatible.
 error-compressed-dsd = El DSD comprimido con DST no es compatible.
 error-multichannel-opus = El Opus de más de dos canales no es compatible.
 error-no-audio = El archivo no tiene audio.

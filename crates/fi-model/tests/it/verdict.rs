@@ -1,6 +1,6 @@
 use fi_model::{
-    BandHoles, CodecFamily, Cutoff, EffectiveBits, FrameRange, Framing, Headline, Integrity, Level,
-    LossyEvidence, RateWall, Reason, Share, Trust, headline, lossy_origin, upsampled,
+    BandHoles, Codec, CodecFamily, Cutoff, EffectiveBits, FrameRange, Framing, Headline, Integrity,
+    Level, LossyEvidence, RateWall, Reason, Share, Trust, headline, lossy_origin, upsampled,
 };
 use proptest::prelude::*;
 
@@ -106,23 +106,33 @@ fn v3_framing_alone_is_suspicious() {
 #[test]
 fn v4_a_wall_with_an_empty_band_is_almost_certain() {
     assert_eq!(
-        upsampled(Some(&wall(true, 12)), &TRUSTED),
+        upsampled(Some(&wall(true, 12)), &TRUSTED, &Codec::Flac),
         Level::AlmostCertain
     );
 }
 
 #[test]
+fn v_dsd_from_pcm_is_never_more_than_suspicious() {
+    let dsd = Codec::Dsd { rate: 2_822_400 };
+    let level = upsampled(Some(&wall(true, 12)), &TRUSTED, &dsd);
+    assert_eq!(level, Level::Suspicious);
+}
+
+#[test]
 fn v4_a_wall_alone_is_suspicious() {
     assert_eq!(
-        upsampled(Some(&wall(false, 12)), &TRUSTED),
+        upsampled(Some(&wall(false, 12)), &TRUSTED, &Codec::Flac),
         Level::Suspicious
     );
     // Not in every part.
     assert_eq!(
-        upsampled(Some(&wall(true, 11)), &TRUSTED),
+        upsampled(Some(&wall(true, 11)), &TRUSTED, &Codec::Flac),
         Level::Suspicious
     );
-    assert_eq!(upsampled(None, &TRUSTED), Level::NoIndications);
+    assert_eq!(
+        upsampled(None, &TRUSTED, &Codec::Flac),
+        Level::NoIndications
+    );
 }
 
 #[test]
@@ -149,7 +159,7 @@ fn v9_an_uncalibrated_detector_never_makes_it_almost_certain() {
     let no_holes = untrusted(|t| t.holes = false);
     assert_eq!(lossy_origin(&all, &no_holes), Level::AlmostCertain);
     let no_upsampling = untrusted(|t| t.upsampling = false);
-    let level = upsampled(Some(&wall(true, 12)), &no_upsampling);
+    let level = upsampled(Some(&wall(true, 12)), &no_upsampling, &Codec::Flac);
     assert_eq!(level, Level::Suspicious);
 }
 

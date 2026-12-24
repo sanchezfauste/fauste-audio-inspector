@@ -1,7 +1,7 @@
 //! The verdict rules (spec §4.2). Pure functions, so that every rule has its
 //! own test.
 
-use crate::{EffectiveBits, Framing, Integrity, LossyEvidence, RateWall};
+use crate::{Codec, EffectiveBits, Framing, Integrity, LossyEvidence, RateWall};
 
 /// The answer to one question.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,9 +71,14 @@ fn is_consistent(framing: &Framing) -> bool {
 }
 
 /// Whether the sample rate was raised after the fact: rules V4 and V9.
-pub fn upsampled(wall: Option<&RateWall>, trust: &Trust) -> Level {
+///
+/// Record labels have made DSD from their digital masters, and its noise
+/// covers what is above the wall: there it is never more than suspicious.
+pub fn upsampled(wall: Option<&RateWall>, trust: &Trust, codec: &Codec) -> Level {
+    let is_dsd = matches!(codec, Codec::Dsd { .. });
     match wall {
         None => Level::NoIndications,
+        Some(_) if is_dsd => Level::Suspicious,
         Some(wall) if trust.upsampling && wall.empty_above && wall.share.parts == wall.share.of => {
             Level::AlmostCertain
         }

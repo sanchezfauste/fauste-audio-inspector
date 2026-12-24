@@ -48,7 +48,7 @@ evidence-framing-certain = There are traces of { $codec } encoding, all at the s
 evidence-holes = High frequencies, from { $khz } kHz up, switch off and on in blocks.
 evidence-wall-empty = The sound stops where that of a { $source } kHz recording ends, and there is nothing above.
 evidence-wall = The sound stops where that of a { $source } kHz recording ends, though something remains above.
-evidence-dsd-wall = The sound stops where that of a { $source } kHz recording ends. Higher up there is the noise of DSD.
+evidence-dsd-wall = The sound stops where that of a { $source } kHz recording ends. Above it there is, at most, the noise of DSD itself.
 evidence-padded = { $unused ->
     [one] The lowest bit of every sample is zero.
    *[other] The lowest { $unused } bits of every sample are zero.
@@ -101,7 +101,7 @@ limit-not-covered-codecs = There is no specific check for some codecs, such as O
 limit-framing-not-covered = Above 48 kHz, traces of codecs are not looked for, only a cutoff.
 limit-hidden-padding = A change of volume or added noise can hide that a file had fewer bits.
 limit-gentle-upsampling = Upsampling with a gentle filter, or of a source without high frequencies, is not noticed.
-limit-dsd-noise = Every DSD has noise that rises above some 25 kHz. It is not a fault, but it can hide what else is there.
+limit-dsd-noise = Every DSD has noise above what can be heard: from some 25 kHz in DSD64, and higher in the others. It is not a fault, but it can hide what else is there.
 limit-dsd-source = DSD made from a digital recording of a high sample rate, or with a gentle filter, is not noticed.
 limit-coverage = { $parts } of the { $of } parts of the track could be examined.
 limit-intact = Intact only means that the file holds what was encoded into it, wherever that came from.
@@ -126,6 +126,7 @@ error-stereo-flac-32 = Stereo FLAC of 32 bits is not supported yet.
 error-hybrid-wavpack = WavPack with loss, or with a correction file, is not supported.
 error-multichannel-wavpack = WavPack with more than two channels is not supported.
 error-dsd-wavpack = DSD inside WavPack is not supported.
+error-float-monkeys-audio = Monkey's Audio with floating-point samples is not supported.
 error-compressed-dsd = DSD compressed with DST is not supported.
 error-multichannel-opus = Opus with more than two channels is not supported.
 error-no-audio = The file has no audio.

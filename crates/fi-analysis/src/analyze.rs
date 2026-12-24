@@ -378,7 +378,10 @@ impl Track {
         Findings {
             lossy_origin: checked(lossy_origin(&lossy, &TRUST), lossy_reasons.collect()),
             upsampled: if SpectrumDetector::may_be_raised(info.sample_rate) {
-                checked(upsampled(wall.as_ref(), &TRUST), wall_reasons.collect())
+                checked(
+                    upsampled(wall.as_ref(), &TRUST, &info.codec),
+                    wall_reasons.collect(),
+                )
             } else {
                 Level::NotAssessed(Reason::RateTooLow)
             },

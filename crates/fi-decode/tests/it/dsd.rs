@@ -130,3 +130,24 @@ fn a_header_that_lies_is_refused() {
         }
     }
 }
+
+#[test]
+fn a_last_block_without_its_padding_is_whole() {
+    let channels = [
+        tone(DSD64, 0.1, 1000.0, 0.5),
+        tone(DSD64, 0.1, 5000.0, 0.25),
+    ];
+    let padded = dsf(DSD64, &channels);
+    let padding = 4096 - channels[0].len() % 4096;
+    let (_dir, path) = saved(&padded);
+    let (_, all, _) = decode_all(&path);
+    for less in [1, padding] {
+        let (_dir, path) = saved(&padded[..padded.len() - less]);
+        let (_, samples, outcome) = decode_all(&path);
+        assert_eq!(outcome.faults, [], "{less} bytes less");
+        assert!(floats(&samples) == floats(&all));
+    }
+    // One byte of audio less.
+    let cut = check(&padded[..padded.len() - padding - 1]);
+    assert_eq!(cut.integrity, Integrity::Damaged);
+}

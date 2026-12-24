@@ -92,3 +92,46 @@ fn more_than_two_channels_are_named() {
         "{error:?}"
     );
 }
+
+/// The sum of a page of Ogg.
+fn ogg_sum(page: &[u8]) -> u32 {
+    page.iter().fold(0, |sum: u32, byte| {
+        (0..8).fold(sum ^ (u32::from(*byte) << 24), |sum, _| {
+            (sum << 1) ^ if sum >> 31 == 1 { 0x04C1_1DB7 } else { 0 }
+        })
+    })
+}
+
+/// `tone.opus` with another table of channels in its header.
+fn with_mapping(table: &[u8]) -> Vec<u8> {
+    let bytes = std::fs::read(fixture("tone.opus")).unwrap();
+    let head = 28..28 + 19;
+    let mut page = bytes[..head.end].to_vec();
+    page[27] = 18 + table.len() as u8;
+    page[22..26].fill(0);
+    page.truncate(head.end - 1);
+    page.extend(table);
+    let sum = ogg_sum(&page);
+    page[22..26].copy_from_slice(&sum.to_le_bytes());
+    page.extend(&bytes[head.end..]);
+    page
+}
+
+#[test]
+fn two_channels_can_be_stated_in_the_other_way() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("a.opus");
+    // One stream of two channels, in their order.
+    std::fs::write(&path, with_mapping(&[1, 1, 1, 0, 1])).unwrap();
+    let (info, samples, outcome) = decode_all(&path);
+    assert_eq!((info.channels, outcome.faults), (2, vec![]));
+    let (_, expected, _) = decode_all(&fixture("tone.opus"));
+    assert!(floats(&samples) == floats(&expected));
+    // Two streams of one channel.
+    std::fs::write(&path, with_mapping(&[1, 2, 0, 0, 1])).unwrap();
+    let error = Decoder::open(&path).err();
+    assert!(matches!(
+        error,
+        Some(OpenError::Variant(Variant::MultichannelOpus))
+    ));
+}

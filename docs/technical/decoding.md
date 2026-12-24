@@ -58,7 +58,8 @@ are counted. `Truncated`, `Incomplete` and `NonFinite` are always kept.
 DSD is examined as PCM at 88.2 kHz (96 kHz for the family of 48 kHz).
 `fi_dsp::Decimator` filters and decimates it: flat within 0.1 dB up to 36 kHz,
 and more than 100 dB down from 44.1 kHz up. Full scale is full modulation. The
-padding of the last block of a DSF is left out.
+padding of the last block of a DSF is left out, and may be missing. The delay
+of the filter, about 0.5 ms, is not removed.
 
 ## Opening files
 
@@ -92,6 +93,10 @@ padding of the last block of a DSF is left out.
 - A CAF that was cut cannot be opened, so it gives an error, not a position.
 - WavPack in hybrid mode, with more than two channels or with DSD inside,
   DSDIFF compressed with DST, and Opus with more than two channels are refused
-  by name. WavPack of 8 bits is not supported either.
+  by name, and so is Monkey's Audio with floating-point samples: no file was
+  found to check its conversion with. WavPack of 8 bits is not supported either.
+- The first 6.5 ms of an Opus, which its encoder adds, are kept.
+- One wrong entry in the seek table of a Monkey's Audio can end its reading
+  early, and a second file joined to its end is not noticed.
 - There is no checksum in DSD, ALAC, WAV, AIFF or CAF: changed samples cannot be
   noticed.

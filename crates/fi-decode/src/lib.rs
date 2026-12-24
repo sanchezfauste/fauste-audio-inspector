@@ -58,6 +58,8 @@ pub enum Variant {
     /// DSDIFF compressed with DST.
     CompressedDsd,
     MultichannelOpus,
+    /// No file was found to check the conversion of its samples with.
+    FloatMonkeysAudio,
 }
 
 impl From<Error> for OpenError {

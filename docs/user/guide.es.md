@@ -97,8 +97,8 @@ necesario para saber que están íntegros. Que lo esté no dice nada de dónde v
   sospechoso.
 - **DSD hecho desde un CD.** Si el sonido de un archivo DSD (de un SACD) se corta
   donde acaba el de un CD, es probable que se hiciera desde un audio como el de un
-  CD. Muchas discográficas lo hicieron, así que solo es sospechoso. El ruido por
-  encima de unos 25 kHz es propio de todo DSD.
+  CD. Muchas discográficas lo hicieron, así que solo es sospechoso. Todo DSD
+  tiene un ruido propio por encima de lo audible.
 - **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
   contiene 16.
 

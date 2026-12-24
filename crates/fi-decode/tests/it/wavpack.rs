@@ -178,3 +178,82 @@ fn what_is_not_supported_is_named() {
         );
     }
 }
+
+/// Changes a number of four bytes.
+fn field(bytes: &mut [u8], at: usize, change: impl Fn(u32) -> u32) {
+    let word = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+    bytes[at..at + 4].copy_from_slice(&change(word).to_le_bytes());
+}
+
+#[test]
+fn a_size_past_the_end_hides_only_its_block() {
+    let mut bytes = encoded(16, &noise(3, 16, 2, 400_000));
+    let blocks = blocks(&bytes);
+    // The last but one: the file ends before the size does.
+    let n = blocks.len() - 2;
+    field(&mut bytes, blocks[n].0 + 4, |size| size + 0x80000);
+    let checked = check(&bytes);
+    let start = blocks[..n].iter().map(|(_, frames)| frames).sum();
+    let end = start + blocks[n].1;
+    let gap = DecodeFault::Gap(FrameRange { start, end });
+    assert_eq!(checked.outcome.faults, [gap]);
+    assert_eq!(checked.outcome.decoded_frames, 400_000 - blocks[n].1);
+}
+
+#[test]
+fn a_wrong_place_loses_no_audio() {
+    let good = encoded(16, &noise(3, 16, 2, 400_000));
+    let blocks = blocks(&good);
+    let last = blocks.len() - 1;
+    for (n, change) in [(1, 90_000), (last, 90_000), (2, -50_000), (last, -50_000)] {
+        let mut bytes = good.clone();
+        field(&mut bytes, blocks[n].0 + 16, |i| {
+            i.wrapping_add_signed(change)
+        });
+        let checked = check(&bytes);
+        let at = blocks[..n].iter().map(|(_, frames)| frames).sum();
+        assert_eq!(
+            checked.outcome.faults,
+            [DecodeFault::CorruptPacket { at }],
+            "block {n} by {change}"
+        );
+        assert_eq!(checked.outcome.decoded_frames, 400_000);
+    }
+}
+
+#[test]
+fn a_block_that_is_not_there_is_a_gap() {
+    let good = encoded(16, &noise(3, 16, 2, 400_000));
+    let blocks = blocks(&good);
+    let bytes = [&good[..blocks[1].0], &good[blocks[2].0..]].concat();
+    let start = blocks[0].1;
+    let end = start + blocks[1].1;
+    let gap = DecodeFault::Gap(FrameRange { start, end });
+    assert_eq!(check(&bytes).outcome.faults, [gap]);
+}
+
+#[test]
+fn damage_in_the_first_header_is_not_taken_for_the_format() {
+    let good = encoded(16, &noise(3, 16, 2, 400_000));
+    let blocks = blocks(&good);
+    let end = blocks[0].1;
+    // The bit of mono, and one of the sample rate.
+    for (byte, bit) in [(24, 0x04), (26, 0x80)] {
+        let mut bytes = good.clone();
+        bytes[byte] ^= bit;
+        let checked = check(&bytes);
+        assert_eq!((checked.info.channels, checked.info.sample_rate), (2, RATE));
+        let gap = DecodeFault::Gap(FrameRange { start: 0, end });
+        assert_eq!(checked.outcome.faults, [gap], "byte {byte}");
+    }
+}
+
+#[test]
+fn another_file_after_the_tag_is_not_passed_over() {
+    let one = encoded(16, &noise(3, 16, 2, 50_000));
+    let joined = [one.as_slice(), b"APETAGEX and more", &one].concat();
+    let checked = check(&joined);
+    let at = 50_000;
+    assert_eq!(checked.outcome.faults, [DecodeFault::CorruptPacket { at }]);
+    assert_eq!(checked.integrity, Integrity::Damaged);
+}

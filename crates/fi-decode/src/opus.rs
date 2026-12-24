@@ -57,8 +57,8 @@ pub(crate) struct OpusDecoder {
     buf: AudioBuffer<f32>,
 }
 
-/// Channel count and output gain from an `OpusHead` (RFC 7845 §5.1). Only
-/// mapping family 0 (mono or stereo) is supported.
+/// Channel count and output gain from an `OpusHead` (RFC 7845 §5.1), of one
+/// stream of one or two channels.
 fn parse_head(head: &[u8]) -> Result<(usize, f32)> {
     if head.get(0..8) != Some(b"OpusHead") {
         return decode_error("opus: missing OpusHead");
@@ -68,15 +68,14 @@ fn parse_head(head: &[u8]) -> Result<(usize, f32)> {
         .get(16..18)
         .and_then(|b| b.try_into().ok())
         .map(i16::from_le_bytes);
-    let family = head.get(18).copied();
-    match (channels, gain, family) {
-        (Some(channels @ 1..=2), Some(gain), Some(0)) => {
+    if is_multichannel(head) {
+        return unsupported_error("opus: multichannel");
+    }
+    match (channels, gain) {
+        (Some(channels @ 1..=2), Some(gain)) => {
             // Q7.8 decibels.
             let db = f32::from(gain) / 256.0;
             Ok((channels, 10f32.powf(db / 20.0)))
-        }
-        (_, _, Some(family)) if family != 0 => {
-            unsupported_error("opus: multichannel (mapping family other than 0)")
         }
         _ => decode_error("opus: malformed OpusHead"),
     }
@@ -178,5 +177,13 @@ impl RegisterableAudioDecoder for OpusDecoder {
 /// Whether an `OpusHead` is of a stream with more than two channels, which
 /// are coded in another way.
 pub(crate) fn is_multichannel(head: &[u8]) -> bool {
-    head.starts_with(b"OpusHead") && head.get(18).is_some_and(|family| *family != 0)
+    // One stream of one or two channels in their order, which family 1 can
+    // state too, is coded as in family 0.
+    let is_simple = matches!(
+        (head.get(9), head.get(18..)),
+        (_, Some([0, ..]))
+            | (Some(1), Some([1, 1, 0, 0, ..]))
+            | (Some(2), Some([1, 1, 1, 0, 1, ..]))
+    );
+    head.starts_with(b"OpusHead") && head.len() > 18 && !is_simple
 }
