@@ -8,7 +8,7 @@
 | `fi-decode` | Exact decoding on symphonia | built |
 | `fi-dsp` | Windows, spectra, the transforms of lossy codecs | built |
 | `fi-analysis` | Detectors, the single-pass analysis; the job pool in plan 4 | built |
-| `fi-calibration` | Developer tool: lossy variants and detector measurements | plan 3 |
+| `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
 | `fi-text` | Fluent messages, reports as sentences | plan 4 |
 | `fi-cli` | The `fauste-inspect` binary | plan 4 |
 | `fi-app` | The egui application | plan 5 |

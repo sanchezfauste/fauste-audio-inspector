@@ -1,11 +1,13 @@
 //! Domain types and pure rules: what was measured and what it means.
 //! No I/O, no threads.
 
+mod calibration;
 mod evidence;
 mod integrity;
 mod stream;
 mod verdict;
 
+pub use calibration::{CALIBRATION, Calibration};
 pub use evidence::{
     BandHoles, CodecFamily, Cutoff, EffectiveBits, Framing, LossyEvidence, RateWall, Share,
 };

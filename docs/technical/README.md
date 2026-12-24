@@ -9,6 +9,7 @@ These pages describe what is **implemented** and how.
 | [Architecture](architecture.md) | Crates, dependency direction, design principles |
 | [Decoding](decoding.md) | How samples stay exact, which faults are found and how, known limits |
 | [Analysis](analysis.md) | How each detector works, how results combine, what they cannot see |
+| [Calibration](calibration.md) | How often each detector is right, on what, and what that does not show |
 | [Testing](testing.md) | Test layout, fixtures, fuzzing, checks against local audio |
 
 The implementation plans in [`docs/superpowers/plans`](../superpowers/plans)

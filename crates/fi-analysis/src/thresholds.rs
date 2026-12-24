@@ -69,10 +69,11 @@ pub const QUIET_LEVEL: f32 = 1e-4;
 pub const MIN_SECONDS: u64 = 5;
 pub const MIN_ASSESSED_PARTS: usize = 4;
 
-/// V9: no detector has passed calibration yet.
+/// V9: what calibration allows. No genuine recording of high resolution was
+/// available, so upsampling was not shown to be free of false results.
 pub const TRUST: Trust = Trust {
-    cutoff: false,
-    framing: false,
-    holes: false,
+    cutoff: true,
+    framing: true,
+    holes: true,
     upsampling: false,
 };
