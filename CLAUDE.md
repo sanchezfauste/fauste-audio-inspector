@@ -62,6 +62,7 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run (one integration binary per crate)
 cargo deny check                                # after dependency changes
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
+cargo run --release -p fi-cli -- --why <files or folders>                     # fauste-inspect
 cargo run --release -p fi-decode --example integrity -- <files or folders>   # one line per file
 cargo run --release -p fi-analysis --example report -- <files>                # the detectors, on some files
 cargo run --release -p fi-calibration -- run <list> <results> --set tuning    # see docs/technical/calibration.md
@@ -137,7 +138,7 @@ merged locally.
 
 A change is not done until everything that describes it says the same:
 `README.md`, the technical docs in `docs/technical/`, the user guide in
-`docs/user/` (from plan 4 on), the spec when behaviour changes, the plan,
+`docs/user/` (English and Spanish), the spec when behaviour changes, the plan,
 this file when the workflow, commands or layout change, and UI strings in
 every locale file.
 
@@ -162,6 +163,8 @@ every locale file.
 | `crates/fi-decode` | Exact decoding on symphonia: every channel, original samples, faults with their position, the FLAC MD5 |
 | `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank |
 | `crates/fi-analysis` | Detectors D1–D5, `analyze` (one pass, one report), and every threshold in `src/thresholds.rs` |
+| `crates/fi-text` | Reports as sentences: every string a person reads, in `locales/<tag>/main.ftl` |
+| `crates/fi-cli` | The command `fauste-inspect` |
 | `crates/fi-calibration` | Developer tool, never shipped: reference recordings, their versions and the published tables. It needs `ffmpeg`; its tests do not |
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |

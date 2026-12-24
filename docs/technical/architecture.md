@@ -7,15 +7,16 @@
 | `fi-model` | Domain types and pure rules: streams, faults, integrity, evidence, verdicts | built |
 | `fi-decode` | Exact decoding on symphonia | built |
 | `fi-dsp` | Windows, spectra, the transforms of lossy codecs | built |
-| `fi-analysis` | Detectors, the single-pass analysis; the job pool in plan 4 | built |
+| `fi-analysis` | Detectors, the single-pass analysis, the job pool | built |
 | `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
-| `fi-text` | Fluent messages, reports as sentences | plan 4 |
-| `fi-cli` | The `fauste-inspect` binary | plan 4 |
+| `fi-text` | Fluent messages, reports as sentences | built |
+| `fi-cli` | The `fauste-inspect` binary | built |
 | `fi-app` | The egui application | plan 5 |
 
-Dependencies point one way: `fi-analysis →
-{fi-decode, fi-dsp, fi-model}` and `fi-decode → fi-model`. `fi-model` depends on no
-other workspace crate and does no I/O.
+Dependencies point one way: `fi-cli → fi-text → fi-analysis →
+{fi-decode, fi-dsp} → fi-model`. `fi-calibration` stands beside `fi-cli` and
+is never shipped. `fi-model` depends on no other workspace crate and does no
+I/O.
 
 ## Principles
 

@@ -1,0 +1,26 @@
+[package]
+name = "fi-cli"
+description = "fauste-inspect: examines audio files from the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "fauste-inspect"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+fi-analysis.workspace = true
+fi-decode.workspace = true
+fi-model.workspace = true
+fi-text.workspace = true
+sys-locale.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

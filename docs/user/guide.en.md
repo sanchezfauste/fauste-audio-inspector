@@ -1,0 +1,71 @@
+# Fauste Audio Inspector: user guide
+
+It examines your audio files and explains what their sound shows. Your files
+are only read, and nothing leaves your computer.
+
+## Using it
+
+There is no window yet, only a command:
+
+```sh
+fauste-inspect "My album"          # a folder with everything inside, or files
+fauste-inspect --why song.flac     # the full explanation
+fauste-inspect --lang es "Album"   # in Spanish; by default, that of your system
+```
+
+`--jobs 2` analyses two files at the same time, if you want the computer free
+for other things.
+
+## What each result means
+
+| Result | What it means |
+|---|---|
+| **No indications** | The checks found nothing unusual. It is not a certificate: see below. |
+| **Suspicious** | Something unusual, which also has innocent explanations. |
+| **Lossy almost certain** | The audio very probably went through an MP3, an AAC or an Ogg Vorbis. Two kinds of evidence agree. |
+| **Damaged** | Part of the audio is missing, or is not what was encoded. |
+| **Not assessed** | It could not be checked. The reason is given. |
+
+The last column says whether the file is whole: **Intact**, **Damaged** or
+**Cannot be verified**. Only a FLAC holds what is needed to call it intact.
+Being intact says nothing about where the audio comes from.
+
+## What it looks at
+
+- **Cutoff.** Lossy formats usually throw away the highest sounds. If they stop
+  abruptly, always at the same frequency, it is noted. Some recordings are
+  filtered like that on purpose, so on its own it is only suspicious.
+- **Codec framing.** Lossy formats cut the sound into short blocks and round
+  each of them. That leaves traces, even in a FLAC made from them.
+- **High frequencies that switch off and on**, block by block.
+- **Upsampling.** A file at 96 kHz whose sound stops where that of a CD does
+  may have been raised. It is never more than suspicious for now.
+- **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
+
+## What it cannot tell
+
+- **Lossy files of high quality, or whose sample rate was changed later**, may
+  go unnoticed. So may Opus, other than by its cutoff.
+- **Upsampling from 44.1 to 48 kHz, or made with a gentle filter.** The tests
+  missed all of it.
+- **Who did it.** A record label can publish a genuine release made from a
+  lossy master. That is why it never says that a file is false.
+- **How likely it is that yours are not genuine.** It shows what it measured,
+  and how genuine recordings did in the [tests](../technical/calibration.md).
+  They were all by one artist.
+
+## What to do with a suspicious file
+
+Compare it with another edition, or with a rip of the disc. If you bought it,
+ask the shop where its master comes from. If what is suspicious is only its
+sample rate or its bits, the file is not worse than one at the lower rate or
+with fewer bits: it just takes more space.
+
+If it is damaged, download or copy it again, and keep the old one until you
+have checked the new one.
+
+## In scripts
+
+The exit code is 0 if nothing was found or a file could not be assessed, 1 if a
+file is suspicious or damaged, and 2 if one could not be analysed or the
+arguments are wrong.

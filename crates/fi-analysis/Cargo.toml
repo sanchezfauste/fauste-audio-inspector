@@ -11,6 +11,7 @@ license.workspace = true
 fi-decode.workspace = true
 fi-dsp.workspace = true
 fi-model.workspace = true
+rayon.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

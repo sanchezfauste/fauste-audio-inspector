@@ -98,7 +98,7 @@ Within approach 1 the order is fixed: engine, then calibration, then window. The
 | `fi-app` | The egui application, the `fauste-audio-inspector` binary. |
 | `fi-calibration` | Developer tool: builds the lossy and hi-res variants, measures detectors. Never shipped. |
 
-Dependencies point one way: `{fi-app, fi-cli} → fi-text → fi-model`; `{fi-app, fi-cli, fi-calibration} → fi-analysis → {fi-decode, fi-dsp, fi-model}`.
+Dependencies point one way: `{fi-app, fi-cli} → fi-text → fi-analysis`; `{fi-app, fi-cli, fi-calibration} → fi-analysis → {fi-decode, fi-dsp, fi-model}`.
 
 ### 3.2 Why not Fauste Player's decoder
 
