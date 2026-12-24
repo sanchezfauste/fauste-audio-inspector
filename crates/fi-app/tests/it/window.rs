@@ -374,23 +374,27 @@ fn language_changes_at_once_and_is_kept() {
 #[test]
 fn settings_that_cannot_be_kept_are_said() {
     let dir = tempdir().unwrap();
-    // A file where its folder should be.
-    std::fs::write(dir.path().join("in-the-way"), "").unwrap();
-    let file = dir.path().join("in-the-way/settings.toml");
+    let folder = dir.path().join("settings");
     let settings = Settings {
         language: Some("en-US".to_owned()),
         ..Settings::default()
     };
-    let mut window = window_with(settings, Some(file));
+    let mut window = window_with(settings, Some(folder.join("settings.toml")));
+    let wait = |window: &mut Window, done: &dyn Fn(&Window) -> bool| {
+        let start = std::time::Instant::now();
+        while !done(window) {
+            window.step();
+            assert!(start.elapsed().as_secs() < 10, "{:?}", texts(window));
+        }
+    };
+    // It could be written at the start, and then no longer.
+    wait(&mut window, &|_| std::fs::remove_dir(&folder).is_ok());
+    std::fs::write(&folder, "").unwrap();
     window.run_steps(2);
     window.get_by_label("Settings").click();
     window.run_steps(3);
     window.get_by_label("Close").click();
-    let start = std::time::Instant::now();
-    while !says(&window, "The settings could not be saved") {
-        window.step();
-        assert!(start.elapsed().as_secs() < 10, "{:?}", texts(&window));
-    }
+    wait(&mut window, &|w| says(w, "The settings cannot be saved"));
 }
 
 #[test]
@@ -415,4 +419,95 @@ fn about_shows_the_attribution_and_its_link() {
         window.run_steps(3);
         assert!(!says(&window, "GPL-3.0-or-later"));
     }
+}
+
+#[test]
+fn a_missing_file_is_said_in_the_language_of_the_window() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.5);
+    let mut window = window("es-ES");
+    add(&mut window, path.clone(), 2);
+    std::fs::remove_file(path.join("2.wav")).unwrap();
+    window.get_by_label("2.wav. No evaluado").click();
+    window.run_steps(2);
+    ready(&mut window);
+    assert!(says(&window, "No se puede mostrar el espectrograma"));
+    assert!(!says(&window, "could not be read"), "{:?}", texts(&window));
+}
+
+#[test]
+fn a_closer_look_that_fails_leaves_the_picture() {
+    let (mut window, _dir, path) = with_spectrogram();
+    std::fs::remove_file(path.join("1.wav")).unwrap();
+    zoom_in(&mut window, 8);
+    ready(&mut window);
+    window.get_by_role_and_label(Role::Image, "Spectrogram");
+    assert!(says(&window, "The spectrogram cannot be shown closer"));
+}
+
+#[test]
+fn a_file_that_got_shorter_is_not_read_for_ever() {
+    let (mut window, _dir, path) = with_spectrogram();
+    std::fs::write(path.join("1.wav"), wav(5.0)).unwrap();
+    zoom_in(&mut window, 4);
+    ready(&mut window);
+}
+
+fn zoom_in(window: &mut Window, times: usize) {
+    window
+        .get_by_role_and_label(Role::Image, "Spectrogram")
+        .focus();
+    window.run_steps(2);
+    for _ in 0..times {
+        window.key_press(Key::Plus);
+        window.run_steps(2);
+    }
+}
+
+#[test]
+fn a_folder_that_cannot_be_written_is_said_at_the_start() {
+    let dir = tempdir().unwrap();
+    std::fs::write(dir.path().join("in-the-way"), "").unwrap();
+    let file = dir.path().join("in-the-way/settings.toml");
+    let settings = Settings {
+        language: Some("en-US".to_owned()),
+        ..Settings::default()
+    };
+    let mut window = window_with(settings, Some(file));
+    let start = std::time::Instant::now();
+    while !says(&window, "The settings cannot be saved") {
+        window.step();
+        assert!(start.elapsed().as_secs() < 10, "{:?}", texts(&window));
+    }
+}
+
+#[test]
+fn starting_writes_no_settings() {
+    let dir = tempdir().unwrap();
+    let window = window_with(Settings::default(), Some(dir.path().join("settings.toml")));
+    drop(window);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn keys_do_nothing_behind_a_dialog() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    let first = window.state().selected();
+    window.get_by_label("Settings").click();
+    window.run_steps(3);
+    window.key_press(Key::ArrowDown);
+    window.run_steps(3);
+    assert_eq!(window.state().selected(), first);
+}
+
+#[test]
+fn every_control_has_a_name() {
+    let (mut window, _dir, _path) = with_spectrogram();
+    window.get_by_role_and_label(Role::ComboBox, "Channels");
+    window.get_by_label("Settings").click();
+    window.run_steps(3);
+    window.get_by_role_and_label(Role::ComboBox, "Language");
+    window.get_by_role_and_label(Role::Slider, "Spectrogram, darkest level");
+    window.get_by_role_and_label(Role::Slider, "Spectrogram, lightest level");
 }

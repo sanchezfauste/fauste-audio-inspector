@@ -173,3 +173,41 @@ fn analysing_leaves_the_file_unchanged() {
     assert_eq!(state(), before);
     assert_eq!(std::fs::read_dir(&path).unwrap().count(), 1);
 }
+
+#[test]
+fn a_cancelled_file_is_analysed_when_it_is_added_again() {
+    let (_dir, path) = folder(6, 20.0);
+    let mut session = Session::new(Some(1), || {}).unwrap();
+    session.add(vec![path.clone()]);
+    until(&mut session, |s| s.tracks().len() == 6);
+    session.cancel();
+    let ids: Vec<_> = session.tracks().iter().map(|track| track.id).collect();
+    session.add(vec![path]);
+    // The old jobs end meanwhile, and must not count as the new ones.
+    until(&mut session, |s| !s.progress().listing && idle(s));
+    let now: Vec<_> = session.tracks().iter().map(|track| track.id).collect();
+    assert_eq!(now, ids);
+    for track in session.tracks() {
+        assert!(matches!(track.state, TrackState::Done(_)), "{track:?}");
+    }
+}
+
+#[test]
+fn a_file_that_can_be_opened_now_is_analysed_when_it_is_added_again() {
+    let (_dir, path) = folder(1, 0.5);
+    let file = path.join("1.wav");
+    let good = std::fs::read(&file).unwrap();
+    std::fs::write(&file, "nothing").unwrap();
+    let mut session = session();
+    session.add(vec![file.clone()]);
+    until(&mut session, |s| s.tracks().len() == 1 && idle(s));
+    assert!(matches!(
+        session.tracks()[0].state,
+        TrackState::NotOpened(_)
+    ));
+    std::fs::write(&file, good).unwrap();
+    session.add(vec![file]);
+    until(&mut session, idle);
+    assert!(matches!(session.tracks()[0].state, TrackState::Done(_)));
+    assert_eq!(session.tracks().len(), 1);
+}

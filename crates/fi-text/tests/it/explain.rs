@@ -619,7 +619,7 @@ fn figures_say_what_was_measured() {
     assert_eq!(value("Cutoff frequency"), "16.0 kHz, falls 50 dB");
     assert_eq!(value("Codec framing"), "MP3, score 40.0");
     assert_eq!(value("High-frequency holes"), "not found");
-    assert_eq!(value("Upsampling"), "not looked for");
+    assert_eq!(value("Upsampling"), "not examined");
     assert_eq!(value("Effective bits"), "16 of 16");
     assert_eq!(value("Checksum"), "matches");
 }
@@ -656,4 +656,21 @@ fn the_marks_of_an_axis_say_their_time() {
     assert_eq!(time(0.1 * 3.0, 0.1), "0:00.3");
     assert_eq!(time(12.0 - 1e-9, 0.5), "0:12.0");
     assert_eq!(time(59.99, 0.01), "0:59.99");
+}
+
+#[test]
+fn a_check_that_was_not_made_has_no_result() {
+    let mut report = lossy(Level::NoIndications);
+    report.lossy = fi_model::LossyEvidence::default();
+    report.coverage.framing.parts = 0;
+    report.coverage.cutoff.parts = 0;
+    report.coverage.holes.parts = 0;
+    report.outcome.checksum = fi_model::Checksum::Absent;
+    let figures = Texts::new("en-US").figures(&report);
+    for name in ["Cutoff frequency", "Codec framing", "High-frequency holes"] {
+        let found = figures.iter().find(|(n, _)| n == name).unwrap();
+        assert_eq!(found.1, "not examined", "{name}");
+    }
+    let found = figures.iter().find(|(n, _)| n == "Checksum").unwrap();
+    assert_eq!(found.1, "could not be compared");
 }

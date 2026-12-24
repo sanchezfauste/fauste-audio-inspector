@@ -6,6 +6,7 @@ use egui::{Context, FontFamily, Id, RichText, Ui};
 use fi_analysis::Spectrogram;
 use fi_text::{LOCALES, Texts, Value};
 
+use super::app::name as control;
 use super::theme;
 use crate::settings::{LEAST_RANGE, Settings};
 
@@ -46,7 +47,7 @@ pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
                 let system = || texts.get("app-language-system", &[]);
                 known.map_or_else(system, |locale| locale.name.to_owned())
             };
-            egui::ComboBox::from_id_salt("language")
+            let choice = egui::ComboBox::from_id_salt("language")
                 .selected_text(name(settings.language.as_deref()))
                 .show_ui(ui, |ui| {
                     let tags = LOCALES.iter().map(|locale| Some(locale.tag.to_owned()));
@@ -55,6 +56,7 @@ pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
                         ui.selectable_value(&mut settings.language, tag, name);
                     }
                 });
+            control(&choice.response, &texts.get("app-language", &[]));
             ui.end_row();
 
             let threads = ui.label(texts.get("app-threads", &[]));
@@ -69,7 +71,8 @@ pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
                     settings.threads = (!automatic).then_some((cores - 1).max(1));
                 }
                 if let Some(threads) = &mut settings.threads {
-                    ui.add(egui::Slider::new(threads, 1..=cores.max(*threads)));
+                    let slider = ui.add(egui::Slider::new(threads, 1..=cores.max(*threads)));
+                    control(&slider, &texts.get("app-threads", &[]));
                 }
             });
             ui.end_row();
@@ -77,11 +80,13 @@ pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
             ui.label(texts.get("app-range-low", &[]));
             let (low, high) = &mut settings.range_db;
             let slider = egui::Slider::new(low, Spectrogram::LOWEST.ceil()..=*high - LEAST_RANGE);
-            ui.add(slider.step_by(1.0).fixed_decimals(0).suffix(" dBFS"));
+            let slider = ui.add(slider.step_by(1.0).fixed_decimals(0).suffix(" dBFS"));
+            control(&slider, &texts.get("app-range-low", &[]));
             ui.end_row();
             ui.label(texts.get("app-range-high", &[]));
             let slider = egui::Slider::new(high, *low + LEAST_RANGE..=0.0);
-            ui.add(slider.step_by(1.0).fixed_decimals(0).suffix(" dBFS"));
+            let slider = ui.add(slider.step_by(1.0).fixed_decimals(0).suffix(" dBFS"));
+            control(&slider, &texts.get("app-range-high", &[]));
             ui.end_row();
         });
     })

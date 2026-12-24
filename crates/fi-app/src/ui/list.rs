@@ -43,7 +43,7 @@ impl List {
             }
             rows.push(Row::Track(track));
         }
-        let moved = moved(ui, &rows, chosen);
+        let moved = ui.is_enabled().then(|| moved(ui, &rows, chosen)).flatten();
         let mut now = moved.or(chosen);
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut area = egui::ScrollArea::vertical().auto_shrink(false);

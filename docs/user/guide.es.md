@@ -13,10 +13,13 @@ llega; elige una pista para ver su explicación:
   espectrograma.
 - **¿Qué más podría explicarlo?** da los motivos inocentes.
 - **¿Qué puedo hacer?** propone el siguiente paso.
-- Las palabras subrayadas se explican al señalarlas.
+- Las palabras subrayadas se explican al señalarlas o al llegar a ellas con el
+  tabulador.
 
 Quitar una pista o vaciar la lista solo afecta a la lista: tus archivos se
-quedan donde están. Los resultados duran hasta que cierras la aplicación.
+quedan donde están. Para analizar un archivo cancelado, o que no se pudo abrir,
+añádelo otra vez. Si al soltar archivos no pasa nada, como ocurre en escritorios
+Linux con Wayland y sin XWayland, usa los botones. Los resultados duran hasta que cierras la aplicación.
 
 ### El espectrograma
 
@@ -31,7 +34,7 @@ frecuencia y el nivel.
 | Moverse | arrastrar | flechas |
 | Verlo todo | el último botón | 0 |
 
-Para usar el teclado, haz antes clic en el espectrograma. En un archivo hecho a
+Para usar el teclado, ve antes al espectrograma con el tabulador o con un clic. En un archivo hecho a
 partir de un MP3, la parte de arriba suele estar negra desde una frecuencia,
 como cortada con tijeras.
 

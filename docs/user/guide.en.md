@@ -12,10 +12,12 @@ track to see its explanation:
 - **Why?** lists what was found. **Show** marks it on the spectrogram.
 - **What else could explain it?** gives the innocent reasons.
 - **What can I do?** suggests the next step.
-- Underlined words are explained when you point at them.
+- Underlined words are explained when you point at them, or reach them with Tab.
 
 Removing a track, or clearing the list, only affects the list: your files stay
-where they are. The results last until you close the application.
+where they are. To analyse a cancelled file, or one that could not be opened,
+add it again. If dropping does nothing, which happens on Linux desktops with
+Wayland and without XWayland, use the buttons. The results last until you close the application.
 
 ### The spectrogram
 
@@ -30,7 +32,7 @@ level.
 | Move | drag | arrows |
 | See everything | the last button | 0 |
 
-For the keyboard, click on the spectrogram first. In a file made from an MP3,
+For the keyboard, first go to the spectrogram with Tab or a click. In a file made from an MP3,
 the top is often black from one frequency up, like a cut with scissors.
 
 ### Settings

@@ -1,7 +1,7 @@
 //! What the window works on: the files added, and their results. It knows
 //! nothing of how they are shown.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,6 +22,8 @@ pub struct Track {
     /// The path without links, to know the file by.
     real: PathBuf,
     job: Option<Job>,
+    /// The number of its analysis, to know a late result of an older one.
+    analysis: u64,
 }
 
 #[derive(Debug, Clone)]
@@ -45,11 +47,12 @@ pub struct Progress {
 /// What other threads send.
 enum News {
     /// The files found by one [`Session::add`].
-    Listed {
-        round: u64,
-        files: Vec<Listed>,
+    Listed { round: u64, files: Vec<Listed> },
+    Result {
+        id: TrackId,
+        analysis: u64,
+        result: JobResult,
     },
-    Result(TrackId, JobResult),
 }
 
 struct Listed {
@@ -65,7 +68,9 @@ pub struct Session {
     news: Receiver<News>,
     /// In the order they were added, which is that of their numbers.
     tracks: Vec<Track>,
-    known: HashSet<PathBuf>,
+    known: HashMap<PathBuf, TrackId>,
+    /// How many analyses were started.
+    analyses: u64,
     next: u64,
     waiting: usize,
     /// How many folders are being read.
@@ -88,7 +93,8 @@ impl Session {
             sender,
             news,
             tracks: Vec::new(),
-            known: HashSet::new(),
+            known: HashMap::new(),
+            analyses: 0,
             next: 0,
             waiting: 0,
             listing: 0,
@@ -119,7 +125,7 @@ impl Session {
     }
 
     /// Adds files, and folders with everything inside. Those that are in the
-    /// list already are left alone.
+    /// list already are left alone, unless they have no result.
     pub fn add(&mut self, paths: Vec<PathBuf>) {
         let (sender, wake, round) = (self.sender.clone(), Arc::clone(&self.wake), self.round);
         self.listing += 1;
@@ -151,17 +157,26 @@ impl Session {
                 }
                 // Cancelled while it was read.
                 News::Listed { .. } => {}
-                News::Result(id, result) => self.finish(id, result),
+                News::Result {
+                    id,
+                    analysis,
+                    result,
+                } => self.finish(id, analysis, result),
             }
         }
     }
 
     fn start(&mut self, file: Listed) {
-        if !self.known.insert(file.real.clone()) {
+        let known = self.known.get(&file.real).copied();
+        let again = known.and_then(|id| self.position(id));
+        if let Some(track) = again.and_then(|at| self.tracks.get(at))
+            && matches!(track.state, TrackState::Waiting | TrackState::Done(_))
+        {
             return;
         }
-        let id = TrackId(self.next);
-        self.next += 1;
+        let id = known.unwrap_or(TrackId(self.next));
+        self.analyses += 1;
+        let analysis = self.analyses;
         let (state, job) = match file.error {
             Some(error) => {
                 let error = Arc::new(OpenError::Io(error));
@@ -170,29 +185,39 @@ impl Session {
             None => {
                 let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
                 let job = self.pool.submit(file.path.clone(), move |result| {
-                    let _ = sender.send(News::Result(id, result));
+                    let _ = sender.send(News::Result {
+                        id,
+                        analysis,
+                        result,
+                    });
                     wake();
                 });
                 self.waiting += 1;
                 (TrackState::Waiting, Some(job))
             }
         };
+        if let Some(track) = again.and_then(|at| self.tracks.get_mut(at)) {
+            (track.state, track.job, track.analysis) = (state, job, analysis);
+            return;
+        }
+        self.next += 1;
+        self.known.insert(file.real.clone(), id);
         self.tracks.push(Track {
             id,
             path: file.path,
             state,
             real: file.real,
             job,
+            analysis,
         });
     }
 
-    fn finish(&mut self, id: TrackId, result: JobResult) {
+    fn finish(&mut self, id: TrackId, analysis: u64, result: JobResult) {
         let at = self.position(id);
         // A track that was removed or cancelled takes no result.
-        let Some(track) = at
-            .and_then(|at| self.tracks.get_mut(at))
-            .filter(|track| matches!(track.state, TrackState::Waiting))
-        else {
+        let Some(track) = at.and_then(|at| self.tracks.get_mut(at)).filter(|track| {
+            track.analysis == analysis && matches!(track.state, TrackState::Waiting)
+        }) else {
             return;
         };
         track.job = None;

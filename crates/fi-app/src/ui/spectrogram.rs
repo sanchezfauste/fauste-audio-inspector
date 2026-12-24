@@ -1,5 +1,6 @@
 //! The spectrogram of the chosen track.
 
+use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,10 +14,11 @@ use egui::{
 };
 use egui_phosphor::regular as icon;
 use fi_analysis::{Spectrogram, spectrogram};
+use fi_decode::OpenError;
 use fi_model::FrameRange;
 use fi_text::{Evidence, Texts, Value};
 
-use super::app::icon_button;
+use super::app::{icon_button, name as control};
 use super::theme;
 use super::view::View;
 use crate::session::TrackId;
@@ -35,7 +37,14 @@ const ENOUGH: usize = 512;
 const STEP: f64 = 0.7;
 
 /// What was computed, or why not.
-type Answer = Result<Spectrogram, String>;
+type Answer = Result<Spectrogram, Failure>;
+
+/// Why there is no spectrogram.
+enum Failure {
+    NotOpened(OpenError),
+    /// An error of the application.
+    Crashed,
+}
 
 /// An answer, with the number of its request.
 type Numbered = (u64, Answer);
@@ -53,6 +62,11 @@ pub struct Picture {
     /// When the view last changed.
     moved: Instant,
     request: Option<Request>,
+    /// The last closer look asked for. It is not asked for twice, because
+    /// the file may have changed and never give it.
+    asked: Option<FrameRange>,
+    /// Why the last closer look failed.
+    failure: Option<Failure>,
     answers: (Sender<Numbered>, Receiver<Numbered>),
     next: u64,
     palette: Vec<Color32>,
@@ -87,6 +101,8 @@ impl Default for Picture {
             pending: false,
             moved: Instant::now(),
             request: None,
+            asked: None,
+            failure: None,
             answers: channel(),
             next: 0,
             palette: palette(),
@@ -124,6 +140,7 @@ impl Picture {
         self.stop();
         self.track = track.map(|(id, path)| (id, path.to_owned()));
         (self.whole, self.detail, self.view) = (None, None, None);
+        self.failure = None;
         (self.channel, self.marked, self.pending) = (None, None, false);
         self.texture = None;
         if self.track.is_some() {
@@ -140,6 +157,7 @@ impl Picture {
     fn stop(&mut self) {
         if let Some(request) = self.request.take() {
             request.cancel.store(true, Ordering::Relaxed);
+            self.asked = None;
         }
     }
 
@@ -149,6 +167,8 @@ impl Picture {
         let Some((_, path)) = &self.track else {
             return;
         };
+        self.asked = range;
+        self.failure = None;
         let cancel = Arc::new(AtomicBool::new(false));
         self.next += 1;
         self.request = Some(Request {
@@ -164,8 +184,8 @@ impl Picture {
                 Ok(Ok(Some(done))) => Ok(done),
                 // Cancelled: nobody waits for it.
                 Ok(Ok(None)) => return,
-                Ok(Err(error)) => Err(error.to_string()),
-                Err(_) => Err("panic".to_owned()),
+                Ok(Err(error)) => Err(Failure::NotOpened(error)),
+                Err(_) => Err(Failure::Crashed),
             };
             let _ = sender.send((id, answer));
             ctx.request_repaint();
@@ -182,7 +202,7 @@ impl Picture {
                 match answer {
                     Ok(detail) => self.detail = Some(detail),
                     // The file went away: the whole is still worth showing.
-                    Err(error) => self.whole = Some(Err(error)),
+                    Err(failure) => self.failure = Some(failure),
                 }
             } else {
                 if let Ok(whole) = &answer {
@@ -220,7 +240,10 @@ impl Picture {
             covers && (span <= 32 || (range.end - range.start) / span >= ENOUGH as u64)
         };
         // A whole that never joined its columns can still be looked at closer.
-        range != whole.range && !fine(whole) && !self.detail.as_ref().is_some_and(fine)
+        range != whole.range
+            && self.asked != Some(range)
+            && !fine(whole)
+            && !self.detail.as_ref().is_some_and(fine)
     }
 
     /// The finest there is for the view.
@@ -244,10 +267,14 @@ impl Picture {
                 });
             }
             Some(Err(error)) => {
-                let error = Value::Text(error.clone());
-                ui.label(texts.get("app-spectrogram-failed", &[("error", error)]));
+                ui.label(failed(texts, "app-spectrogram-failed", error));
             }
-            Some(Ok(_)) => self.picture(ui, texts, levels),
+            Some(Ok(_)) => {
+                if let Some(failure) = &self.failure {
+                    ui.label(failed(texts, "app-spectrogram-closer-failed", failure));
+                }
+                self.picture(ui, texts, levels);
+            }
         }
         if self.view != before {
             self.moved = Instant::now();
@@ -279,13 +306,14 @@ impl Picture {
                     None => texts.get("app-channel-mean", &[]),
                     Some(n) => texts.get("app-channel", &[("n", Value::Count(n as u64 + 1))]),
                 };
-                egui::ComboBox::from_id_salt("channel")
+                let choice = egui::ComboBox::from_id_salt("channel")
                     .selected_text(name(self.channel))
                     .show_ui(ui, |ui| {
                         for channel in std::iter::once(None).chain((0..channels).map(Some)) {
                             ui.selectable_value(&mut self.channel, channel, name(channel));
                         }
                     });
+                control(&choice.response, &texts.get("app-channels", &[]));
             }
             let mut pressed = |icon, message| icon_button(ui, icon, &texts.get(message, &[]));
             if pressed(icon::MAGNIFYING_GLASS_PLUS, "app-zoom-in") {
@@ -341,7 +369,11 @@ impl Picture {
         if let Some(at) = response.hover_pos() {
             let share = share_of(rect, at);
             let (frame, hz) = (view.frame_at(share.0), view.hz_at(share.1));
-            if let Some(db) = level(source, self.channel, frame, hz) {
+            // What the point is drawn with: all the columns that share it.
+            let point = 1.0 / f64::from(rect.width().max(1.0));
+            let columns = columns_of(source, frame, view.frame_at(share.0 + point));
+            let row = row_of(source, hz).round() as usize;
+            if let Some(db) = highest(source, self.channel, &columns, &(row..row + 1)) {
                 let text = texts.readout(frame as u64, source.sample_rate, hz as f32, db);
                 readout(ui, rect, at, &text);
             }
@@ -450,6 +482,20 @@ fn share_of(rect: Rect, at: Pos2) -> (f64, f64) {
     (f64::from(x.clamp(0.0, 1.0)), f64::from(y.clamp(0.0, 1.0)))
 }
 
+/// The columns between two positions, at least one.
+fn columns_of(source: &Spectrogram, from: f64, to: f64) -> Range<usize> {
+    let first = column_of(source, from);
+    first..column_of(source, to).max(first + 1)
+}
+
+fn failed(texts: &Texts, message: &str, failure: &Failure) -> String {
+    let error = match failure {
+        Failure::NotOpened(error) => texts.error(error),
+        Failure::Crashed => texts.get("app-spectrogram-crashed", &[]),
+    };
+    texts.get(message, &[("error", Value::Text(error))])
+}
+
 fn column_of(source: &Spectrogram, frame: f64) -> usize {
     let first = source.column_range(0);
     let span = (first.end - first.start).max(1) as f64;
@@ -461,16 +507,26 @@ fn row_of(source: &Spectrogram, hz: f64) -> f64 {
     hz / f64::from(source.row_hz(1)).max(f64::MIN_POSITIVE)
 }
 
-fn level(source: &Spectrogram, channel: Option<usize>, frame: f64, hz: f64) -> Option<f32> {
-    let row = row_of(source, hz).round() as usize;
-    source.level(channel, column_of(source, frame), row)
+/// The highest level of some columns and rows, so that neither a thin line nor
+/// a click is lost where several share a pixel.
+fn highest(
+    source: &Spectrogram,
+    channel: Option<usize>,
+    columns: &Range<usize>,
+    rows: &Range<usize>,
+) -> Option<f32> {
+    let levels = columns
+        .clone()
+        .flat_map(|column| rows.clone().map(move |row| (column, row)))
+        .filter_map(|(column, row)| source.level(channel, column, row));
+    levels.reduce(f32::max)
 }
 
 fn image(source: &Spectrogram, drawn: &Drawn, palette: &[Color32]) -> ColorImage {
     let [width, height] = drawn.size;
-    let columns: Vec<usize> = (0..width)
-        .map(|x| (x as f64 + 0.5) / width as f64)
-        .map(|share| column_of(source, drawn.view.frame_at(share)))
+    let time = |x: usize| drawn.view.frame_at(x as f64 / width as f64);
+    let columns: Vec<Range<usize>> = (0..width)
+        .map(|x| columns_of(source, time(x), time(x + 1)))
         .collect();
     let (low, high) = drawn.levels;
     let color = |db: f32| {
@@ -480,17 +536,16 @@ fn image(source: &Spectrogram, drawn: &Drawn, palette: &[Color32]) -> ColorImage
     };
     let mut pixels = Vec::with_capacity(width * height);
     for y in 0..height {
-        // Every row that falls on a pixel counts, by its highest level, so
-        // that a thin line is not lost.
         let edge = |y: usize| {
             let share = 1.0 - y as f64 / height as f64;
             row_of(source, drawn.view.hz_at(share))
         };
         let first = (edge(y + 1) + 0.5) as usize;
         let last = ((edge(y) + 0.5) as usize).max(first + 1);
-        for column in &columns {
-            let levels = (first..last).filter_map(|row| source.level(drawn.channel, *column, row));
-            pixels.push(color(levels.fold(Spectrogram::LOWEST, f32::max)));
+        let rows = first..last;
+        for columns in &columns {
+            let db = highest(source, drawn.channel, columns, &rows);
+            pixels.push(color(db.unwrap_or(Spectrogram::LOWEST)));
         }
     }
     ColorImage::new([width, height], pixels)
@@ -674,4 +729,54 @@ fn readout(ui: &mut Ui, rect: Rect, at: Pos2, text: &str) {
         .galley(corner + vec2(6.0, 3.0), galley, theme::TEXT);
     let response = ui.interact(place, egui::Id::unique("readout"), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A minute of silence with a click every second, in one channel.
+    fn clicks() -> Spectrogram {
+        let mut data = vec![0u8; 60 * 44_100 * 2];
+        for second in 0..60 {
+            let at = (second * 44_100 + 22_050) * 2;
+            data[at..at + 2].copy_from_slice(&30_000i16.to_le_bytes());
+        }
+        let mut out = b"RIFF".to_vec();
+        out.extend((36 + data.len() as u32).to_le_bytes());
+        out.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
+        out.extend(44_100u32.to_le_bytes());
+        out.extend(88_200u32.to_le_bytes());
+        out.extend(b"\x02\0\x10\0data");
+        out.extend((data.len() as u32).to_le_bytes());
+        out.extend(data);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("clicks.wav");
+        std::fs::write(&path, out).unwrap();
+        let done = spectrogram(&path, None, &AtomicBool::new(false));
+        done.unwrap().unwrap()
+    }
+
+    #[test]
+    fn a_narrow_picture_loses_no_click() {
+        let source = clicks();
+        let drawn = Drawn {
+            view: View::new(source.range, source.sample_rate),
+            channel: None,
+            size: [240, 10],
+            source: None,
+            levels: (-120.0, 0.0),
+        };
+        let palette = palette();
+        let image = image(&source, &drawn, &palette);
+        let row = &image.pixels()[..240];
+        let lit = |second: usize| {
+            let at = second * 4 + 2;
+            row[at - 1..=at + 1]
+                .iter()
+                .any(|color| *color != palette[0])
+        };
+        let lost: Vec<usize> = (0..60).filter(|second| !lit(*second)).collect();
+        assert!(lost.is_empty(), "{lost:?}");
+    }
 }

@@ -41,3 +41,6 @@ I/O.
   window) and `logs/` (one file a day, seven kept) live in the local data
   folder of the user, or in `FAUSTE_INSPECTOR_HOME`. A setting that cannot be
   read is its default. Logs hold the paths of files that could not be analysed.
+- **Linux.** On a Wayland desktop the window goes through XWayland where there
+  is one, because winit receives no dropped files on Wayland. Letters that
+  Inter lacks come from the fonts of the system.

@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 directories.workspace = true
-eframe = { workspace = true, features = ["persistence"] }
+eframe = { workspace = true, features = ["persistence", "system_fonts"] }
 egui.workspace = true
 egui-phosphor.workspace = true
 fi-analysis.workspace = true
@@ -32,7 +32,7 @@ tracing-subscriber.workspace = true
 # Wayland desktops without server-side decorations (GNOME) need the frame of
 # winit, which eframe leaves out with its default features.
 [target.'cfg(target_os = "linux")'.dependencies]
-winit = { workspace = true, features = ["wayland-csd-adwaita"] }
+winit = { workspace = true, features = ["wayland-csd-adwaita", "x11"] }
 
 [dev-dependencies]
 egui_kittest = { workspace = true, features = ["eframe"] }

@@ -97,6 +97,16 @@ impl Settings {
     }
 }
 
+/// Makes a file next to the settings, and takes it away.
+fn try_folder(file: &Path) -> io::Result<()> {
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let new = file.with_extension("new");
+    std::fs::File::create(&new)?;
+    std::fs::remove_file(new)
+}
+
 fn range(value: &toml::Value) -> Option<(f32, f32)> {
     let number = |value: &toml::Value| {
         let whole = value.as_integer().map(|n| n as f32);
@@ -119,10 +129,13 @@ pub struct Saver {
 }
 
 impl Saver {
+    /// Its first result says whether the file can be written.
     pub fn new(file: PathBuf, wake: impl Fn() + Send + 'static) -> Self {
         let (sender, wanted) = channel::<Settings>();
         let (answers, results) = channel();
         let thread = std::thread::spawn(move || {
+            let _ = answers.send(try_folder(&file));
+            wake();
             for settings in wanted {
                 let _ = answers.send(settings.save(&file));
                 wake();

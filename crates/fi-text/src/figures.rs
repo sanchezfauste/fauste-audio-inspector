@@ -1,7 +1,7 @@
 //! The figures behind a result.
 
 use fi_analysis::Report;
-use fi_model::{Checksum, Codec, Reason, SampleFormat, Share, StreamInfo};
+use fi_model::{Checksum, Codec, Level, SampleFormat, Share, StreamInfo};
 
 use crate::Texts;
 use crate::Value::{Count, Text};
@@ -92,7 +92,15 @@ impl Texts {
         ];
         // Nothing is looked for in a lossy file.
         if report.info.codec.is_lossless() == Some(true) {
-            let none = || text("figure-none");
+            // Never "not found" for what no part could be examined for.
+            let coverage = &report.coverage;
+            let none = |examined: Share| {
+                let message = match examined.parts {
+                    0 => "figure-not-examined",
+                    _ => "figure-none",
+                };
+                text(message)
+            };
             let lossy = &report.lossy;
             let cutoff = lossy.cutoff.as_ref().map(|cutoff| {
                 let db = Text(format!("{:.0}", cutoff.drop_db));
@@ -107,16 +115,23 @@ impl Texts {
             let from = |khz| self.get("value-from", &[("khz", Text(khz))]);
             let holes = lossy.holes.as_ref().map(|h| from(self.tenths(h.from_hz)));
             let wall = report.wall.as_ref().map(|w| from(self.khz(w.source_rate)));
-            let not_raised = fi_model::Level::NotAssessed(Reason::RateTooLow);
-            let no_wall = if report.upsampled == not_raised {
-                text("figure-not-looked-for")
-            } else {
-                none()
+            let no_wall = match report.upsampled {
+                Level::NotAssessed(_) => text("figure-not-examined"),
+                _ => none(coverage.upsampling),
             };
             figures.extend([
-                ("figure-cutoff", cutoff.unwrap_or_else(none)),
-                ("figure-framing", framing.unwrap_or_else(none)),
-                ("figure-holes", holes.unwrap_or_else(none)),
+                (
+                    "figure-cutoff",
+                    cutoff.unwrap_or_else(|| none(coverage.cutoff)),
+                ),
+                (
+                    "figure-framing",
+                    framing.unwrap_or_else(|| none(coverage.framing)),
+                ),
+                (
+                    "figure-holes",
+                    holes.unwrap_or_else(|| none(coverage.holes)),
+                ),
                 ("figure-wall", wall.unwrap_or(no_wall)),
             ]);
             if let Some(bits) = report.bits {

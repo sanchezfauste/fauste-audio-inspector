@@ -27,6 +27,8 @@ pub struct InspectorApp {
     session: Session,
     texts: Texts,
     settings: Settings,
+    /// The setting that the session works with.
+    threads: Option<usize>,
     saver: Option<Saver>,
     dialog: Option<Dialog>,
     /// Something that went wrong with the settings.
@@ -51,6 +53,7 @@ impl InspectorApp {
             session: Session::new(settings.threads, wake())?,
             texts: texts(&settings),
             saver: file.map(|file| Saver::new(file, wake())),
+            threads: settings.threads,
             settings,
             dialog: None,
             problem: None,
@@ -150,7 +153,7 @@ impl InspectorApp {
             std::thread::spawn(move || wait(pollster::block_on(answer)));
         } else {
             let name = self.text("app-audio-files");
-            let answer = dialog.add_filter(name, fi_decode::EXTENSIONS).pick_files();
+            let answer = dialog.add_filter(name, &extensions()).pick_files();
             std::thread::spawn(move || wait(pollster::block_on(answer)));
         }
     }
@@ -228,9 +231,12 @@ impl InspectorApp {
 
     /// Puts the settings to use and saves them.
     fn keep_settings(&mut self) {
-        if let Err(error) = self.session.set_threads(self.settings.threads) {
+        if self.settings.threads != self.threads
+            && let Err(error) = self.session.set_threads(self.settings.threads)
+        {
             tracing::warn!(%error, "the threads could not be changed");
         }
+        self.threads = self.settings.threads;
         self.problem = None;
         if let Some(saver) = &self.saver {
             saver.save(self.settings.clone());
@@ -276,6 +282,9 @@ impl eframe::App for InspectorApp {
                 .size_range(180.0..=520.0)
                 .show(ui, |ui| {
                     let chosen = self.selected;
+                    if self.dialog.is_some() {
+                        ui.disable();
+                    }
                     self.selected = self.list.show(ui, &self.texts, &self.session, chosen);
                 });
             let frame = egui::Frame::new().fill(theme::BG).inner_margin(16.0);
@@ -334,6 +343,14 @@ impl eframe::App for InspectorApp {
     }
 }
 
+/// The extensions for the file dialog, also in capitals: on Linux it tells
+/// them apart.
+fn extensions() -> Vec<String> {
+    let lower = fi_decode::EXTENSIONS.iter().map(|name| (*name).to_owned());
+    let upper = fi_decode::EXTENSIONS.iter().map(|name| name.to_uppercase());
+    lower.chain(upper).collect()
+}
+
 fn texts(settings: &Settings) -> Texts {
     let system = sys_locale::get_locale();
     Texts::new(choose(settings.language.as_deref(), system.as_deref()))
@@ -352,4 +369,11 @@ pub fn icon_button(ui: &mut Ui, icon: &str, words: &str) -> bool {
     let response = ui.button(icon).on_hover_text(words);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
     response.clicked()
+}
+
+/// Names a control for screen readers.
+pub fn name(response: &egui::Response, words: &str) {
+    let label = words.to_owned();
+    let ctx = &response.ctx;
+    ctx.accesskit_node_builder(response.id, |node| node.set_label(label));
 }

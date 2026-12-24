@@ -25,6 +25,7 @@ fn main() -> ExitCode {
     }
     let options = eframe::NativeOptions {
         viewport,
+        event_loop_builder: Some(Box::new(prefer_x11)),
         // The size and place of the window come back at the next start.
         persistence_path: folder.map(|folder| folder.join("window.ron")),
         ..Default::default()
@@ -52,3 +53,16 @@ fn main() -> ExitCode {
         }
     }
 }
+
+/// On a Wayland desktop the window goes through XWayland where there is one,
+/// as in Fauste Player: winit cannot receive dropped files on Wayland.
+#[cfg(target_os = "linux")]
+fn prefer_x11(builder: &mut eframe::EventLoopBuilder<eframe::UserEvent>) {
+    use winit::platform::x11::EventLoopBuilderExtX11;
+    if std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty()) {
+        builder.with_x11();
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn prefer_x11(_: &mut eframe::EventLoopBuilder<eframe::UserEvent>) {}
