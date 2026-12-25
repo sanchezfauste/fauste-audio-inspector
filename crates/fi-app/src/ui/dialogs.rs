@@ -17,8 +17,15 @@ const LICENCE: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 const INTER: &str = include_str!("../../assets/fonts/OFL.txt");
 const PHOSPHOR: &str = include_str!("../../assets/licenses/Phosphor-MIT.txt");
 
-/// Shows a dialog over the window; false when it was closed.
-fn dialog(ctx: &Context, texts: &Texts, title: &str, add: impl FnOnce(&mut Ui)) -> bool {
+/// Shows a dialog over the window; false when it was closed. A click beside it
+/// closes it too, unless it holds something to lose (`is_light` is false).
+pub fn dialog(
+    ctx: &Context,
+    texts: &Texts,
+    title: &str,
+    is_light: bool,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
     let frame = egui::Frame::new().fill(theme::SURFACE).inner_margin(20.0);
     let mut open = true;
     let modal = egui::Modal::new(Id::unique(title))
@@ -34,7 +41,7 @@ fn dialog(ctx: &Context, texts: &Texts, title: &str, add: impl FnOnce(&mut Ui)) 
             ui.add_space(8.0);
             open = !ui.button(texts.get("app-close", &[])).clicked();
         });
-    open && !modal.should_close()
+    open && !(is_light && modal.should_close())
 }
 
 /// What is known of the results that are kept, when they are.
@@ -68,7 +75,7 @@ fn settings_dialog(
     stored: Option<&Stored>,
     forget: &mut bool,
 ) -> bool {
-    dialog(ctx, texts, "app-settings", |ui| {
+    dialog(ctx, texts, "app-settings", true, |ui| {
         let grid = egui::Grid::new("settings").num_columns(2);
         grid.spacing([24.0, 12.0]).show(ui, |ui| {
             ui.label(texts.get("app-language", &[]));
@@ -143,7 +150,7 @@ fn settings_dialog(
 }
 
 pub fn about(ctx: &Context, texts: &Texts, notices: Option<&Path>) -> bool {
-    dialog(ctx, texts, "app-about", |ui| {
+    dialog(ctx, texts, "app-about", true, |ui| {
         let version = Value::Text(env!("CARGO_PKG_VERSION").to_owned());
         ui.label(texts.get("app-version", &[("version", version)]));
         ui.label(RichText::new(ATTRIBUTION).size(15.0));

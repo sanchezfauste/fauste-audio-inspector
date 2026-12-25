@@ -9,6 +9,7 @@ mod mix;
 mod output;
 mod pair;
 mod passage;
+mod prepare;
 mod simulate;
 mod trial;
 
@@ -16,6 +17,7 @@ pub use mix::{Control, Mix};
 pub use output::{Device, Playing, Sink};
 pub use pair::Pair;
 pub use passage::Passage;
+pub use prepare::{Plan, Ready, SECONDS, With, prepare};
 pub use simulate::{BITRATES, can_simulate, simulate};
 pub use trial::{ROUNDS, Score, Side, Trial};
 

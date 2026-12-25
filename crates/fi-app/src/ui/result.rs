@@ -41,6 +41,8 @@ pub enum Asked {
     /// To analyse it again.
     Again,
     Save(Save),
+    /// To compare it by ear.
+    Listen,
 }
 
 /// What can be saved.
@@ -107,6 +109,10 @@ pub fn show(
                 && let Some(save) = saves(ui, texts, is_album)
             {
                 asked = Some(Asked::Save(save));
+            }
+            let ear = egui_phosphor::regular::EAR;
+            if shown.is_some() && icon_button(ui, ear, &texts.get("app-listen", &[])) {
+                asked = Some(Asked::Listen);
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 let name = RichText::new(file_name(&track.path)).size(18.0);

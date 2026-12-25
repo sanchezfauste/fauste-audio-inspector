@@ -19,6 +19,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 fi-analysis.workspace = true
+fi-model.workspace = true
 
 [lints]
 workspace = true

@@ -32,7 +32,7 @@ It is a sibling of [Fauste Player](https://github.com/sanchezfauste/fauste-playe
 - Editing, repairing, converting or "enhancing" audio.
 - An overall score, or a "well mastered" mark.
 - Downloading music, or judging where a file came from legally.
-- Playback, until the ABX test (1.1).
+- Playback, besides the passages of the [listening test](2026-12-25-phase6-listening-design.md).
 
 ### Anti-goals (a failure even if it technically works)
 
@@ -94,6 +94,7 @@ Within approach 1 the order is fixed: engine, then calibration, then window. The
 | `fi-dsp` | Pure signal processing: windows, spectra, MDCT. |
 | `fi-analysis` | The detectors (§5), the single-pass analysis, spectrogram data, the job pool with cancellation. The library's public entry point. |
 | `fi-text` | Fluent messages and the conversion of a report into sentences, shared by both front ends. |
+| `fi-listen` | Comparing by ear: the passages, the simulator, the blind test, the sound device. |
 | `fi-cli` | The `fauste-inspect` binary. |
 | `fi-app` | The egui application, the `fauste-audio-inspector` binary. |
 | `fi-calibration` | Developer tool: builds the lossy and hi-res variants, measures detectors. Never shipped. |
@@ -127,6 +128,9 @@ Versions and licences checked on 2026-12-24; all fit `GPL-3.0-or-later`.
 | eframe, egui | 0.38 | MIT OR Apache-2.0 | GUI, as in the siblings |
 | clap | 4.6.10 | MIT OR Apache-2.0 | Command line |
 | ebur128 | 0.1.11 | MIT | Phase 3: LUFS, LRA, true peak |
+| cpal | 0.18.2 | Apache-2.0 | Phase 6: the sound device |
+| rubato | 5.1.1 | MIT | Phase 6: changing the rate of a passage |
+| mp3lame-encoder | 0.3.0 | LGPL-3.0 | Phase 6: the simulator, with LAME in C |
 
 Fluent, tracing, serde and the test tools follow Fauste Player. `chrono` is avoided: Fauste Player's `deny.toml` records it as unmaintained.
 
@@ -363,7 +367,7 @@ The same as Fauste Player: superpowers skills, plans in `docs/superpowers/plans/
 | **3. Mastering** | DR, LUFS, LRA, PLR, true peak, clipping, average spectrum, phase, stereo, noise, DC offset | Loudness matches the EBU test signals; findings carry their time |
 | **4. Library and DSD** | Library view with cache; DSD spectrogram and signs of PCM origin; WavPack, Monkey's Audio, Opus | A large collection reopens without being analysed again |
 | **5. 1.0** | PNG export and text report, installers, website and guide, remaining languages | **Version 1.0** |
-| **6. 1.1** | Blind ABX test, lossy simulator | |
+| **6. 1.1** | Blind ABX test, lossy simulator ([design](2026-12-25-phase6-listening-design.md)) | |
 | **Later** | Comparing editions, probable origin, JSON and custom rules, watched folders, Fauste Player integration | |
 
 Phase 1 is split into plans in this order: foundation and decoding; detectors and rules; calibration; command line and texts; window.

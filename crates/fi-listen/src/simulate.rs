@@ -1,6 +1,7 @@
 //! A passage as an MP3 would leave it.
 
 use std::io::Write;
+use std::num::NonZeroU32;
 use std::sync::atomic::AtomicBool;
 
 use mp3lame_encoder::{
@@ -37,7 +38,8 @@ pub fn simulate(passage: &Passage, kbps: u32) -> Result<Passage, ListenError> {
     file.write_all(&written).map_err(failed)?;
     let go = AtomicBool::new(false);
     let read = Passage::read(file.path(), DELAY, passage.frames(), &go)?;
-    read.ok_or_else(|| ListenError::Encoder("nothing came back".to_owned()))
+    let whole = read.filter(|read| read.rate == passage.rate);
+    whole.ok_or_else(|| ListenError::Encoder("something else came back".to_owned()))
 }
 
 fn encode(passage: &Passage, kbps: u32) -> Result<Vec<u8>, ListenError> {
@@ -55,6 +57,8 @@ fn encode(passage: &Passage, kbps: u32) -> Result<Vec<u8>, ListenError> {
         .ok_or_else(|| failed(&"no memory"))?
         .with_num_channels(2)
         .and_then(|it| it.with_sample_rate(passage.rate))
+        // Left to itself, LAME takes a lower rate at the low bitrates.
+        .and_then(|it| it.with_output_sample_rate(NonZeroU32::new(passage.rate)))
         .and_then(|it| it.with_brate(bitrate))
         .and_then(|it| it.with_mode(Mode::JointStereo))
         .and_then(|it| it.with_quality(Quality::VeryNice))

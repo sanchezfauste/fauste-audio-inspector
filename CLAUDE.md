@@ -151,7 +151,7 @@ every locale file.
 - Conventional Commits: `type(scope)!: summary`. Types: `feat`, `fix`,
   `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style`,
   `revert`. Scopes are crate names without `fi-` (`model`, `decode`, `dsp`,
-  `analysis`, `text`, `cli`, `app`, `calibration`) or areas (`deps`, `ci`,
+  `analysis`, `text`, `cli`, `app`, `calibration`, `listen`) or areas (`deps`, `ci`,
   `docs`). `.githooks/commit-msg` checks the subject
   (`git config core.hooksPath .githooks` once per clone).
 - The body explains *why*. Agent commits end with the co-author trailer the
@@ -171,6 +171,7 @@ every locale file.
 | `crates/fi-dsp` | Pure transforms: windows, power spectra, MDCT, the MP3 filterbank, the checksums of rips |
 | `crates/fi-analysis` | Detectors D1–D9, the mastering meter, `analyze` (one pass, one report), `spectrogram`, and every threshold in `src/thresholds.rs` |
 | `crates/fi-album` | A folder as an album: reads rip logs and checksums (untrusted input) and compares them with the audio |
+| `crates/fi-listen` | Comparing by ear: the passage, its MP3 through LAME, lining two up, the blind test as a pure state machine, and the device (`cpal`, ALSA on Linux) |
 | `crates/fi-text` | Reports as sentences: every string a person reads, in `locales/<tag>/main.ftl` |
 | `crates/fi-cli` | The command `fauste-inspect` |
 | `crates/fi-app` | The window: `session` (tracks and their analysis), `cache` and `library` (kept between sessions), `filter`, `settings`, and `ui` |

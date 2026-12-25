@@ -1,8 +1,9 @@
 use std::sync::atomic::AtomicBool;
 
 use fi_listen::{BITRATES, Passage, can_simulate, simulate};
+use fi_model::Level;
 
-use crate::support::{RATE, difference, music, part};
+use crate::support::{RATE, difference, music, part, wav};
 
 #[test]
 fn an_mp3_comes_back_in_its_place() {
@@ -22,7 +23,9 @@ fn an_mp3_comes_back_in_its_place() {
             difference(&part(&sound, 30_000, 20_000), &through)
         };
         let here = at(30_000);
-        for moved in [-1105i64, -577, -529, -1, 1, 529, 577, 1105] {
+        // One frame is only noticed where little else changes.
+        let near = if kbps == 320 { 1 } else { 100 };
+        for moved in [-1105i64, -577, -529, -near, near, 529, 577, 1105] {
             assert!(at((30_000 + moved) as usize) > here, "{kbps}: {moved}");
         }
     }
@@ -62,23 +65,19 @@ fn a_passage_is_read_from_its_place() {
     assert!(Passage::read(&path, 0, 1_000, &stop).unwrap().is_none());
 }
 
-/// Floating-point WAV.
-fn wav(sound: &Passage) -> Vec<u8> {
-    let size = 8 * sound.frames() as u32;
-    let mut out = Vec::new();
-    out.extend(b"RIFF");
-    out.extend((36 + size).to_le_bytes());
-    out.extend(b"WAVEfmt ");
-    out.extend(16u32.to_le_bytes());
-    out.extend([3, 0, 2, 0]);
-    out.extend(sound.rate.to_le_bytes());
-    out.extend((8 * sound.rate).to_le_bytes());
-    out.extend([8, 0, 32, 0]);
-    out.extend(b"data");
-    out.extend(size.to_le_bytes());
-    for (left, right) in sound.ears[0].iter().zip(&sound.ears[1]) {
-        out.extend(left.to_le_bytes());
-        out.extend(right.to_le_bytes());
-    }
-    out
+#[test]
+fn the_detectors_notice_the_simulated_mp3() {
+    let folder = tempfile::tempdir().unwrap();
+    let whole = music(1, 12 * RATE as usize);
+    let origin = |sound: &Passage| {
+        let path = folder.path().join("a.wav");
+        std::fs::write(&path, wav(sound)).unwrap();
+        let report = fi_analysis::analyze(&path, &AtomicBool::new(false));
+        report.unwrap().unwrap().lossy_origin
+    };
+    assert_eq!(origin(&whole), Level::NoIndications);
+    assert_eq!(
+        origin(&simulate(&whole, 128).unwrap()),
+        Level::AlmostCertain
+    );
 }

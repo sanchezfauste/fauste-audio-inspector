@@ -54,6 +54,8 @@ are never modified.
 - **How it was mastered:** dynamics, loudness, true peak,
   clipping and more, as concrete findings with their time, never as a single
   score.
+- **Whether you hear the difference:** a passage of a track next to its own MP3,
+  or next to another edition, and a blind test that counts.
 
 It never shows a "probability of being fake". That depends on how common
 fakes are among your own files, which no program can know. It shows what it
@@ -72,10 +74,11 @@ with floating-point samples, and DSD compressed with DST are not supported.
 
 The toolchain is pinned in `rust-toolchain.toml` (Rust 1.98.1, edition
 2024). Install [rustup](https://rustup.rs); it picks the right version by
-itself. No system package is needed besides a C linker:
+itself. No system package is needed besides a C compiler and, on Linux, the
+headers of ALSA:
 
-- **Linux:** `sudo apt install build-essential` (Debian, Ubuntu) or the
-  equivalent;
+- **Linux:** `sudo apt install build-essential libasound2-dev` (Debian,
+  Ubuntu) or the equivalent;
 - **Windows:** the Visual Studio Build Tools with the *Desktop development
   with C++* workload;
 - **macOS:** `xcode-select --install`.
@@ -98,6 +101,7 @@ cargo run --release -p fi-app      # the window
 | [`fi-dsp`](crates/fi-dsp) | Windows, spectra, the transforms of lossy codecs at any alignment, and the checksums of rips |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
 | [`fi-album`](crates/fi-album) | Reads the rip logs and checksums next to an album and compares them with its audio |
+| [`fi-listen`](crates/fi-listen) | Two passages that differ only in their sound, the blind test, and the device to hear them |
 | [`fi-text`](crates/fi-text) | Explains results in plain words, in eleven languages |
 | [`fi-cli`](crates/fi-cli) | The command `fauste-inspect` |
 | [`fi-app`](crates/fi-app) | The window, `fauste-audio-inspector` |
@@ -145,7 +149,7 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | done |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | built |
 | 5. Version 1.0 | PNG and text export (built), eleven languages (built), installers (built), website and guide (built) | built |
-| 6. Version 1.1 | Blind ABX test, lossy simulator | planned |
+| 6. Version 1.1 | Blind ABX test, lossy simulator | built |
 
 There will be no release until the detectors have also been measured on several
 artists, with classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of

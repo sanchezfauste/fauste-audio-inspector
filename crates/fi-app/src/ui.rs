@@ -6,6 +6,7 @@ mod app;
 mod dialogs;
 mod graphs;
 mod list;
+mod listen;
 pub(crate) mod look;
 mod result;
 pub(crate) mod spectrogram;

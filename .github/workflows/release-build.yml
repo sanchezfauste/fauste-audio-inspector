@@ -68,6 +68,11 @@ jobs:
         with:
           tool: ${{ runner.os == 'Linux' && 'cargo-about,cargo-deb,cargo-generate-rpm' || 'cargo-about' }}
 
+      # The window plays sound through ALSA.
+      - name: Install the ALSA headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libasound2-dev
+
       - name: Build and pack (Linux)
         if: runner.os == 'Linux'
         run: scripts/package/linux.sh "${{ matrix.target }}"

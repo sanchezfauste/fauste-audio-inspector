@@ -24,6 +24,7 @@ egui-phosphor.workspace = true
 fi-album.workspace = true
 fi-analysis.workspace = true
 fi-decode.workspace = true
+fi-listen.workspace = true
 fi-model.workspace = true
 fi-text.workspace = true
 open.workspace = true
@@ -118,6 +119,7 @@ assets = [
 [package.metadata.generate-rpm.requires]
 "libxkbcommon.so.0()(64bit)" = "*"
 "libEGL.so.1()(64bit)" = "*"
+"libasound.so.2()(64bit)" = "*"
 
 [package.metadata.generate-rpm.recommends]
 mesa-dri-drivers = "*"

@@ -32,7 +32,7 @@ pub fn music(seed: u64, frames: usize) -> Passage {
                 .iter()
                 .map(|hz| (std::f32::consts::TAU * hz * time).sin())
                 .sum();
-            ear[at] = fade * (0.12 * side * tones + 0.2 * next());
+            ear[at] = fade * (0.12 * side * tones + 0.02 * next());
         }
     }
     Passage { rate: RATE, ears }
@@ -57,4 +57,25 @@ pub fn difference(a: &Passage, b: &Passage) -> f64 {
         left += f64::from(a - b).powi(2);
     }
     10.0 * (left / of).log10()
+}
+
+/// Floating-point WAV.
+pub fn wav(sound: &Passage) -> Vec<u8> {
+    let size = 8 * sound.frames() as u32;
+    let mut out = Vec::new();
+    out.extend(b"RIFF");
+    out.extend((36 + size).to_le_bytes());
+    out.extend(b"WAVEfmt ");
+    out.extend(16u32.to_le_bytes());
+    out.extend([3, 0, 2, 0]);
+    out.extend(sound.rate.to_le_bytes());
+    out.extend((8 * sound.rate).to_le_bytes());
+    out.extend([8, 0, 32, 0]);
+    out.extend(b"data");
+    out.extend(size.to_le_bytes());
+    for (left, right) in sound.ears[0].iter().zip(&sound.ears[1]) {
+        out.extend(left.to_le_bytes());
+        out.extend(right.to_le_bytes());
+    }
+    out
 }

@@ -65,6 +65,11 @@ impl Passage {
         sum / (2 * self.frames().max(1)) as f64
     }
 
+    /// Under -90 dBFS there is nothing to compare.
+    pub(crate) fn is_silent(&self) -> bool {
+        self.power() < 1e-9
+    }
+
     pub(crate) fn peak(&self) -> f32 {
         self.values().fold(0.0, |peak, v| peak.max(v.abs()))
     }
@@ -77,6 +82,14 @@ impl Passage {
 
     fn values(&self) -> impl Iterator<Item = f32> {
         self.ears.iter().flatten().copied()
+    }
+
+    /// Cut, or with silence at its end, to have this length.
+    pub(crate) fn of_length(mut self, frames: usize) -> Self {
+        for ear in &mut self.ears {
+            ear.resize(frames, 0.0);
+        }
+        self
     }
 
     /// The same sound at another rate.

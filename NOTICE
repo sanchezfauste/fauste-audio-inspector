@@ -32,4 +32,5 @@ Third-party components
 ----------------------
 
 The program is built with open-source Rust libraries, each under its own
-licence.
+licence. Its window also holds LAME, an MP3 encoder written in C, under the GNU
+Lesser General Public License: <https://lame.sourceforge.io/>.

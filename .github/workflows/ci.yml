@@ -70,6 +70,10 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         if: env.CODE == 'true'
+      # The window plays sound through ALSA.
+      - name: Install the ALSA headers
+        if: env.CODE == 'true' && runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libasound2-dev
       - run: cargo fmt --all --check
         if: env.CODE == 'true'
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings

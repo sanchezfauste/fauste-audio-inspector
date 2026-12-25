@@ -12,7 +12,7 @@ use tempfile::{TempDir, tempdir};
 
 use crate::support::{idle, light_wav, wav};
 
-type Window = Harness<'static, InspectorApp>;
+pub type Window = Harness<'static, InspectorApp>;
 
 fn window(language: &'static str) -> Window {
     let settings = Settings {
@@ -22,7 +22,7 @@ fn window(language: &'static str) -> Window {
     window_with(settings, Files::default())
 }
 
-fn window_with(settings: Settings, files: Files) -> Window {
+pub fn window_with(settings: Settings, files: Files) -> Window {
     Harness::builder()
         .with_size([900.0, 600.0])
         .with_max_steps(32)
@@ -50,7 +50,7 @@ fn folder(names: &[&str], seconds: f32) -> (TempDir, PathBuf) {
 }
 
 /// Adds a folder and waits for its results.
-fn add(window: &mut Window, path: PathBuf, tracks: usize) {
+pub fn add(window: &mut Window, path: PathBuf, tracks: usize) {
     window.state_mut().session_mut().add(vec![path]);
     let start = std::time::Instant::now();
     while window.state().session().tracks().len() < tracks || !idle(window.state().session()) {
@@ -76,7 +76,7 @@ fn texts(window: &Window) -> Vec<String> {
     out
 }
 
-fn says(window: &Window, part: &str) -> bool {
+pub fn says(window: &Window, part: &str) -> bool {
     texts(window).iter().any(|text| text.contains(part))
 }
 

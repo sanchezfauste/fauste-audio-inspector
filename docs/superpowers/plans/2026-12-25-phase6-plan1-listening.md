@@ -32,30 +32,30 @@
 
 **Interfaces:** `Trial::new(rounds, draw: impl FnMut() -> bool)`, `x() -> Side`, `answer(Side)`, `round() -> (usize, usize)`, `result() -> Option<Score>`; `Score { right, rounds }`, `chance() -> f64`. `Mix::new(Arc<Pair>, Arc<Control>)`, `fill(&mut [f32], channels)`; `Control::{play(Side), stop(), set_volume(f32), share()}`.
 
-- [ ] `chance_is_that_of_a_coin`, `nothing_is_told_before_the_end`, `a_change_goes_through_silence`, `the_passage_starts_again`; seen failing; implemented.
-- [ ] `feat(listen): run a blind test`
+- [x] `chance_is_that_of_a_coin`, `nothing_is_told_before_the_end`, `a_change_goes_through_silence`, `the_passage_starts_again`; seen failing; implemented.
+- [x] `feat(listen): run a blind test`
 
 ### Task 2: `passage`, `pair`, `simulate`
 
 **Interfaces:** `Passage::read(path, start, cancel) -> Result<Option<Passage>, ListenError>`, `resampled(rate)`; `Pair::{of_editions(a, b), of_copy(a, b)}`; `simulate(&Passage, kbps) -> Result<Passage, ListenError>`.
 
-- [ ] `an_mp3_comes_back_in_its_place`, `the_detectors_notice_the_simulated_mp3`, `editions_are_lined_up_and_levelled`, `other_recordings_are_refused`, `neither_goes_over_full_scale`; seen failing; implemented.
-- [ ] `feat(listen): prepare two passages that differ only in their sound`
+- [x] `an_mp3_comes_back_in_its_place`, `the_detectors_notice_the_simulated_mp3`, `editions_are_lined_up_and_levelled`, `other_recordings_are_refused`, `neither_goes_over_full_scale`; seen failing; implemented.
+- [x] `feat(listen): prepare two passages that differ only in their sound`
 
 ### Task 3: `output`
 
 **Interfaces:** `Output::open(rate) -> Result<Output, ListenError>`, `rate()`, `play(Arc<Pair>) -> Arc<Control>`; a trait `Sink` so that the tests of the window need no device.
 
-- [ ] The thread, the formats of the device, the errors.
-- [ ] CI, release build and packages know ALSA.
-- [ ] `feat(listen): play through the device of the system`
+- [x] The thread, the formats of the device, the errors.
+- [x] CI, release build and packages know ALSA.
+- [x] `feat(listen): play through the device of the system`
 
 ### Task 4: The window
 
-- [ ] `ui/listen.rs`; messages in the eleven languages; tests: the dialog prepares, plays, asks 16 times, says the count; X says nothing of what it is; without a device it says so.
-- [ ] `feat(app): compare two tracks by ear`
+- [x] `ui/listen.rs`; messages in the eleven languages; tests: the dialog prepares, plays, asks 16 times, says the count; X says nothing of what it is; without a device it says so.
+- [x] `feat(app): compare two tracks by ear`
 
 ### Task 5: Documents
 
-- [ ] README, guides (en, es), `CLAUDE.md`, main spec, website, `docs/technical/`.
-- [ ] `docs: explain the listening test`
+- [x] README, guides (en, es), `CLAUDE.md`, main spec, website, `docs/technical/`.
+- [x] `docs: explain the listening test`

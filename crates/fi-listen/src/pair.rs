@@ -66,12 +66,9 @@ impl Pair {
 /// How alike the same recording has to be, from 0 to 1.
 const ALIKE: f64 = 0.5;
 
-/// Under this mean power (-90 dBFS) there is nothing to compare.
-const SILENCE: f64 = 1e-9;
-
 /// The place in `b`, of the first `places`, that resembles `a` most.
 fn place(a: &Passage, b: &Passage, places: usize) -> Result<usize, ListenError> {
-    if a.power() < SILENCE || b.power() < SILENCE {
+    if a.is_silent() || b.is_silent() {
         return Err(ListenError::Silence);
     }
     let mono = |sound: &Passage| -> Vec<f32> {
