@@ -1,0 +1,15 @@
+# Portuguese (European) translation of the user guide, generated with AI
+# from the English guide in docs/user. Regenerated before each release; see
+# docs/technical/release-process.md.
+language = "pt"
+name = "Português"
+title = "Fauste Audio Inspector — Guia do utilizador"
+label = "Idioma"
+# The commit of master whose docs/user this translation was made from, and
+# its `git describe --tags`.
+source-commit = "092d871f58da43b916ae56886e8fb312c3e24212"
+source-version = "092d871"
+# The notice on every page; {version} and {commit} are replaced with the
+# fields above, and english-link links to the same page in English.
+notice = "Esta página foi traduzida com IA a partir do guia em inglês ({version}, commit {commit}) e pode conter erros. Em caso de diferença, prevalece a versão em inglês."
+english-link = "Ler o original em inglês"
