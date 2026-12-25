@@ -396,3 +396,28 @@ fn tracks_are_taken_in_the_order_of_their_names() {
         ["01.wav", "02.wav", "03.wav"].map(|n| Some(n.as_ref()))
     );
 }
+
+#[test]
+fn a_damaged_flac_is_not_the_audio_of_its_list() {
+    let fixture = "../fi-decode/tests/fixtures/tone16.flac";
+    let whole = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
+    let mut hurt = whole.clone();
+    let middle = hurt.len() / 2;
+    hurt[middle..middle + 40].fill(0);
+    let dir = tempdir().unwrap();
+    let mut list = String::new();
+    // Both state the same sum in their header.
+    let sum: String = whole[26..42].iter().map(|b| format!("{b:02x}")).collect();
+    let tracks = [("1.flac", whole), ("2.flac", hurt)].map(|(name, bytes)| {
+        writeln!(list, "{name}:{sum}").unwrap();
+        let path = dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        track(path)
+    });
+    std::fs::write(dir.path().join("a.ffp"), list).unwrap();
+    let album = album(dir.path(), &tracks, &AtomicBool::new(false)).unwrap();
+    let found = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(found.matched, [0]);
+    assert_eq!(found.differing, [1]);
+    assert_eq!(found.verdict, RipVerdict::Differs);
+}
