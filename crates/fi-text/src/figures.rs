@@ -14,9 +14,13 @@ impl Texts {
             Codec::Flac => "FLAC".to_owned(),
             Codec::Alac => "ALAC".to_owned(),
             Codec::Pcm => self.get("format-pcm", &[]),
+            Codec::WavPack => "WavPack".to_owned(),
+            Codec::MonkeysAudio => "Monkey's Audio".to_owned(),
+            Codec::Dsd { rate } => return self.dsd(*rate),
             Codec::Mp3 => "MP3".to_owned(),
             Codec::Aac => "AAC".to_owned(),
             Codec::Vorbis => "Vorbis".to_owned(),
+            Codec::Opus => "Opus".to_owned(),
             Codec::Other(name) => name.clone(),
         };
         let rate = format!("{} kHz", self.khz(info.sample_rate));
@@ -29,6 +33,17 @@ impl Texts {
             .flatten()
             .collect();
         parts.join(" · ")
+    }
+
+    /// `DSD64 · 2.8 MHz`: how many times faster than a CD.
+    fn dsd(&self, rate: u32) -> String {
+        let base = if rate.is_multiple_of(48_000) {
+            48_000
+        } else {
+            44_100
+        };
+        let mhz = self.decimal(rate as f32 / 1e6, 1);
+        format!("DSD{} · {mhz} MHz", rate / base)
     }
 
     /// A place in a spectrogram: `1:23.4 · 16.0 kHz · -62 dBFS`.

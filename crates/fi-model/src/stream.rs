@@ -7,9 +7,16 @@ pub enum Codec {
     Alac,
     /// Uncompressed samples (WAV, AIFF, CAF).
     Pcm,
+    WavPack,
+    MonkeysAudio,
+    /// One-bit audio, with its sample rate. It is examined as PCM.
+    Dsd {
+        rate: u32,
+    },
     Mp3,
     Aac,
     Vorbis,
+    Opus,
     /// Anything else the decoder reads, by its short name.
     Other(String),
 }
@@ -18,8 +25,13 @@ impl Codec {
     /// `None` when the application does not know the codec.
     pub fn is_lossless(&self) -> Option<bool> {
         match self {
-            Self::Flac | Self::Alac | Self::Pcm => Some(true),
-            Self::Mp3 | Self::Aac | Self::Vorbis => Some(false),
+            Self::Flac
+            | Self::Alac
+            | Self::Pcm
+            | Self::WavPack
+            | Self::MonkeysAudio
+            | Self::Dsd { .. } => Some(true),
+            Self::Mp3 | Self::Aac | Self::Vorbis | Self::Opus => Some(false),
             Self::Other(_) => None,
         }
     }

@@ -1,5 +1,5 @@
 use fi_analysis::{Coverage, Limit, Report};
-use fi_decode::{OpenError, Outcome};
+use fi_decode::{OpenError, Outcome, Variant};
 use fi_model::{
     BandHoles, Checksum, Codec, CodecFamily, Cutoff, DecodeFault, EffectiveBits, FrameRange,
     Framing, Headline, Integrity, Level, LossyEvidence, RateWall, Reason, SampleFormat, Share,
@@ -337,6 +337,11 @@ fn every_level_reason_and_limit_has_a_text() {
             OpenError::StereoFlac32,
             OpenError::NoAudio,
             OpenError::Malformed("x".to_owned()),
+            OpenError::Variant(Variant::HybridWavPack),
+            OpenError::Variant(Variant::MultichannelWavPack),
+            OpenError::Variant(Variant::DsdWavPack),
+            OpenError::Variant(Variant::CompressedDsd),
+            OpenError::Variant(Variant::MultichannelOpus),
         ] {
             let line = texts.error(&error);
             assert!(line.contains(' ') && !line.contains('{'), "{line}");
@@ -713,4 +718,70 @@ fn places_worth_a_listen_do_not_change_the_result() {
         "{:?}",
         said.summary
     );
+}
+
+fn dsd(rate: u32) -> Report {
+    let mut report = report();
+    report.info = StreamInfo {
+        codec: Codec::Dsd { rate },
+        sample_rate: 88_200,
+        channels: 2,
+        format: None,
+        declared_frames: Some(200 * 88_200),
+    };
+    report.bits = None;
+    report.limits = vec![Limit::DsdNoise, Limit::DsdSource];
+    report
+}
+
+#[test]
+fn formats_are_named_as_they_are_known() {
+    let texts = Texts::new("en-US");
+    let name = |codec, format| {
+        texts.format(&StreamInfo {
+            codec,
+            format,
+            ..report().info
+        })
+    };
+    let bits = |bits| Some(SampleFormat::Int { bits });
+    assert_eq!(
+        name(Codec::WavPack, bits(16)),
+        "WavPack · 44.1 kHz · 16 bits"
+    );
+    assert_eq!(
+        name(Codec::MonkeysAudio, bits(24)),
+        "Monkey's Audio · 44.1 kHz · 24 bits"
+    );
+    assert_eq!(name(Codec::Opus, None), "Opus · 44.1 kHz");
+    for (rate, name) in [
+        (2_822_400, "DSD64 · 2.8 MHz"),
+        (3_072_000, "DSD64 · 3.1 MHz"),
+        (5_644_800, "DSD128 · 5.6 MHz"),
+        (22_579_200, "DSD512 · 22.6 MHz"),
+    ] {
+        assert_eq!(texts.format(&dsd(rate).info), name);
+    }
+}
+
+#[test]
+fn dsd_made_from_pcm_is_told_in_its_own_words() {
+    let mut report = dsd(2_822_400);
+    report.wall = Some(RateWall {
+        source_rate: 44_100,
+        empty_above: false,
+        share: Share { parts: 18, of: 20 },
+        ranges: ranges(0..18),
+    });
+    report.upsampled = Level::Suspicious;
+    report.headline = Headline::Suspicious;
+    let said = english(&report);
+    let all = everything(&said);
+    assert!(
+        all.contains("made at 44.1 kHz and converted to DSD"),
+        "{all}"
+    );
+    assert!(all.contains("Many SACDs"), "{all}");
+    assert!(all.contains("noise"), "{all}");
+    assert!(!all.contains("88.2") && !all.contains("raised"), "{all}");
 }

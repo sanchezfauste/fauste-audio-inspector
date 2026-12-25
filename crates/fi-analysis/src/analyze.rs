@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use fi_decode::{Decoder, OpenError, Outcome, Samples};
 use fi_dsp::RipSums;
 use fi_model::{
-    Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, Mastering,
+    Codec, Damage, EffectiveBits, FrameRange, Headline, Integrity, Level, LossyEvidence, Mastering,
     RateWall, Reason, SampleFormat, Share, StreamInfo, TrackSums, assess, headline, lossy_origin,
     upsampled,
 };
@@ -82,6 +82,10 @@ pub enum Limit {
     HiddenPadding,
     /// A gentle filter, or a source without high frequencies, leaves no wall.
     GentleUpsampling,
+    /// The noise of DSD hides what else there is up there.
+    DsdNoise,
+    /// DSD made from audio of a high rate leaves no wall.
+    DsdSource,
 }
 
 /// Analyses a file. `None` when `cancel` was set; it is read between blocks.
@@ -205,8 +209,16 @@ fn limits(info: &StreamInfo, findings: &Findings) -> Vec<Limit> {
     {
         limits.push(Limit::HiddenPadding);
     }
+    let is_dsd = matches!(info.codec, Codec::Dsd { .. });
     if findings.upsampled == Level::NoIndications {
-        limits.push(Limit::GentleUpsampling);
+        limits.push(if is_dsd {
+            Limit::DsdSource
+        } else {
+            Limit::GentleUpsampling
+        });
+    }
+    if is_dsd {
+        limits.push(Limit::DsdNoise);
     }
     limits
 }
@@ -236,7 +248,10 @@ impl Track {
         let step = step.max(Part::FRAMES as u64);
         Self {
             framing: FramingDetector::new(info.sample_rate),
-            spectrum: SpectrumDetector::new(info.sample_rate),
+            spectrum: match info.codec {
+                Codec::Dsd { .. } => SpectrumDetector::for_dsd(info.sample_rate),
+                _ => SpectrumDetector::new(info.sample_rate),
+            },
             holes: HoleDetector::new(info.sample_rate),
             bits: BitCounter::default(),
             found: Vec::new(),
@@ -363,7 +378,10 @@ impl Track {
         Findings {
             lossy_origin: checked(lossy_origin(&lossy, &TRUST), lossy_reasons.collect()),
             upsampled: if SpectrumDetector::may_be_raised(info.sample_rate) {
-                checked(upsampled(wall.as_ref(), &TRUST), wall_reasons.collect())
+                checked(
+                    upsampled(wall.as_ref(), &TRUST, &info.codec),
+                    wall_reasons.collect(),
+                )
             } else {
                 Level::NotAssessed(Reason::RateTooLow)
             },

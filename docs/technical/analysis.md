@@ -70,6 +70,11 @@ range: a low-pass just below it is not upsampling.
 A gentle filter lets a mirror image of the highest sounds through and leaves
 no wall, so audio raised with one is missed.
 
+The noise of DSD rises above some 25 kHz, so in audio converted from it a wall
+(D1 and D4) need only be quiet for 3 kHz above. Of 36 local DSD tracks, one
+showed the wall of 44.1 kHz, and its spectrum confirms it: 44 dB less at 22.2
+than at 20 kHz.
+
 ### D5 Effective bits (`bits.rs`)
 
 The lowest bit that any sample of any channel uses.

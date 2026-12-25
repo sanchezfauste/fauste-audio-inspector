@@ -30,3 +30,6 @@ ffmpeg -y -bitexact -stream_loop 7 -i <dir>/tone16.wav -c:a libvorbis -q:a 0 fou
 ff tone24.wav -c:a pcm_s32le <dir>/tone32.wav   # uses the side channel, 33 bits deep
 flac -8 --no-padding -o stereo32.flac <dir>/tone32.wav
 ```
+
+`tone.opus` was made with `ff tone16.wav -c:a libopus -b:a 128k
+-page_duration 100000 tone.opus`. `ape/` has its own README.

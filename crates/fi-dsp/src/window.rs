@@ -45,7 +45,7 @@ fn half_sine(n: usize, len: usize) -> f64 {
 }
 
 /// The modified Bessel function of the first kind and order 0, as a series.
-fn bessel_i0(x: f64) -> f64 {
+pub(crate) fn bessel_i0(x: f64) -> f64 {
     let quarter = x * x / 4.0;
     let (mut sum, mut term, mut k) = (1.0, 1.0, 1.0);
     while term > sum * 1e-16 {

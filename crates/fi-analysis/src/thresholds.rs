@@ -59,6 +59,10 @@ pub const RATE_WALL_REACH: (f32, f32) = (0.94, 1.01);
 /// D4: a band is empty below this level over rounding noise to 16 bits.
 pub const EMPTY_MAX_DB: f32 = 6.0;
 
+/// D1 and D4 on DSD: how far above a wall it has to stay quiet. Higher up,
+/// the noise of DSD itself rises.
+pub const DSD_QUIET_HZ: f32 = 3_000.0;
+
 /// D6: how long a dropout lasts. Shorter is not heard; longer is a pause.
 pub const DROPOUT_MIN_MS: usize = 1;
 pub const DROPOUT_MAX_MS: usize = 500;

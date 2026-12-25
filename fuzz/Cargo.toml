@@ -18,3 +18,9 @@ path = "fuzz_targets/decode.rs"
 test = false
 doc = false
 bench = false
+
+[patch.crates-io]
+opus-decoder = { path = "../vendor/opus-decoder" }
+
+# Its own workspace, also in a worktree inside the repository.
+[workspace]

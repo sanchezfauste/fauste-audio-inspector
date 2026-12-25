@@ -1,5 +1,6 @@
 //! Writers for test files, and a decoder that collects a whole file.
 
+pub mod dsd;
 pub mod flac;
 pub mod wav;
 

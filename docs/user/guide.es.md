@@ -79,8 +79,8 @@ para otras cosas.
 | **No evaluado** | No se ha podido comprobar. Se dice el motivo. |
 
 **Integridad** dice si el archivo está entero: **Íntegro**, **Dañado** o
-**No se puede verificar**. Solo un FLAC guarda lo necesario para saber que está
-íntegro. Que lo esté no dice nada de dónde viene el audio.
+**No se puede verificar**. Solo FLAC, WavPack y Monkey's Audio guardan lo
+necesario para saber que están íntegros. Que lo esté no dice nada de dónde viene el audio.
 
 ## En qué se fija
 
@@ -95,6 +95,10 @@ para otras cosas.
 - **Sobremuestreo.** Si el sonido de un archivo a 96 kHz se corta donde acaba el
   de un CD, puede que se subiera después. De momento nunca pasa de
   sospechoso.
+- **DSD hecho desde un CD.** Si el sonido de un archivo DSD (de un SACD) se corta
+  donde acaba el de un CD, es probable que se hiciera desde un audio como el de un
+  CD. Muchas discográficas lo hicieron, así que solo es sospechoso. Todo DSD
+  tiene un ruido propio por encima de lo audible.
 - **Bits efectivos.** Un archivo de 24 bits cuyos últimos 8 son siempre cero
   contiene 16.
 

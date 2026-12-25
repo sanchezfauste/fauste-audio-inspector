@@ -85,7 +85,7 @@ fn measured(report: &Report) -> Measured {
     };
     let raised = match report.upsampled {
         Level::NotAssessed(_) => report.upsampled,
-        _ => upsampled(report.wall.as_ref(), &FULL_TRUST),
+        _ => upsampled(report.wall.as_ref(), &FULL_TRUST, &report.info.codec),
     };
     let share = |share: Share| format!("{}/{}", share.parts, share.of);
     let evidence = &report.lossy;

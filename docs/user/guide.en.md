@@ -75,7 +75,7 @@ for other things.
 | **Not assessed** | It could not be checked. The reason is given. |
 
 **Integrity** says whether the file is whole: **Intact**, **Damaged** or
-**Cannot be verified**. Only a FLAC holds what is needed to call it intact.
+**Cannot be verified**. Only FLAC, WavPack and Monkey's Audio hold what is needed to call them intact.
 Being intact says nothing about where the audio comes from.
 
 ## What it looks at
@@ -88,6 +88,10 @@ Being intact says nothing about where the audio comes from.
 - **High frequencies that switch off and on**, block by block.
 - **Upsampling.** A file at 96 kHz whose sound stops where that of a CD does
   may have been raised. It is never more than suspicious for now.
+- **DSD made from a CD.** A DSD file (from an SACD) whose sound stops where that of
+  a CD does was probably made from audio like that of a CD. Many record labels did
+  it, so it is only suspicious. Every DSD has
+  noise of its own above what can be heard.
 - **Effective bits.** A 24-bit file whose last 8 bits are always zero holds 16.
 
 ## How it was mastered

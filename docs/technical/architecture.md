@@ -5,7 +5,7 @@
 | Crate | Responsibility | State |
 |---|---|---|
 | `fi-model` | Domain types and pure rules: streams, faults, integrity, evidence, verdicts | built |
-| `fi-decode` | Exact decoding on symphonia | built |
+| `fi-decode` | Exact decoding, on symphonia and others | built |
 | `fi-dsp` | Windows, spectra, the transforms of lossy codecs, the checksums of rips | built |
 | `fi-analysis` | Detectors, the single-pass analysis, the job pool | built |
 | `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
