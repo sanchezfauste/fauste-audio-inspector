@@ -17,7 +17,7 @@ binding design is
      are in **English**.
    - Answer the maintainer in the language they write in (usually Spanish).
    - UI and command-line strings are Fluent messages; `en-US` is the source
-     and `es-ES` is written with every change (spec §1.1).
+     and every other language is written with every change (spec §1.1).
 2. **Product names.** Never name other audio analysis or inspection
    applications anywhere. Codecs, containers, the encoders used in
    calibration, AccurateRip, CTDB and the rip-log formats are facts the user

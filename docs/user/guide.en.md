@@ -81,6 +81,15 @@ kept on your computer: the list with the paths of what you added, the results
 without any name, and a log of the last seven days with the paths of the files that could not be
 analysed. Nothing is ever sent.
 
+### Languages
+
+The window, the command and what they save speak Basque, Catalan, Dutch, English,
+French, Galician, German, Italian, Polish, Portuguese and Spanish. They follow the
+language of your system unless you choose another. All but English and Spanish
+were written by a machine, and no native speaker has read them yet. If a text is
+wrong or sounds odd,
+[tell us](https://github.com/sanchezfauste/fauste-audio-inspector/issues).
+
 ### As a command
 
 ```sh
