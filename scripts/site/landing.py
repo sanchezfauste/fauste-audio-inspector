@@ -187,6 +187,7 @@ def downloads(page, release):
         return f"<{tag}>{body}</{tag}>"
 
     page = ROW.sub(row, page)
+    page = re.sub(r"<ul[^>]*>\s*</ul>\s*", "", page)
     page = page.replace("<span data-version></span>", version)
     return page.replace(" data-version></span>", f">{version}</span>")
 
@@ -207,7 +208,8 @@ def check(site, locales=LOCALES, i18n=I18N):
     with their pages. Empty when everything is fine."""
     problems = []
     langs = codes(locales)
-    guide = sorted(d for d in os.listdir(i18n) if os.path.isdir(os.path.join(i18n, d)))
+    guide = sorted(d for d in os.listdir(i18n) if os.path.isdir(os.path.join(i18n, d))) \
+        if os.path.isdir(i18n) else []
     if langs != guide:
         problems.append(f"site/locales: languages {' '.join(langs) or '(none)'} differ from "
                         f"docs/i18n {' '.join(guide) or '(none)'}")

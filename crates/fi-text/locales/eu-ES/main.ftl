@@ -206,7 +206,7 @@ album-files-match-line = { $count ->
    *[other] { $paper }: aipatzen dituen { $count } fitxategiak erregistratzen dituenak dira, zehatz-mehatz.
 }
 album-differs = Ez dator bat erregistratutakoarekin
-album-differs-note = Bolumen-aldaketa batek, moztutako isilune batek, diskoaren beste edizio batek edo beste kopia batetik ekarritako erregistro batek ere azaltzen dute.
+album-differs-note = Hondatutako fitxategi batek, bolumen-aldaketa batek, moztutako isilune batek, diskoaren beste edizio batek edo beste kopia batetik ekarritako erregistro batek ere azaltzen dute.
 album-differs-line = { $paper }: audioa ez da erregistratzen duena hauetan: { $tracks }.
 album-differs-rest = { $count ->
     [one] Beste pista batean bai.

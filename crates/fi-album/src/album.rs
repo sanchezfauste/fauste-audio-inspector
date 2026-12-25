@@ -242,11 +242,20 @@ fn check_files(
             result.not_compared.push(at);
         }
     }
+    // A list of damaged files is still theirs.
+    let states = |at: &usize| {
+        let track = tracks.get(*at)?;
+        let stated = audio_md5(&track.path)?;
+        let sums = by_name.get(&name_of(&track.path))?;
+        let is_stated = |hash: &FileHash| matches!(hash, FileHash::AudioMd5(sum) if *sum == stated);
+        Some(sums.iter().any(|(_, hash)| is_stated(hash)))
+    };
+    let is_theirs = result.differing.iter().any(|at| states(at) == Some(true));
     result.verdict = match (result.matched.is_empty(), result.differing.is_empty()) {
         (true, true) => RipVerdict::NothingToCompare,
         (_, true) => RipVerdict::Matches,
-        (true, false) => RipVerdict::OtherAudio,
-        (false, false) => RipVerdict::Differs,
+        (true, false) if !is_theirs => RipVerdict::OtherAudio,
+        (_, false) => RipVerdict::Differs,
     };
     Some(result)
 }

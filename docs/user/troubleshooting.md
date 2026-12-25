@@ -43,8 +43,8 @@ settings of the system, and prepare the passage again.
 
 ## Some names are shown as boxes
 
-The window lacks the letters of Chinese, Japanese, Korean, Arabic and Hebrew.
-Nothing else is affected.
+No font of your system has those letters. Install one that does, and open the
+program again. Nothing else is affected.
 
 ## Reporting a problem
 

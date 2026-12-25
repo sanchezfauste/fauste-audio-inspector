@@ -421,3 +421,20 @@ fn a_damaged_flac_is_not_the_audio_of_its_list() {
     assert_eq!(found.differing, [1]);
     assert_eq!(found.verdict, RipVerdict::Differs);
 }
+
+#[test]
+fn a_list_of_one_damaged_flac_is_not_of_other_audio() {
+    let fixture = "../fi-decode/tests/fixtures/tone16.flac";
+    let mut hurt = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
+    let sum: String = hurt[26..42].iter().map(|b| format!("{b:02x}")).collect();
+    let middle = hurt.len() / 2;
+    hurt[middle..middle + 40].fill(0);
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("1.flac");
+    std::fs::write(&path, hurt).unwrap();
+    std::fs::write(dir.path().join("a.ffp"), format!("1.flac:{sum}\n")).unwrap();
+    let album = album(dir.path(), &[track(path)], &AtomicBool::new(false)).unwrap();
+    let found = album.papers[0].result.as_ref().unwrap();
+    assert_eq!(found.differing, [0]);
+    assert_eq!(found.verdict, RipVerdict::Differs);
+}

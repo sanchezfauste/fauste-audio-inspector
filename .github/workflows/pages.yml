@@ -27,6 +27,8 @@ on:
       - scripts/site/**
       - crates/fi-text/locales/**
       - crates/fi-app/assets/icon.svg
+      - crates/fi-app/examples/screenshots.rs
+      - .github/actions/apt-install/**
       - .github/workflows/pages.yml
   pull_request:
     paths:
@@ -39,6 +41,8 @@ on:
       - scripts/site/**
       - crates/fi-text/locales/**
       - crates/fi-app/assets/icon.svg
+      - crates/fi-app/examples/screenshots.rs
+      - .github/actions/apt-install/**
       - .github/workflows/pages.yml
   workflow_dispatch:
   workflow_call:
@@ -84,7 +88,7 @@ jobs:
         env:
           SHOTS_WORK: ${{ runner.temp }}/shots-work
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
+          if [ "${{ github.event_name }}" = pull_request ] && [ -d docs/i18n/es ]; then
             scripts/site/localized-screenshots.sh "$RUNNER_TEMP/shots" es
           else
             scripts/site/localized-screenshots.sh "$RUNNER_TEMP/shots"

@@ -27,8 +27,8 @@ result, to check it now.
 The box above the list finds tracks by their name or that of their folder. The
 choice below it shows only some:
 
-- **Needs attention:** damaged, with an unusual origin, or in an album that
-  does not match its log.
+- **Needs attention:** damaged, with an unusual origin, or unlike what the log of
+  their album records.
 - **Worth a listen:** with moments that may be damage.
 - **Not assessed:** those that could not be checked.
 

@@ -116,6 +116,14 @@ class PagesTest(unittest.TestCase):
         self.assertIn('class="ai-notice"', html)
 
 
+class CheckTest(unittest.TestCase):
+    def test_no_translations_is_no_problem(self):
+        locales = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, locales)
+        shutil.copy(os.path.join(landing.LOCALES, "en.toml"), locales)
+        self.assertEqual(check(None, locales, os.path.join(locales, "missing")), [])
+
+
 class DownloadsTest(unittest.TestCase):
     PAGE = ('<h2>Download <span class="version" data-version></span></h2>'
             '<div data-unreleased>None yet<!-- /unreleased --></div>'
@@ -144,6 +152,11 @@ class DownloadsTest(unittest.TestCase):
                          '<div><ul><li><a href="https://e/a.msi">Installer</a></li></ul>'
                          '<table><tr><th>x</th><td>—</td>'
                          '<td><a href="https://e/a-x.rpm">.rpm</a></td></tr></table></div>')
+
+    def test_a_list_without_files_goes(self):
+        html = downloads(self.PAGE, self.release("a-x.deb"))
+        self.assertNotIn("<ul", html)
+        self.assertIn('href="https://e/a-x.deb"', html)
 
     def test_the_page_finds_every_file_of_a_release(self):
         base = "fauste-audio-inspector-1.0.0"

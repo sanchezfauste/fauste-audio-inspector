@@ -6,7 +6,7 @@ Pure transforms, without audio files or thresholds. The
 | Module | What it computes | Used for |
 |---|---|---|
 | `window.rs` | Windows: Hann for spectra; sine, Vorbis and Kaiser-Bessel-derived, those of the codecs | The transforms below |
-| `spectrum.rs` | The power of frames through a Hann window | Cutoff, upsampling, spectrogram, average spectrum |
+| `spectrum.rs` | The power of frames through a Hann window | Cutoff, band holes, upsampling, spectrogram, average spectrum |
 | `mdct.rs` | The modified discrete cosine transform, with any window | Codec framing of AAC and Vorbis |
 | `mp3.rs` | The analysis filterbank of an MP3 encoder for long blocks: 32 subbands, an 18-line MDCT in each, and the butterflies between neighbours | Codec framing of MP3 |
 | `repetition.rs` | How alike a signal and its strongest repetition are, at every lag at once | Leaving out sounds that would pass for framing |

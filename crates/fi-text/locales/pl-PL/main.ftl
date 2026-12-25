@@ -224,7 +224,7 @@ album-files-match-line = { $count ->
    *[other] { $paper }: { $count } wymienionego pliku to dokładnie te z zapisu.
 }
 album-differs = Różni się od zapisu
-album-differs-note = Tłumaczą to też zmiana głośności, przycięta cisza, inne tłoczenie płyty albo dziennik pochodzący z innej kopii.
+album-differs-note = Tłumaczą to też uszkodzony plik, zmiana głośności, przycięta cisza, inne tłoczenie płyty albo dziennik pochodzący z innej kopii.
 album-differs-line = { $paper }: dźwięk nie jest taki, jak w zapisie, w: { $tracks }.
 album-differs-rest = { $count ->
     [one] W jednym innym utworze jest.

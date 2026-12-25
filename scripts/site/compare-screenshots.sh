@@ -17,7 +17,7 @@
 #   --threshold  differing pixels tolerated (default 50)
 #   --apply      copy the changed and added images into <ref-dir>
 #   --prune      with --apply, also delete main-screen.png and guide/*.png when
-#                missing from <new-dir> ; other images are left alone
+#                missing from <new-dir>; other images are left alone
 #
 # Output: one line per image, "changed|added|removed <path>" (paths relative
 # to the folder), nothing when all is the same. When GITHUB_OUTPUT is set,
