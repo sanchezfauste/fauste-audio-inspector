@@ -20,6 +20,9 @@ fi-calibration = { path = "crates/fi-calibration" }
 fi-text = { path = "crates/fi-text" }
 eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 egui = "0.38.1"
+# Both already come with egui and eframe.
+ab_glyph = "0.2.33"
+png = "0.18.1"
 egui-phosphor = { version = "0.15.0", features = ["regular", "fill"] }
 egui_kittest = "0.38.1"
 directories = "6.0.0"

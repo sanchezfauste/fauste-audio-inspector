@@ -412,3 +412,12 @@ term-mono-help = El mismo sonido en los dos altavoces. Muchas grabaciones antigu
 
 # Al pie de un informe o una imagen guardados.
 report-signature = Fauste Audio Inspector { $version } · Indicios, no pruebas
+
+# Guardar un resultado.
+app-save = Guardar
+app-save-track = Informe de esta pista
+app-save-album = Informe de su álbum
+app-save-picture = Imagen
+app-saving = Guardando…
+app-saved = Guardado en { $place }
+app-not-saved = No se ha podido guardar: { $error }

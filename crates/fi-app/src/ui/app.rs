@@ -1,6 +1,7 @@
 //! The window as a whole.
 
 use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -11,10 +12,11 @@ use fi_text::{Texts, Value, choose};
 
 use super::dialogs::{self, Stored};
 use super::list::List;
-use super::result::{self, Asked, Shown};
+use super::result::{self, Asked, Save, Shown};
 use super::spectrogram::Picture;
 use super::theme;
 use crate::cache::Cache;
+use crate::export::Export;
 use crate::library::Library;
 use crate::paths;
 use crate::session::{Session, TrackId, TrackState};
@@ -33,6 +35,14 @@ pub struct Files {
     pub list: Option<PathBuf>,
     /// A folder.
     pub cache: Option<PathBuf>,
+}
+
+/// How it goes with something that is being saved.
+enum Saving {
+    Working,
+    Done(PathBuf),
+    /// The reason, for the person.
+    Failed(String),
 }
 
 pub struct InspectorApp {
@@ -59,6 +69,8 @@ pub struct InspectorApp {
     picture: Picture,
     /// What the dialogs gave. They run in threads of their own.
     picked: (Sender<Vec<PathBuf>>, Receiver<Vec<PathBuf>>),
+    saving: Option<Saving>,
+    exports: (Sender<Saving>, Receiver<Saving>),
 }
 
 impl InspectorApp {
@@ -92,6 +104,8 @@ impl InspectorApp {
             shown: None,
             picture: Picture::default(),
             picked: channel(),
+            saving: None,
+            exports: channel(),
         })
     }
 
@@ -144,6 +158,9 @@ impl InspectorApp {
             self.list.show_all();
         }
         self.save_list();
+        if let Some(saving) = self.exports.1.try_iter().last() {
+            self.saving = Some(saving);
+        }
         if let Some(bytes) = self.counted.1.try_iter().last() {
             self.stored = Stored::Bytes(bytes);
         }
@@ -169,6 +186,92 @@ impl InspectorApp {
         let track = analysed.map(|track| (track.id, track.path.as_path()));
         self.picture.choose(ctx, track);
         self.picture.update(ctx);
+    }
+
+    /// Asks for a place, and saves something there.
+    fn save_as(&self, ctx: &egui::Context, export: Export) {
+        let dialog = rfd::AsyncFileDialog::new()
+            .set_file_name(export.name())
+            .add_filter(export.ending().to_uppercase(), &[export.ending()]);
+        // As in `pick`: made here, waited for in another thread.
+        let answer = dialog.save_file();
+        let saver = self.exporter(ctx, export);
+        std::thread::spawn(move || {
+            if let Some(place) = pollster::block_on(answer) {
+                saver(place.path().to_owned());
+            }
+        });
+    }
+
+    /// Saves something at a place that the person chose.
+    pub fn save(&mut self, ctx: &egui::Context, export: Export, place: PathBuf) {
+        let saver = self.exporter(ctx, export);
+        std::thread::spawn(move || saver(place));
+    }
+
+    /// What saves something and says how it goes. It is for another thread.
+    fn exporter(
+        &self,
+        ctx: &egui::Context,
+        export: Export,
+    ) -> impl FnOnce(PathBuf) + Send + 'static {
+        let (sender, ctx) = (self.exports.0.clone(), ctx.clone());
+        let language = language(&self.settings);
+        move |place| {
+            let say = |news| {
+                let _ = sender.send(news);
+                ctx.request_repaint();
+            };
+            say(Saving::Working);
+            let texts = Texts::new(language);
+            let work = AssertUnwindSafe(|| export.save(&texts, &place));
+            say(match catch_unwind(work) {
+                Ok(Ok(place)) => Saving::Done(place),
+                Ok(Err(error)) => Saving::Failed(error),
+                Err(_) => Saving::Failed(texts.get("error-crashed", &[])),
+            });
+        }
+    }
+
+    /// How the last thing to be saved is going.
+    fn saving(&mut self, ui: &mut Ui) {
+        let Some(saving) = &self.saving else {
+            return;
+        };
+        let (mark, words) = match saving {
+            Saving::Working => (None, self.text("app-saving")),
+            Saving::Done(place) => {
+                let place = Value::Text(place.display().to_string());
+                let words = self.texts.get("app-saved", &[("place", place)]);
+                (Some(icon::CHECK), words)
+            }
+            Saving::Failed(error) => {
+                let error = Value::Text(error.clone());
+                let words = self.texts.get("app-not-saved", &[("error", error)]);
+                (Some(icon::WARNING), words)
+            }
+        };
+        let close = self.text("app-close");
+        let frame = egui::Frame::new().fill(theme::SURFACE).inner_margin(10.0);
+        let panel = egui::Panel::bottom("saving").frame(frame);
+        let closed = panel.show(ui, |ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let closed = mark.is_some() && icon_button(ui, icon::X, &close);
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    match mark {
+                        Some(mark) => ui.label(mark),
+                        None => ui.spinner(),
+                    };
+                    ui.add(egui::Label::new(&words).truncate())
+                        .on_hover_text(&words);
+                });
+                closed
+            })
+            .inner
+        });
+        if closed.inner {
+            self.saving = None;
+        }
     }
 
     fn remove(&mut self, id: TrackId) {
@@ -348,6 +451,7 @@ impl eframe::App for InspectorApp {
                 ui.label(format!("{}  {problem}", icon::WARNING));
             });
         }
+        self.saving(ui);
         self.dialogs(&ui.ctx().clone());
         if self.session.tracks().is_empty() {
             egui::CentralPanel::default().show(ui, |ui| self.empty(ui));
@@ -373,7 +477,7 @@ impl eframe::App for InspectorApp {
                 TrackState::Done(report) => Some(Arc::clone(report)),
                 _ => None,
             });
-            if let Some(report) = report {
+            if let Some(report) = &report {
                 egui::Panel::bottom("spectrogram")
                     .frame(egui::Frame::new().fill(theme::BG).inner_margin(12.0))
                     .resizable(true)
@@ -381,7 +485,7 @@ impl eframe::App for InspectorApp {
                     .size_range(160.0..=ui.available_height() * 0.7)
                     .show(ui, |ui| {
                         self.picture
-                            .show(ui, &self.texts, &report, self.settings.range_db)
+                            .show(ui, &self.texts, report, self.settings.range_db)
                     });
             }
             egui::CentralPanel::default().frame(frame).show(ui, |ui| {
@@ -392,6 +496,7 @@ impl eframe::App for InspectorApp {
                 let shown = self.shown.as_ref().filter(|shown| shown.id == track.id);
                 let folder = track.path.parent();
                 let album = folder.and_then(|folder| self.session.album(folder));
+                let whole = album.cloned();
                 let mastering = album.and_then(|album| self.texts.album_mastering(album));
                 let album = album.and_then(|album| self.texts.explain_album(album));
                 let asked = egui::ScrollArea::vertical()
@@ -399,7 +504,7 @@ impl eframe::App for InspectorApp {
                     .auto_shrink(false)
                     .show(ui, |ui| {
                         let album = (album.as_ref(), mastering.as_deref());
-                        result::show(ui, &self.texts, track, shown, album)
+                        result::show(ui, &self.texts, track, shown, album, whole.is_some())
                     });
                 match asked.inner {
                     Some(Asked::Remove) => self.remove(track.id),
@@ -407,6 +512,21 @@ impl eframe::App for InspectorApp {
                     Some(Asked::Again) => {
                         self.session.analyze_again(track.id);
                         self.shown = None;
+                    }
+                    Some(Asked::Save(save)) => {
+                        let path = track.path.clone();
+                        let levels = self.settings.range_db;
+                        let export = match (save, report, whole) {
+                            (Save::Track, Some(report), _) => Export::Track { path, report },
+                            (Save::Album, _, Some(album)) => Export::Album(album),
+                            (Save::Picture, Some(report), _) => Export::Picture {
+                                path,
+                                report,
+                                levels,
+                            },
+                            _ => return,
+                        };
+                        self.save_as(ui.ctx(), export);
                     }
                     None => {}
                 }
@@ -452,9 +572,13 @@ fn extensions() -> Vec<String> {
     lower.chain(upper).collect()
 }
 
-fn texts(settings: &Settings) -> Texts {
+fn language(settings: &Settings) -> &'static str {
     let system = sys_locale::get_locale();
-    Texts::new(choose(settings.language.as_deref(), system.as_deref()))
+    choose(settings.language.as_deref(), system.as_deref())
+}
+
+fn texts(settings: &Settings) -> Texts {
+    Texts::new(language(settings))
 }
 
 /// A button with an icon, which a screen reader names by its words alone.

@@ -63,6 +63,19 @@ En el mismo sitio hay otras dos imágenes. **Sonoridad** dibuja lo fuerte que se
 percibe cada momento, con una línea para toda la pista. **Espectro medio** muestra
 cuánto sonido hay en los graves, los medios y los agudos.
 
+### Guardar un resultado
+
+El disquete de encima de un resultado lo guarda, para conservarlo o enseñárselo
+a alguien:
+
+- **Informe de esta pista** o **de su álbum**: un archivo de texto con todo lo
+  que dice la ventana, también lo que el resultado no puede descartar.
+- **Imagen**: un PNG con el resultado y el espectrograma de toda la pista.
+
+Tú eliges dónde. Llevan el nombre del archivo o de la carpeta, pero no en qué
+lugar de tu ordenador están. Siempre son archivos que acaban en `.txt` o `.png`,
+así que no se puede escribir encima del audio.
+
 ### Ajustes
 
 La rueda dentada cambia el idioma, cuántos archivos se analizan a la vez, los

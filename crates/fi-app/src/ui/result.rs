@@ -46,6 +46,39 @@ pub enum Asked {
     See(Evidence),
     /// To analyse it again.
     Again,
+    Save(Save),
+}
+
+/// What can be saved.
+#[derive(Clone, Copy)]
+pub enum Save {
+    Track,
+    Album,
+    Picture,
+}
+
+/// The button with what can be saved.
+fn saves(ui: &mut Ui, texts: &Texts, is_album: bool) -> Option<Save> {
+    let words = texts.get("app-save", &[]);
+    let icon = egui_phosphor::regular::FLOPPY_DISK;
+    let button = ui.menu_button(icon, |ui| {
+        let mut chosen = None;
+        for (save, message) in [
+            (Save::Track, "app-save-track"),
+            (Save::Album, "app-save-album"),
+            (Save::Picture, "app-save-picture"),
+        ] {
+            let can = is_album || !matches!(save, Save::Album);
+            if can && ui.button(texts.get(message, &[])).clicked() {
+                chosen = Some(save);
+                ui.close();
+            }
+        }
+        chosen
+    });
+    let response = button.response.on_hover_text(&words);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &words));
+    button.inner.flatten()
 }
 
 pub fn show(
@@ -54,6 +87,7 @@ pub fn show(
     track: &Track,
     shown: Option<&Shown>,
     (album, album_mastering): (Option<&AlbumExplanation>, Option<&str>),
+    is_album: bool,
 ) -> Option<Asked> {
     let mut asked = None;
     let look = look(texts, &track.state);
@@ -74,6 +108,11 @@ pub fn show(
                 && icon_button(ui, again, &texts.get("app-again", &[]))
             {
                 asked = Some(Asked::Again);
+            }
+            if shown.is_some()
+                && let Some(save) = saves(ui, texts, is_album)
+            {
+                asked = Some(Asked::Save(save));
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 let name = RichText::new(file_name(&track.path)).size(18.0);

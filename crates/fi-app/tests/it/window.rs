@@ -4,6 +4,8 @@ use egui::Key;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use fi_app::export::Export;
+use fi_app::session::TrackState;
 use fi_app::settings::Settings;
 use fi_app::ui::{Files, InspectorApp, theme};
 use tempfile::{TempDir, tempdir};
@@ -893,4 +895,73 @@ fn a_kept_result_says_so_and_can_be_checked_again() {
     wait(&mut second, |w| says(w, "the last time it was read"));
     second.get_by_label("Analyse again").click();
     wait(&mut second, |w| !says(w, "the last time it was read"));
+}
+
+#[test]
+fn the_button_offers_what_can_be_saved() {
+    let (dir, path) = folder(&["01.wav", "02.wav"], 0.2);
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    wait(&mut window, |w| {
+        w.state().session().album(dir.path()).is_some()
+    });
+    window.get_by_label("Save").click();
+    window.run_steps(3);
+    window.get_by_label("Report of this track");
+    window.get_by_label("Picture");
+    window.get_by_label("Report of its album");
+    window.key_press(Key::Escape);
+    window.run_steps(3);
+    assert!(!says(&window, "Report of this track"));
+
+    // A track that was not read has nothing to save.
+    std::fs::write(dir.path().join("00.wav"), "no audio").unwrap();
+    add(&mut window, dir.path().join("00.wav"), 3);
+    window.get_by_label("00.wav");
+    assert!(
+        window.query_by_label("Save").is_none(),
+        "{:?}",
+        texts(&window)
+    );
+}
+
+fn first_track(window: &Window) -> Export {
+    let track = &window.state().session().tracks()[0];
+    let TrackState::Done(report) = &track.state else {
+        panic!("it was not read");
+    };
+    Export::Track {
+        path: track.path.clone(),
+        report: std::sync::Arc::clone(report),
+    }
+}
+
+#[test]
+fn what_was_saved_is_said() {
+    let (_dir, path) = folder(&["a.wav"], 0.2);
+    let out = tempdir().unwrap();
+    let mut window = window("es-ES");
+    add(&mut window, path, 1);
+    let (export, ctx) = (first_track(&window), window.ctx.clone());
+    window.state_mut().save(&ctx, export, out.path().join("a"));
+    wait(&mut window, |w| says(w, "Guardado en"));
+    let place = out.path().join("a.txt");
+    assert!(says(&window, &place.display().to_string()));
+    let written = std::fs::read_to_string(place).unwrap();
+    assert!(written.contains("¿Por qué?") || written.contains("Todas las cifras"));
+    // It can be put away.
+    window.get_by_label("Cerrar").click();
+    window.run_steps(3);
+    assert!(!says(&window, "Guardado en"));
+}
+
+#[test]
+fn what_could_not_be_saved_is_said() {
+    let (_dir, path) = folder(&["a.wav"], 0.2);
+    let mut window = window("en-US");
+    add(&mut window, path, 1);
+    let (export, ctx) = (first_track(&window), window.ctx.clone());
+    let nowhere = PathBuf::from("/nowhere/at/all.txt");
+    window.state_mut().save(&ctx, export, nowhere);
+    wait(&mut window, |w| says(w, "It could not be saved"));
 }

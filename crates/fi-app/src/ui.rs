@@ -6,9 +6,9 @@ mod app;
 mod dialogs;
 mod graphs;
 mod list;
-mod look;
+pub(crate) mod look;
 mod result;
-mod spectrogram;
+pub(crate) mod spectrogram;
 mod view;
 
 pub use app::{Files, InspectorApp};

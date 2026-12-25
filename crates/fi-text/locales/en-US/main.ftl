@@ -413,3 +413,12 @@ term-mono-help = The same sound in both loudspeakers. Many old recordings are li
 
 # Below a saved report or picture.
 report-signature = Fauste Audio Inspector { $version } · Evidence, not proof
+
+# Saving a result.
+app-save = Save
+app-save-track = Report of this track
+app-save-album = Report of its album
+app-save-picture = Picture
+app-saving = Saving…
+app-saved = Saved in { $place }
+app-not-saved = It could not be saved: { $error }

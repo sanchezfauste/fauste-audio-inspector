@@ -59,6 +59,18 @@ The same place shows two more pictures. **Loudness** draws how loud each moment 
 to the ear, with a line for the whole track. **Average spectrum** shows how much
 sound there is in the low, middle and high frequencies.
 
+### Saving a result
+
+The disk above a result saves it, to keep it or to show it to somebody:
+
+- **Report of this track**, or **of its album**: a text file with all that the
+  window says, also what the result cannot rule out.
+- **Picture**: a PNG with the result and the spectrogram of the whole track.
+
+You choose where. They carry the name of the file or the folder, but not where
+it is on your computer. They are always files that end in `.txt` or `.png`, so
+no audio can be written over.
+
 ### Settings
 
 The gear changes the language, how many files are analysed at the same time,
