@@ -68,6 +68,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                          # no audio device or display needed
 cargo test -p <crate> --test it <file>::<name>  # focused run (one integration binary per crate)
 cargo deny check                                # after dependency changes
+scripts/prune_target.py                         # free disk: old builds (`pre-push` runs it over 10 GB)
+python3 -m unittest discover -s scripts/tests    # its tests
 scripts/package-release.sh x86_64-unknown-linux-gnu  # a portable archive in dist/
 scripts/package/linux.sh x86_64-unknown-linux-gnu && scripts/package/try-linux.sh  # the packages, tried in containers
 scripts/site/build.sh [out]                     # the website: landing page + mdBook guide (default target/site)
