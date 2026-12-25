@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Fauste Audio Inspector</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>
+// The first of the visitor's languages that there is; nothing is kept.
+const known = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag === "es" || tag === "en");
+location.replace(known === "es" ? "es/" : "en/");
+</script>
+</head>
+<body>
+<main class="hero">
+  <h1>Fauste Audio Inspector</h1>
+  <p class="actions"><a class="button" href="en/">English</a> <a class="button" href="es/" lang="es">Español</a></p>
+</main>
+</body>
+</html>
