@@ -116,6 +116,8 @@ Phase 1 **copies and adapts** what fits (theme, fonts, i18n, logging, crash repo
 
 A shared repository of crates is the better long-term home for `fp-dsp`, the theme and i18n, but it would mean changing Fauste Player and allowing git sources in `deny.toml`. It is proposed again in Phase 3, when loudness and true peak are needed. Fauste Player is not modified by this project.
 
+**Amended 2026-12-25.** That repository exists: [Fauste Core](https://github.com/sanchezfauste/fauste-core), with the audio output, the decoding for playback and the signal processing that Fauste Player and Fauste Live use. This project does not use it yet. `fi-decode` stays its own, for the reasons of §3.2.
+
 ### 3.4 Dependencies
 
 Versions and licences checked on 2026-12-24; all fit `GPL-3.0-or-later`.

@@ -19,7 +19,6 @@ footer-releases = "Releases"
 footer-licence = "GPL-3.0-or-later"
 footer-disclaimer = "Disclaimer"
 footer-privacy = "Privacy"
-siblings = "By the same author:"
 
 [index]
 title = "Fauste Audio Inspector — is that file really lossless?"
@@ -92,6 +91,12 @@ getting-started-before = """The programs are not signed, so Windows and macOS as
 getting-started-link = "Getting started"
 getting-started-after = "."
 footer-guide-languages = "(also in ten other languages, translated with AI)"
+family = "The Fauste family"
+family-player = "radio playout"
+family-keys = "an arranger keyboard"
+family-live = "sound cues for live shows"
+family-inspector = "what an audio file really holds"
+family-core = "the audio libraries they share"
 
 [privacy]
 title = "Privacy policy — Fauste Audio Inspector"
