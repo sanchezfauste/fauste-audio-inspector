@@ -26,9 +26,10 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.sanchezfauste.FausteAudioInspector.desktop</launchable>
-  <url type="homepage">https://github.com/sanchezfauste/fauste-audio-inspector</url>
+  <url type="homepage">https://sanchezfauste.com/fauste-audio-inspector/</url>
   <url type="bugtracker">https://github.com/sanchezfauste/fauste-audio-inspector/issues</url>
-  <url type="help">https://github.com/sanchezfauste/fauste-audio-inspector/blob/master/docs/user/README.md</url>
+  <url type="help">https://sanchezfauste.com/fauste-audio-inspector/guide/</url>
+  <url type="vcs-browser">https://github.com/sanchezfauste/fauste-audio-inspector</url>
   <branding>
     <color type="primary" scheme_preference="light">#9184d9</color>
     <color type="primary" scheme_preference="dark">#161826</color>

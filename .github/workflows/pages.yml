@@ -1,72 +1,110 @@
 name: pages
 
-# Builds the website: the page and the guide, in English and Spanish. A pull
-# request only builds it, which checks its links. It is published from master
-# when the site or the guide change, and after a release, for its links to
-# lead to the new files.
-#
-# Nothing is published until .release-please-manifest.json exists: see
-# docs/technical/release-process.md, which also says what to switch on.
+# Builds the website (the landing page in site/ and the user guide in
+# docs/user, with its translations in docs/i18n, as mdBooks) and deploys it to
+# GitHub Pages. The landing page's download links are filled from the latest
+# release, or say that there is none yet. The screenshots of the guide are
+# taken in the app, in English and in every guide language, each time the site
+# is built (never committed).
+#   - push to master touching the site or the guide: build and deploy;
+#   - pull requests touching them: build, check links and translations only;
+#   - release-please calls this workflow after its release build, because
+#     releases created with GITHUB_TOKEN trigger no other workflow, so the
+#     links point at the new release;
+#   - workflow_dispatch: a manual rebuild.
+# One-time setup: Settings → Pages → Source: GitHub Actions.
 
 on:
   push:
     branches: [master]
-    paths: &paths
+    paths:
+      - docs/user/**
+      - docs/i18n/**
+      - docs/book-assets/**
+      - docs/images/**
+      - docs/book.toml
       - site/**
       - scripts/site/**
-      - scripts/package/**
-      - docs/user/**
+      - crates/fi-text/locales/**
+      - crates/fi-app/assets/icon.svg
       - .github/workflows/pages.yml
   pull_request:
-    paths: *paths
+    paths:
+      - docs/user/**
+      - docs/i18n/**
+      - docs/book-assets/**
+      - docs/images/**
+      - docs/book.toml
+      - site/**
+      - scripts/site/**
+      - crates/fi-text/locales/**
+      - crates/fi-app/assets/icon.svg
+      - .github/workflows/pages.yml
   workflow_dispatch:
   workflow_call:
 
 permissions:
   contents: read
 
+# Deploys queue one after another; pull request checks run on their own so
+# that they never replace a queued deploy, and a newer push cancels them.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    name: website
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      publish: ${{ steps.releases.outputs.on }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: See whether releases are switched on
-        id: releases
-        if: github.event_name != 'pull_request'
-        run: if [ -f .release-please-manifest.json ]; then echo on=true >> "$GITHUB_OUTPUT"; fi
-      - run: pip install --require-hashes -r scripts/site/requirements.txt
-      - run: python3 -m unittest discover -s scripts/site
-      - name: Build it, and check its links
+        with:
+          # The translation check compares each translation with the English
+          # guide at the commit it was translated from.
+          fetch-depth: 0
+      # Unit tests of the site scripts, before the slow screenshots.
+      - name: Test the site scripts
         run: |
-          # Only a release that already has its files:
-          # until then, the page says that there is nothing to download.
-          if version="$(gh release view --json tagName,assets --repo "${GITHUB_REPOSITORY}" \
-              --jq 'select(any(.assets[]; .name | endswith(".msi"))) | .tagName' 2> error.txt)"; then
-            :
-          elif grep -q "release not found" error.txt; then
-            version=""
+          python3 -m unittest discover -s scripts/site/tests -p 'test_*.py'
+          node --test 'scripts/site/tests/*.test.js'
+      # The screenshots come from the real window on a virtual display, with
+      # an album whose sound is computed (see scripts/site/screenshots.sh).
+      - name: Install the screenshot tools
+        uses: ./.github/actions/apt-install
+        with:
+          packages: >
+            libasound2-dev xvfb xauth imagemagick ffmpeg python3-numpy
+            libxkbcommon-x11-0 libgl1 libegl1 libgl1-mesa-dri
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # One release build serves every language. A pull request takes only
+      # the Spanish set, to prove the pipeline without the full cost.
+      - name: Take the screenshots
+        env:
+          SHOTS_WORK: ${{ runner.temp }}/shots-work
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            scripts/site/localized-screenshots.sh "$RUNNER_TEMP/shots" es
           else
-            cat error.txt >&2
-            exit 1
+            scripts/site/localized-screenshots.sh "$RUNNER_TEMP/shots"
           fi
-          python3 scripts/site/build.py dist/site ${version:+"${version}"}
+      - name: Build the site
+        run: scripts/site/build.sh _site
         env:
           GH_TOKEN: ${{ github.token }}
+          FAUSTE_SHOTS_DIR: ${{ runner.temp }}/shots
+      - name: Check links
+        run: scripts/site/check-links.sh _site
+      - name: Check the translations
+        run: scripts/site/check-translations.sh _site
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist/site
+          path: _site
 
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -1,0 +1,131 @@
+# The texts of the landing page (site/index.html) and the privacy policy
+# (site/privacy.html): the only source. Every other file in this folder is a
+# translation into a language of the user guide, and a pull request that
+# changes a text here updates all of them, with the [source-hash] that
+# `python3 scripts/site/landing.py hash` prints. Values may contain inline
+# HTML; they never contain {{ placeholders }}. A link split into
+# -before, -link and -after lets a translation reorder the sentence.
+language = "en"
+name = "English"
+label = "Language"
+
+[common]
+nav = "Main"
+nav-download = "Download"
+nav-guide = "User guide"
+nav-source = "Source"
+footer-repository = "Repository"
+footer-releases = "Releases"
+footer-licence = "GPL-3.0-or-later"
+footer-disclaimer = "Disclaimer"
+footer-privacy = "Privacy"
+siblings = "By the same author:"
+
+[index]
+title = "Fauste Audio Inspector — is that file really lossless?"
+description = "A free desktop application for Linux, Windows and macOS that examines audio files and explains whether they are really lossless, whether they are intact and how they were mastered."
+pitch = """Is that FLAC really lossless? Drop your music on it: it looks for what an MP3
+      leaves behind, checks that each file is intact, shows how it was mastered,
+      and explains it all in plain words."""
+cta-download = "Download"
+cta-guide = "Read the user guide"
+shot-alt = "The Fauste Audio Inspector window: four tracks, one of them damaged and another very probably made from an MP3, with the reasons and the spectrogram."
+shot-caption = "An album that does not exist: its sound was computed for this picture."
+features = "What it does"
+origin-title = "Where the sound comes from"
+origin = """Whether a lossless file has traces of an MP3, an AAC or another lossy file,
+        of a lower sample rate, or of fewer bits than it claims."""
+intact-title = "Whether it is intact"
+intact = """The checksum stored in a FLAC against its sound, and any damage with its
+        place in the track."""
+albums-title = "Rips and their logs"
+albums = """The logs and checksums next to an album, compared with the sound on your
+        own computer."""
+mastering-title = "How it was mastered"
+mastering = """Dynamic range, loudness, true peak and clipping, with what each figure
+        means. Never a score."""
+evidence-title = "Evidence, not verdicts"
+evidence = """Each result comes with its reasons, what else could explain them, what
+        it cannot rule out and what you can do."""
+see-title = "You see what it found"
+see = """A spectrogram that marks the place, the loudness along the track and its
+        average spectrum. Save it as a picture or a report."""
+ear-title = "Would you hear it?"
+ear = """A passage next to its own MP3 or to another edition, at the same level,
+        and a blind test that counts."""
+private-title = "Yours alone"
+private = """It works without a network, sends nothing, and never changes your files."""
+languages-title = "Eleven languages"
+languages = """The interface follows the operating system language, or the one you
+        choose in Settings. Every language, English and Spanish included, was
+        produced with AI and may contain errors, so corrections are
+        welcome."""
+limits = "What it cannot tell you"
+limit-proof = """It cannot prove that a file is genuine. “No indications” means that nothing
+        was found, not that there was nothing to find."""
+limit-quality = """Lossy files of high quality can leave too few traces to be noticed, and a
+        change of sample rate erases most of them."""
+limit-taste = "It does not say whether music sounds good. That is for your ears."
+limit-tested = """It was tested with 61 genuine tracks, and none was taken for lossy. But all
+        of them were by one artist, and a genuine recording that was filtered steeply
+        at 20 kHz can look suspicious."""
+download = "Download"
+none-yet = """There is no version to download yet: it is still being tested with more music.
+    Until then, you can"""
+none-yet-link = "build it from its source code"
+none-yet-after = "."
+download-intro = """Pick the package for your system. Every file has a <code>.sha256</code> next to
+    it on the release page."""
+os-tabs = "Operating system"
+windows-systems = "Windows 10 and 11, x86-64."
+windows-msi = "Installer (.msi)"
+windows-zip = "Portable archive (.zip)"
+macos-systems = "Intel and Apple silicon."
+macos-dmg = "Universal disk image (.dmg)"
+macos-intel = "Intel archive (.tar.gz)"
+macos-arm = "Apple silicon archive (.tar.gz)"
+linux-systems = "Debian and Ubuntu (.deb), Fedora and openSUSE (.rpm), or any distribution."
+architecture = "Architecture"
+all-files = "All files and checksums"
+getting-started-before = """The programs are not signed, so Windows and macOS ask before they open them. What
+    to choose is in"""
+getting-started-link = "Getting started"
+getting-started-after = "."
+footer-guide-languages = "(also in ten other languages, translated with AI)"
+
+[privacy]
+title = "Privacy policy — Fauste Audio Inspector"
+description = "Fauste Audio Inspector collects no personal data, sends no telemetry and makes no network connections."
+heading = "Privacy policy"
+updated = """Last updated: 25 December 2026. This policy covers Fauste Audio Inspector in
+    every distribution: the packages on the GitHub releases page and builds
+    from source."""
+no-data-heading = "No data is collected"
+no-data = """Fauste Audio Inspector collects no personal data. It has no accounts, no
+    analytics, no advertising and no telemetry, and it never sends anything
+    about you, your computer or your music to the author or to anyone else."""
+local-heading = "What stays on your computer"
+local-before = """To work, the application keeps these files in its own folders on your
+    computer (see"""
+local-link = "Data and privacy"
+local-after = """in the user guide for where they are):"""
+local-settings = "your settings;"
+local-list = "the list, with the paths of the files and folders you added;"
+local-cache = "the results of the analysis, without the names of the files;"
+local-logs = """log files of the last seven days, with the paths of the files that could not
+        be analysed."""
+local-leave = """These files never leave your computer unless you choose to share them,
+    for example by attaching a log to a bug report. You can delete them at any
+    time. Uninstalling the application leaves them where they are."""
+network-heading = "Network"
+network = """The application makes no network connections. Links in it, such as the one to
+    the licence, open in your web browser, whose own privacy policy then
+    applies. This website sets no cookies and has no counters; it only
+    remembers, in your browser, the language you choose. It is hosted on GitHub
+    Pages, which may log visits under its own privacy policy."""
+changes-heading = "Changes and contact"
+changes = """If this policy changes, the new version is published on this page with
+    a new date. Questions can be asked in the
+    <a href="https://github.com/sanchezfauste/fauste-audio-inspector/issues">issue
+    tracker</a> or by writing to the author, Marc Sánchez Fauste, through
+    <a href="https://sanchezfauste.com/">sanchezfauste.com</a>."""

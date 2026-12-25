@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Writes the made-up album that the pictures of the website show.
+"""Writes the made-up album that the pictures of the guide show.
 
     songs.py <folder>
 
 Every sound is computed: there is no recording in it. Needs numpy and ffmpeg.
 """
 
+import hashlib
 import subprocess
 import sys
 import wave
@@ -56,7 +57,8 @@ def save(path, sound):
         file.setnchannels(2)
         file.setsampwidth(2)
         file.setframerate(RATE)
-        file.writeframes(np.round(sound * 32_767 + dither).astype("<i2").tobytes())
+        samples = np.round(sound * 32_767 + dither).astype("<i2").tobytes()
+        file.writeframes(samples)
 
 
 def ffmpeg(*arguments):
@@ -73,7 +75,10 @@ def write(folder, made):
         ffmpeg("-i", through, source)
         through.unlink()
     ffmpeg("-i", source, "-c:a", "flac", folder / f"{name}.flac")
+    with wave.open(str(source), "rb") as file:
+        sound = file.readframes(file.getnframes())
     source.unlink()
+    return f"{name}.flac:{hashlib.md5(sound).hexdigest()}\n"
 
 
 def main():
@@ -86,7 +91,9 @@ def main():
         ("04 - Slow Tide", (4, 0.80, 82, 0.8), None),
     ]
     with ProcessPoolExecutor(4) as workers:
-        list(workers.map(write, [folder] * len(songs), songs))
+        sums = list(workers.map(write, [folder] * len(songs), songs))
+    # What a rip leaves next to it.
+    (folder / "Made-up Album.ffp").write_text("".join(sums), encoding="utf-8")
     # One of them was damaged on its way.
     hurt = folder / "04 - Slow Tide.flac"
     data = bytearray(hurt.read_bytes())

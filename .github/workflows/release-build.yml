@@ -145,12 +145,11 @@ jobs:
           marker="<!-- not-signed -->"
           body="$(gh release view "${TAG}" --json body --jq .body --repo "${GITHUB_REPOSITORY}")"
           case "${body}" in *"${marker}"*) exit 0 ;; esac
-          guide="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/user"
+          guide="https://sanchezfauste.com/fauste-audio-inspector/guide/getting-started.html"
           {
             printf '%s\n\n%s\n\n### Installing\n\n' "${body}" "${marker}"
             printf 'The programs are not signed, so Windows and macOS ask before they open them. '
-            printf 'The guide says what to do ([English](%s/guide.en.md#installing), ' "${guide}"
-            printf '[español](%s/guide.es.md#instalación)).\n' "${guide}"
+            printf '[The guide says what to do](%s).\n' "${guide}"
           } > notes.md
           gh release edit "${TAG}" --notes-file notes.md --repo "${GITHUB_REPOSITORY}"
         env:
