@@ -35,6 +35,15 @@ $said = & "$folder\fauste-inspect.exe" --lang en $sample | Out-String
 $said
 if ($said -notmatch 'Intact') { throw 'the command did not read the file' }
 
+# The machine has no graphics driver: OpenGL drawn by the processor stands in.
+$mesa = '26.3.3'
+$archive = "$env:TEMP\mesa.7z"
+Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$mesa/mesa3d-$mesa-release-msvc.7z" -OutFile $archive
+if ((Get-FileHash $archive).Hash -ne '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c') { throw 'not the expected Mesa' }
+$drivers = 'opengl32.dll', 'libgallium_wgl.dll'
+7z e $archive "-o$folder" -y ($drivers | ForEach-Object { "x64\$_" }) | Out-Null
+$env:GALLIUM_DRIVER = 'llvmpipe'
+
 $env:FAUSTE_INSPECTOR_HOME = "$env:TEMP\inspector-home"
 $window = Start-Process "$folder\fauste-audio-inspector.exe" -ArgumentList "`"$sample`"" -PassThru
 foreach ($i in 1..40) {
@@ -51,6 +60,7 @@ if ($window.HasExited) {
 if ($window.MainWindowTitle -ne 'Fauste Audio Inspector') { throw 'the window did not open' }
 Stop-Process $window
 $window.WaitForExit()
+$drivers | ForEach-Object { Remove-Item "$folder\$_" }
 
 Installer '/x'
 if (Test-Path $folder) { Get-ChildItem -Recurse $folder; throw 'files stayed behind' }

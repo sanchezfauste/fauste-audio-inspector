@@ -135,7 +135,7 @@ impl InspectorApp {
         session.restore(kept.clone());
         Ok(Self {
             session,
-            texts: texts(&settings),
+            texts: texts_of(&settings),
             saver: files.settings.map(|file| Saver::new(file, wake())),
             list_saver: files.list.map(|file| Saver::new(file, wake())),
             saved: kept,
@@ -456,7 +456,7 @@ impl InspectorApp {
                     self.count_stored(ctx, true);
                 }
                 if self.settings.language != before.language {
-                    self.texts = texts(&self.settings);
+                    self.texts = texts_of(&self.settings);
                     self.shown = None;
                 }
                 if !open {
@@ -632,7 +632,8 @@ fn language(settings: &Settings) -> &'static str {
     choose(settings.language.as_deref(), system.as_deref())
 }
 
-fn texts(settings: &Settings) -> Texts {
+/// What the program says, in the language of these settings.
+pub fn texts_of(settings: &Settings) -> Texts {
     Texts::new(language(settings))
 }
 

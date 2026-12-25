@@ -133,6 +133,9 @@ error-no-audio = O ficheiro non ten audio.
 error-malformed = O ficheiro está mal formado: { $error }
 error-crashed = Non se puido analizar o ficheiro por un erro da aplicación.
 error-changed = O ficheiro cambiou desde que se analizou. Analízao de novo.
+error-no-window =
+    Non se puido abrir a xanela: { $error }
+    Precisa un controlador gráfico con OpenGL 2 ou posterior, que falta nalgunhas máquinas virtuais e escritorios remotos. A orde fauste-inspect funciona sen el.
 
 ## Headings of the explanation
 

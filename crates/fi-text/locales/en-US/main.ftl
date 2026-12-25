@@ -133,6 +133,9 @@ error-no-audio = The file has no audio.
 error-malformed = The file is malformed: { $error }
 error-crashed = The file could not be analysed because of an error in the application.
 error-changed = The file has changed since it was analysed. Analyse it again.
+error-no-window =
+    The window could not open: { $error }
+    It needs a graphics driver with OpenGL 2 or newer, which some virtual machines and remote desktops do not have. The command fauste-inspect works without it.
 
 ## Headings of the explanation
 

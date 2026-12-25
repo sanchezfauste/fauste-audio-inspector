@@ -5,7 +5,8 @@
 use std::process::ExitCode;
 
 use fi_app::settings::Settings;
-use fi_app::ui::{Files, InspectorApp, theme};
+use fi_app::ui::{Files, InspectorApp, texts_of, theme};
+use fi_text::Value;
 
 fn main() -> ExitCode {
     let folder = fi_app::paths::data_dir();
@@ -21,6 +22,7 @@ fn main() -> ExitCode {
     };
     let settings = files.settings.as_deref().map(Settings::load);
     let (settings, problem) = settings.unwrap_or_default();
+    let texts = texts_of(&settings);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Fauste Audio Inspector")
         .with_app_id("com.sanchezfauste.FausteAudioInspector")
@@ -54,7 +56,19 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(%error, "could not start");
-            eprintln!("{error}");
+
+            let said = texts.get(
+                "error-no-window",
+                &[("error", Value::Text(error.to_string()))],
+            );
+            eprintln!("{said}");
+            // On Windows there is no console: without this it would seem that
+            // nothing happened.
+            let _ = rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("Fauste Audio Inspector")
+                .set_description(said)
+                .show();
             ExitCode::FAILURE
         }
     }

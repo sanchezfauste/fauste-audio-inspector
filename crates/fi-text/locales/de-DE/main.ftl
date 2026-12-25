@@ -133,6 +133,9 @@ error-no-audio = Die Datei enthält keinen Ton.
 error-malformed = Die Datei ist fehlerhaft aufgebaut: { $error }
 error-crashed = Die Datei konnte wegen eines Fehlers der Anwendung nicht analysiert werden.
 error-changed = Die Datei hat sich seit ihrer Analyse geändert. Analysiere sie erneut.
+error-no-window =
+    Das Fenster konnte nicht geöffnet werden: { $error }
+    Es braucht einen Grafiktreiber mit OpenGL 2 oder neuer, der auf manchen virtuellen Maschinen und Remotedesktops fehlt. Der Befehl fauste-inspect funktioniert ohne ihn.
 
 ## Headings of the explanation
 

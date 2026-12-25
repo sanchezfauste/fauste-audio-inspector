@@ -133,6 +133,9 @@ error-no-audio = Het bestand bevat geen audio.
 error-malformed = Het bestand is verkeerd opgebouwd: { $error }
 error-crashed = Het bestand kon door een fout in de toepassing niet worden geanalyseerd.
 error-changed = Het bestand is veranderd sinds het is geanalyseerd. Analyseer het opnieuw.
+error-no-window =
+    Het venster kon niet worden geopend: { $error }
+    Het heeft een grafisch stuurprogramma met OpenGL 2 of nieuwer nodig, dat op sommige virtuele machines en externe bureaubladen ontbreekt. De opdracht fauste-inspect werkt zonder.
 
 ## Headings of the explanation
 

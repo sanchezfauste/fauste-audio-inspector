@@ -32,6 +32,9 @@ a cada archivo te permite comprobar que lo que tienes es lo que se publicó.
   sus propiedades y ábrelo. A través de un enlace llamado `fauste-inspect`, es la
   orden.
 
+La ventana necesita un controlador gráfico con OpenGL 2 o posterior. Algunas
+máquinas virtuales y escritorios remotos no lo tienen: ahí, usa la orden.
+
 Para quitarlo, usa la lista de programas de tu sistema; en macOS, muévelo a la
 Papelera. Tus ajustes, tu lista y los resultados guardados se quedan en tu
 carpeta de usuario.

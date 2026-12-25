@@ -31,6 +31,9 @@ lets you check that what you have is what was published.
   properties, and open it. Through a link called `fauste-inspect`, it is the
   command.
 
+The window needs a graphics driver with OpenGL 2 or newer. Some virtual machines
+and remote desktops have none: there, use the command.
+
 To remove it, use the list of programs of your system; on macOS, move it to the
 Trash. Your settings, your list and the kept results stay in your user folder.
 
