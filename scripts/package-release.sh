@@ -15,6 +15,10 @@ version="${2:-$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)}"
 name="fauste-audio-inspector-${version}-${target}"
 stage="${root}/dist/${name}"
 
+# A Windows without the redistributable of Visual C++ runs them too.
+case "${target}" in
+  *windows-msvc*) export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+crt-static" ;;
+esac
 cargo build --release --locked --target "${target}" -p fi-app -p fi-cli
 
 suffix=""

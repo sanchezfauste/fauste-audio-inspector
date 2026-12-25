@@ -133,6 +133,9 @@ error-no-audio = Fitxategiak ez du audiorik.
 error-malformed = Fitxategia gaizki osatuta dago: { $error }
 error-crashed = Ezin izan da fitxategia aztertu, aplikazioaren errore bat dela eta.
 error-changed = Fitxategia aldatu egin da aztertu zenetik. Aztertu berriro.
+error-no-window =
+    Ezin izan da leihoa ireki: { $error }
+    OpenGL 2 edo berriagoa duen kontrolatzaile grafiko bat behar du, eta makina birtual eta urruneko mahaigain batzuek ez dute. fauste-inspect komandoak hori gabe funtzionatzen du.
 
 ## Headings of the explanation
 

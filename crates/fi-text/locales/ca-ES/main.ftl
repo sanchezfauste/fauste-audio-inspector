@@ -133,6 +133,9 @@ error-no-audio = El fitxer no té àudio.
 error-malformed = El fitxer està mal format: { $error }
 error-crashed = No s'ha pogut analitzar el fitxer per un error de l'aplicació.
 error-changed = El fitxer ha canviat des que es va analitzar. Analitza'l de nou.
+error-no-window =
+    No s'ha pogut obrir la finestra: { $error }
+    Necessita un controlador gràfic amb OpenGL 2 o posterior, que falta en algunes màquines virtuals i escriptoris remots. L'ordre fauste-inspect funciona sense ell.
 
 ## Headings of the explanation
 

@@ -6,6 +6,7 @@ mod cache;
 mod export;
 mod filter;
 mod library;
+mod packages;
 mod session;
 mod settings;
 mod support;
