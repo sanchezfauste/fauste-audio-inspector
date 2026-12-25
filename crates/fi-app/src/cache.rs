@@ -27,7 +27,7 @@ pub struct Cache {
 
 /// What has to be the same for a result to count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-struct Stamp {
+pub struct Stamp {
     versions: (u32, u32),
     bytes: u64,
     /// Since 1970, or before it.
@@ -35,7 +35,12 @@ struct Stamp {
 }
 
 impl Stamp {
-    fn of(path: &Path) -> io::Result<(Self, SystemTime)> {
+    /// That of a file now. `None` if the system does not say.
+    pub fn of(path: &Path) -> Option<Self> {
+        Some(Self::with_time(path).ok()?.0)
+    }
+
+    fn with_time(path: &Path) -> io::Result<(Self, SystemTime)> {
         let file = std::fs::metadata(path)?;
         let time = file.modified()?;
         let changed = match time.duration_since(UNIX_EPOCH) {
@@ -69,7 +74,7 @@ impl Cache {
     /// The result that is kept of a file, if it has not changed since. A disk
     /// that fails can change it without a trace.
     pub fn kept(&self, path: &Path) -> Option<Report> {
-        let (stamp, _) = Stamp::of(path).ok()?;
+        let stamp = Stamp::of(path)?;
         let (of, report) = store::read::<(Stamp, Report)>(&self.place(path))?;
         (of == stamp).then_some(report)
     }
@@ -80,7 +85,7 @@ impl Cache {
         path: &Path,
         cancel: &AtomicBool,
     ) -> Result<Option<Report>, OpenError> {
-        let Ok((stamp, time)) = Stamp::of(path) else {
+        let Ok((stamp, time)) = Stamp::with_time(path) else {
             return analyze(path, cancel);
         };
         let kept = self.place(path);
@@ -90,7 +95,7 @@ impl Cache {
             && is_settled
             // What could not be read may be the fault of the disk.
             && report.integrity != Integrity::Damaged
-            && Stamp::of(path).is_ok_and(|(now, _)| now == stamp)
+            && Stamp::of(path) == Some(stamp)
             && let Err(error) = store::write(&kept, &(stamp, report))
         {
             tracing::debug!(%error, "a result could not be kept");

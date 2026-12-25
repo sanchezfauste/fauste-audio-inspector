@@ -131,6 +131,7 @@ error-multichannel-opus = El Opus de más de dos canales no es compatible.
 error-no-audio = El archivo no tiene audio.
 error-malformed = El archivo está mal formado: { $error }
 error-crashed = No se ha podido analizar el archivo por un error de la aplicación.
+error-changed = El archivo ha cambiado desde que se analizó. Analízalo de nuevo.
 
 ## Headings of the explanation
 
@@ -409,3 +410,15 @@ term-dbtp = dBTP
 term-dbtp-help = El punto más alto de la onda al convertirla en sonido, también entre muestras. Por encima de 0, algunos equipos distorsionan.
 term-mono = mono
 term-mono-help = El mismo sonido en los dos altavoces. Muchas grabaciones antiguas son así.
+
+# Al pie de un informe o una imagen guardados.
+report-signature = Fauste Audio Inspector { $version } · Indicios, no pruebas
+
+# Guardar un resultado.
+app-save = Guardar
+app-save-track = Informe de esta pista
+app-save-album = Informe de su álbum
+app-save-picture = Imagen
+app-saving = Guardando…
+app-saved = Guardado en { $place }
+app-not-saved = No se ha podido guardar: { $error }

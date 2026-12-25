@@ -178,6 +178,7 @@ fn the_dr_of_an_album_is_the_mean_of_its_tracks() {
                     loudness.integrated = -10.0 - n as f32;
                 }
                 AlbumTrack {
+                    is_kept: false,
                     path: format!("/music/{n}.flac").into(),
                     report: Some(Arc::new(report)),
                 }

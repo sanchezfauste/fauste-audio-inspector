@@ -477,16 +477,24 @@ impl Picture {
             return;
         };
         let scale = ui.ctx().pixels_per_point();
-        let pixels = |points: f32| ((points * scale) as usize).clamp(1, 2048);
+        let dots = |points: f32| ((points * scale) as usize).clamp(1, 2048);
         let drawn = Drawn {
             view,
             channel: self.channel,
-            size: [pixels(rect.width()), pixels(rect.height())],
+            size: [dots(rect.width()), dots(rect.height())],
             source: Some(source.range),
             levels,
         };
         if self.texture.as_ref().is_none_or(|(old, _)| *old != drawn) {
-            let image = image(source, &drawn, &self.palette);
+            let pixels = pixels(
+                source,
+                &drawn.view,
+                drawn.channel,
+                drawn.size,
+                &self.palette,
+                levels,
+            );
+            let image = ColorImage::new(drawn.size, pixels);
             let options = TextureOptions::NEAREST;
             match &mut self.texture {
                 Some((old, texture)) => {
@@ -553,13 +561,19 @@ fn highest(
     levels.reduce(f32::max)
 }
 
-fn image(source: &Spectrogram, drawn: &Drawn, palette: &[Color32]) -> ColorImage {
-    let [width, height] = drawn.size;
-    let time = |x: usize| drawn.view.frame_at(x as f64 / width as f64);
+/// The colours of a picture of this size, by rows from the top.
+pub fn pixels(
+    source: &Spectrogram,
+    view: &View,
+    channel: Option<usize>,
+    [width, height]: [usize; 2],
+    palette: &[Color32],
+    (low, high): (f32, f32),
+) -> Vec<Color32> {
+    let time = |x: usize| view.frame_at(x as f64 / width as f64);
     let columns: Vec<Range<usize>> = (0..width)
         .map(|x| columns_of(source, time(x), time(x + 1)))
         .collect();
-    let (low, high) = drawn.levels;
     let color = |db: f32| {
         let share = (db - low) / (high - low).max(1.0);
         let step = (share.clamp(0.0, 1.0) * 255.0) as usize;
@@ -569,17 +583,17 @@ fn image(source: &Spectrogram, drawn: &Drawn, palette: &[Color32]) -> ColorImage
     for y in 0..height {
         let edge = |y: usize| {
             let share = 1.0 - y as f64 / height as f64;
-            row_of(source, drawn.view.hz_at(share))
+            row_of(source, view.hz_at(share))
         };
         let first = (edge(y + 1) + 0.5) as usize;
         let last = ((edge(y) + 0.5) as usize).max(first + 1);
         let rows = first..last;
         for columns in &columns {
-            let db = highest(source, drawn.channel, columns, &rows);
+            let db = highest(source, channel, columns, &rows);
             pixels.push(color(db.unwrap_or(Spectrogram::LOWEST)));
         }
     }
-    ColorImage::new([width, height], pixels)
+    pixels
 }
 
 /// 256 colours from dark violet to light yellow. Lightness grows evenly, so
@@ -627,55 +641,70 @@ pub fn step(span: f64, count: f64, steps: &[f64]) -> f64 {
         .unwrap_or(span)
 }
 
-fn axes(ui: &Ui, rect: Rect, view: &View, rate: u32, texts: &Texts) {
-    let painter = ui.painter();
-    let font = FontId::proportional(11.0);
+/// The marks of the frequencies, with room between them for `count` at most:
+/// where each is, as a share of the height from the bottom, and its text.
+pub fn hz_marks(view: &View, count: f64, texts: &Texts) -> Vec<(f64, String)> {
     let (low, high) = (view.hz_at(0.0), view.hz_at(1.0));
     let steps = [100.0, 200.0, 500.0, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5];
-    let hz_step = step(high - low, f64::from(rect.height()) / 28.0, &steps);
-    let mut hz = (low / hz_step).ceil() * hz_step;
+    let step = step(high - low, count, &steps);
+    let mut marks = Vec::new();
+    let mut hz = (low / step).ceil() * step;
     while hz <= high {
-        let y = rect.bottom() - view.share_of_hz(hz) as f32 * rect.height();
         let label = format!("{} kHz", texts.khz(hz as u32));
-        let at = pos2(rect.left() - 6.0, y);
-        painter.text(
-            at,
-            Align2::RIGHT_CENTER,
-            label,
-            font.clone(),
-            theme::NEUTRAL_400,
-        );
-        let tick = [pos2(rect.left() - 4.0, y), pos2(rect.left(), y)];
-        painter.line_segment(tick, Stroke::new(1.0, theme::NEUTRAL_700));
-        hz += hz_step;
+        marks.push((view.share_of_hz(hz), label));
+        hz += step;
     }
+    marks
+}
+
+/// The same for the times, from the left.
+pub fn time_marks(view: &View, rate: u32, count: f64, texts: &Texts) -> Vec<(f64, String)> {
     let rate = f64::from(rate.max(1));
     let (low, high) = (view.frame_at(0.0) / rate, view.frame_at(1.0) / rate);
     let steps = [
         0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0,
         600.0, 1800.0, 3600.0, 7200.0,
     ];
-    let time_step = step(high - low, f64::from(rect.width()) / 80.0, &steps);
-    let mut n = (low / time_step).ceil();
-    while n * time_step <= high {
-        let time = n * time_step;
-        let x = rect.left() + view.share_of_frame(time * rate) as f32 * rect.width();
-        let label = texts.time(time, time_step);
-        let at = pos2(x, rect.bottom() + 5.0);
-        painter.text(
-            at,
-            Align2::CENTER_TOP,
-            label,
-            font.clone(),
-            theme::NEUTRAL_400,
-        );
-        let tick = [pos2(x, rect.bottom()), pos2(x, rect.bottom() + 4.0)];
-        painter.line_segment(tick, Stroke::new(1.0, theme::NEUTRAL_700));
+    let step = step(high - low, count, &steps);
+    let mut marks = Vec::new();
+    let mut n = (low / step).ceil();
+    while n * step <= high {
+        let time = n * step;
+        marks.push((view.share_of_frame(time * rate), texts.time(time, step)));
         n += 1.0;
+    }
+    marks
+}
+
+/// The levels written beside the colours: where, from the bottom.
+pub fn level_marks((low, high): (f32, f32)) -> [(f32, String); 3] {
+    let label = |db: f32| format!("{db:.0}").replace('-', "−");
+    [
+        (0.0, label(low)),
+        (0.5, label((low + high) / 2.0)),
+        (1.0, label(high)),
+    ]
+}
+
+fn axes(ui: &Ui, rect: Rect, view: &View, rate: u32, texts: &Texts) {
+    let painter = ui.painter();
+    let font = FontId::proportional(11.0);
+    let (ink, line) = (theme::NEUTRAL_400, Stroke::new(1.0, theme::NEUTRAL_700));
+    for (share, label) in hz_marks(view, f64::from(rect.height()) / 28.0, texts) {
+        let y = rect.bottom() - share as f32 * rect.height();
+        let at = pos2(rect.left() - 6.0, y);
+        painter.text(at, Align2::RIGHT_CENTER, label, font.clone(), ink);
+        painter.line_segment([pos2(rect.left() - 4.0, y), pos2(rect.left(), y)], line);
+    }
+    for (share, label) in time_marks(view, rate, f64::from(rect.width()) / 80.0, texts) {
+        let x = rect.left() + share as f32 * rect.width();
+        let at = pos2(x, rect.bottom() + 5.0);
+        painter.text(at, Align2::CENTER_TOP, label, font.clone(), ink);
+        painter.line_segment([pos2(x, rect.bottom()), pos2(x, rect.bottom() + 4.0)], line);
     }
 }
 
-fn legend(ui: &Ui, rect: Rect, palette: &[Color32], (low, high): (f32, f32)) {
+fn legend(ui: &Ui, rect: Rect, palette: &[Color32], levels: (f32, f32)) {
     let painter = ui.painter();
     let bar = Rect::from_min_max(
         rect.right_top() + vec2(8.0, 0.0),
@@ -692,14 +721,13 @@ fn legend(ui: &Ui, rect: Rect, palette: &[Color32], (low, high): (f32, f32)) {
         painter.rect_filled(piece, 0.0, *color);
     }
     let font = FontId::proportional(11.0);
-    for (share, db) in [(0.0, low), (0.5, (low + high) / 2.0), (1.0, high)] {
+    for (share, label) in level_marks(levels) {
         let y = bar.bottom() - share * bar.height();
         let align = match share {
             0.0 => Align2::LEFT_BOTTOM,
             1.0 => Align2::LEFT_TOP,
             _ => Align2::LEFT_CENTER,
         };
-        let label = format!("{db:.0}").replace('-', "−");
         painter.text(
             pos2(bar.right() + 4.0, y),
             align,
@@ -791,16 +819,10 @@ mod tests {
     #[test]
     fn a_narrow_picture_loses_no_click() {
         let source = clicks();
-        let drawn = Drawn {
-            view: View::new(source.range, source.sample_rate),
-            channel: None,
-            size: [240, 10],
-            source: None,
-            levels: (-120.0, 0.0),
-        };
+        let view = View::new(source.range, source.sample_rate);
         let palette = palette();
-        let image = image(&source, &drawn, &palette);
-        let row = &image.pixels()[..240];
+        let row = pixels(&source, &view, None, [240, 10], &palette, (-120.0, 0.0));
+        let row = &row[..240];
         let lit = |second: usize| {
             let at = second * 4 + 2;
             row[at - 1..=at + 1]

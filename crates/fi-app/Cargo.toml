@@ -12,6 +12,8 @@ name = "fauste-audio-inspector"
 path = "src/main.rs"
 
 [dependencies]
+ab_glyph.workspace = true
+png.workspace = true
 serde.workspace = true
 postcard.workspace = true
 md-5.workspace = true

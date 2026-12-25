@@ -13,7 +13,7 @@ use fi_album::{AlbumTrack, album, is_whole};
 use fi_analysis::{JobResult, Pool};
 use fi_decode::{Found, OpenError, find_audio};
 use fi_model::Headline;
-use fi_text::{Evidence, Explanation, LOCALES, Texts, Value, choose, is_known};
+use fi_text::{Explanation, LOCALES, Texts, Value, choose, is_known, printable};
 
 /// The width names are padded to, at most.
 const NAME_WIDTH: usize = 48;
@@ -274,24 +274,10 @@ impl<W: Write> Screen<'_, W> {
 
     fn explain(&mut self, explanation: &Explanation) -> io::Result<()> {
         self.list(&explanation.summary)?;
-        let texts =
-            |found: &[Evidence]| -> Vec<String> { found.iter().map(|e| e.text.clone()).collect() };
-        let (evidence, listen) = (texts(&explanation.evidence), texts(&explanation.listen));
-        let mastering = texts(&explanation.mastering);
-        for (heading, lines) in [
-            ("heading-why", &evidence),
-            ("heading-alternatives", &explanation.alternatives),
-            ("heading-listen", &listen),
-            ("heading-mastering", &mastering),
-            ("heading-advice", &explanation.advice),
-            ("heading-limits", &explanation.limits),
-            ("heading-calibration", &explanation.calibration),
-        ] {
-            if !lines.is_empty() {
-                writeln!(self.out, "\n   {}", self.texts.get(heading, &[]))?;
-                for line in lines {
-                    writeln!(self.out, "   - {line}")?;
-                }
+        for (heading, lines) in self.texts.sections(explanation) {
+            writeln!(self.out, "\n   {heading}")?;
+            for line in lines {
+                writeln!(self.out, "   - {line}")?;
             }
         }
         writeln!(self.out)
@@ -335,6 +321,7 @@ impl Folders {
         let folder = folder_of(file);
         let (left, tracks) = self.0.get_mut(&folder)?;
         tracks.push(AlbumTrack {
+            is_kept: false,
             path: file.to_owned(),
             report: match result {
                 JobResult::Report(report) => Some(Arc::from(report)),
@@ -361,16 +348,4 @@ fn folder_of(file: &Path) -> PathBuf {
 
 fn clean(path: &Path) -> String {
     printable(&path.to_string_lossy())
-}
-
-/// A text that is safe to print: a name can hold sequences that command the
-/// terminal, or that turn the text around.
-fn printable(text: &str) -> String {
-    let harmful = |c: char| {
-        c.is_control()
-            || matches!(c, '\u{61c}' | '\u{2028}' | '\u{2029}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-    };
-    text.chars()
-        .map(|c| if harmful(c) { '\u{fffd}' } else { c })
-        .collect()
 }

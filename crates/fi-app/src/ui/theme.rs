@@ -28,17 +28,17 @@ pub const MEDIUM: &str = "inter-500";
 pub const SEMIBOLD: &str = "inter-600";
 pub const ICONS_FILL: &str = "phosphor-fill";
 
+pub const INTER_400: &[u8] = include_bytes!("../../assets/fonts/Inter-400.ttf");
+pub const INTER_600: &[u8] = include_bytes!("../../assets/fonts/Inter-600.ttf");
+
 /// Inter for text (three weights) and Phosphor icons (regular mixed into
 /// ordinary text, fill as its own family).
 pub fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
-    let inter: [(&str, &'static [u8]); 3] = [
-        (
-            "inter-400",
-            include_bytes!("../../assets/fonts/Inter-400.ttf"),
-        ),
+    let inter = [
+        ("inter-400", INTER_400),
         (MEDIUM, include_bytes!("../../assets/fonts/Inter-500.ttf")),
-        (SEMIBOLD, include_bytes!("../../assets/fonts/Inter-600.ttf")),
+        (SEMIBOLD, INTER_600),
     ];
     for (name, bytes) in inter {
         fonts

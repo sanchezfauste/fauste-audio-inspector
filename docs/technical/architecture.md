@@ -66,6 +66,12 @@ I/O.
   last 3 s are not kept, nor is anything of the albums. Both kinds of file end in
   their own MD5 (`store`). `cargo run --release -p fi-app --example large`
   measures it: 10,000 tracks come back in 0.2 s (8 cores, SSD).
+- **`export`** writes reports (`fi_text::report`, the sections of the command)
+  and pictures of 1600 × 900, drawn without egui: `Layout` places the texts and
+  `paint` makes the points. `export::place` always gives the ending `.txt` or
+  `.png`, so that no choice is a file of audio, and `store::replace` puts a whole
+  file in its place. `cargo run --release -p fi-app --example picture` saves one
+  without a window.
 - **`filter`** says which tracks are on show. They are picked again only when
   the filter or `Session::revision` changes.
 - **Files of its own.** `settings.toml`, `list.bin`, `window.ron` (size and place of the

@@ -8,6 +8,7 @@ mod album;
 mod explain;
 mod figures;
 mod mastering;
+mod report;
 mod terms;
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
@@ -15,6 +16,7 @@ use unic_langid::LanguageIdentifier;
 
 pub use album::AlbumExplanation;
 pub use explain::{Evidence, Explanation};
+pub use report::printable;
 pub use terms::Piece;
 
 /// A language of the application.

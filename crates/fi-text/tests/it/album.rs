@@ -7,15 +7,16 @@ use fi_text::{AlbumExplanation, LOCALES, Texts};
 
 use crate::explain::report;
 
-fn result(verdict: RipVerdict) -> Comparison {
+pub fn result(verdict: RipVerdict) -> Comparison {
     Comparison {
         verdict,
         ..Comparison::nothing()
     }
 }
 
-fn album(papers: Vec<Checked>) -> Album {
+pub fn album(papers: Vec<Checked>) -> Album {
     let track = |n: usize| AlbumTrack {
+        is_kept: false,
         path: PathBuf::from(format!("/music/disc/{n:02}.flac")),
         report: Some(Arc::new(report())),
     };
@@ -28,7 +29,7 @@ fn album(papers: Vec<Checked>) -> Album {
     }
 }
 
-fn paper(name: &str, result: Comparison) -> Checked {
+pub fn paper(name: &str, result: Comparison) -> Checked {
     Checked {
         path: PathBuf::from(format!("/music/disc/{name}")),
         is_of_files: name.ends_with("md5"),

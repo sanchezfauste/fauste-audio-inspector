@@ -132,6 +132,7 @@ error-multichannel-opus = Opus with more than two channels is not supported.
 error-no-audio = The file has no audio.
 error-malformed = The file is malformed: { $error }
 error-crashed = The file could not be analysed because of an error in the application.
+error-changed = The file has changed since it was analysed. Analyse it again.
 
 ## Headings of the explanation
 
@@ -410,3 +411,15 @@ term-dbtp = dBTP
 term-dbtp-help = The highest point of the wave once it is turned into sound, also between samples. Above 0, some equipment distorts.
 term-mono = mono
 term-mono-help = The same sound in both loudspeakers. Many old recordings are like that.
+
+# Below a saved report or picture.
+report-signature = Fauste Audio Inspector { $version } · Evidence, not proof
+
+# Saving a result.
+app-save = Save
+app-save-track = Report of this track
+app-save-album = Report of its album
+app-save-picture = Picture
+app-saving = Saving…
+app-saved = Saved in { $place }
+app-not-saved = It could not be saved: { $error }
