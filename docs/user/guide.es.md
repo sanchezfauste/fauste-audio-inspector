@@ -70,7 +70,8 @@ a alguien:
 
 - **Informe de esta pista** o **de su álbum**: un archivo de texto con todo lo
   que dice la ventana, también lo que el resultado no puede descartar.
-- **Imagen**: un PNG con el resultado y el espectrograma de toda la pista.
+- **Imagen**: un PNG con el resultado y el espectrograma de toda la pista. Si el
+  archivo ha cambiado desde que se analizó, analízalo de nuevo antes.
 
 Tú eliges dónde. Llevan el nombre del archivo o de la carpeta, pero no en qué
 lugar de tu ordenador están. Siempre son archivos que acaban en `.txt` o `.png`,

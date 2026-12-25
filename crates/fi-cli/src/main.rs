@@ -321,6 +321,7 @@ impl Folders {
         let folder = folder_of(file);
         let (left, tracks) = self.0.get_mut(&folder)?;
         tracks.push(AlbumTrack {
+            is_kept: false,
             path: file.to_owned(),
             report: match result {
                 JobResult::Report(report) => Some(Arc::from(report)),

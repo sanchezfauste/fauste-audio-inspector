@@ -3,8 +3,9 @@
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use egui::{Align, Key, Layout, Modifiers, RichText, Ui};
 use egui_phosphor::regular as icon;
@@ -16,7 +17,7 @@ use super::result::{self, Asked, Save, Shown};
 use super::spectrogram::Picture;
 use super::theme;
 use crate::cache::Cache;
-use crate::export::Export;
+use crate::export::{Export, Found};
 use crate::library::Library;
 use crate::paths;
 use crate::session::{Session, TrackId, TrackState};
@@ -45,6 +46,52 @@ enum Saving {
     Failed(String),
 }
 
+/// Counts the files that are being written, to not end before they are.
+#[derive(Clone, Default)]
+struct Writing(Arc<(Mutex<usize>, Condvar)>);
+
+/// A file that is being written.
+struct Written(Writing);
+
+/// How long a window that closes waits for them: a disk may never answer.
+const LAST_WAIT: Duration = Duration::from_secs(60);
+
+impl Writing {
+    fn count(&self) -> MutexGuard<'_, usize> {
+        self.0.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn start(&self) -> Written {
+        *self.count() += 1;
+        Written(self.clone())
+    }
+
+    /// Whether all of them were written in time.
+    fn end(&self) -> bool {
+        let is_busy = |count: &mut usize| *count > 0;
+        let waited = self
+            .0
+            .1
+            .wait_timeout_while(self.count(), LAST_WAIT, is_busy);
+        !waited.unwrap_or_else(PoisonError::into_inner).1.timed_out()
+    }
+}
+
+impl Drop for Written {
+    fn drop(&mut self) {
+        *self.0.count() -= 1;
+        self.0.0.1.notify_all();
+    }
+}
+
+impl Drop for InspectorApp {
+    fn drop(&mut self) {
+        if !self.writing.end() {
+            tracing::warn!("closed before everything was saved");
+        }
+    }
+}
+
 pub struct InspectorApp {
     session: Session,
     texts: Texts,
@@ -71,6 +118,7 @@ pub struct InspectorApp {
     picked: (Sender<Vec<PathBuf>>, Receiver<Vec<PathBuf>>),
     saving: Option<Saving>,
     exports: (Sender<Saving>, Receiver<Saving>),
+    writing: Writing,
 }
 
 impl InspectorApp {
@@ -106,6 +154,7 @@ impl InspectorApp {
             picked: channel(),
             saving: None,
             exports: channel(),
+            writing: Writing::default(),
         })
     }
 
@@ -206,7 +255,12 @@ impl InspectorApp {
     /// Saves something at a place that the person chose.
     pub fn save(&mut self, ctx: &egui::Context, export: Export, place: PathBuf) {
         let saver = self.exporter(ctx, export);
-        std::thread::spawn(move || saver(place));
+        // From now on, and not from when the thread gets its turn.
+        let written = self.writing.start();
+        std::thread::spawn(move || {
+            saver(place);
+            drop(written);
+        });
     }
 
     /// What saves something and says how it goes. It is for another thread.
@@ -217,7 +271,9 @@ impl InspectorApp {
     ) -> impl FnOnce(PathBuf) + Send + 'static {
         let (sender, ctx) = (self.exports.0.clone(), ctx.clone());
         let language = language(&self.settings);
+        let writing = self.writing.clone();
         move |place| {
+            let _written = writing.start();
             let say = |news| {
                 let _ = sender.send(news);
                 ctx.request_repaint();
@@ -227,7 +283,11 @@ impl InspectorApp {
             let work = AssertUnwindSafe(|| export.save(&texts, &place));
             say(match catch_unwind(work) {
                 Ok(Ok(place)) => Saving::Done(place),
-                Ok(Err(error)) => Saving::Failed(error),
+                Ok(Err(error)) => {
+                    // The window may be closed by now.
+                    tracing::warn!(%error, "something could not be saved");
+                    Saving::Failed(error)
+                }
                 Err(_) => Saving::Failed(texts.get("error-crashed", &[])),
             });
         }
@@ -514,16 +574,11 @@ impl eframe::App for InspectorApp {
                         self.shown = None;
                     }
                     Some(Asked::Save(save)) => {
-                        let path = track.path.clone();
                         let levels = self.settings.range_db;
-                        let export = match (save, report, whole) {
-                            (Save::Track, Some(report), _) => Export::Track { path, report },
+                        let export = match (save, Found::of(track), whole) {
+                            (Save::Track, Some(found), album) => Export::Track(found, album),
                             (Save::Album, _, Some(album)) => Export::Album(album),
-                            (Save::Picture, Some(report), _) => Export::Picture {
-                                path,
-                                report,
-                                levels,
-                            },
+                            (Save::Picture, Some(found), _) => Export::Picture(found, levels),
                             _ => return,
                         };
                         self.save_as(ui.ctx(), export);

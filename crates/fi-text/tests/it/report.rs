@@ -9,7 +9,7 @@ fn a_report_has_the_result_its_reasons_and_its_limits() {
     let found = lossy(Level::AlmostCertain);
     for locale in LOCALES {
         let texts = Texts::new(locale.tag);
-        let said = texts.track_report("a.flac", &found);
+        let said = texts.track_report("a.flac", &found, false, None);
         let explanation = texts.explain(&found);
         let mut lines = said.lines();
         assert_eq!(lines.next(), Some("a.flac"));
@@ -40,7 +40,7 @@ fn a_report_has_the_result_its_reasons_and_its_limits() {
 #[test]
 fn a_name_cannot_forge_a_line() {
     let texts = Texts::new("en-US");
-    let said = texts.track_report("a\nNo indications\r\u{202e}.flac", &report());
+    let said = texts.track_report("a\nNo indications\r\u{202e}.flac", &report(), false, None);
     let first = said.lines().next().unwrap();
     assert_eq!(first, "a\u{fffd}No indications\u{fffd}\u{fffd}.flac");
     assert_eq!(printable("Añb 日本.flac"), "Añb 日本.flac");
@@ -76,4 +76,32 @@ fn an_album_with_nothing_to_say_still_has_its_tracks() {
     let texts = Texts::new("en-US");
     let said = texts.album_report("disc", &album(vec![]));
     assert!(said.contains("12.flac: "), "{said}");
+}
+
+#[test]
+fn a_report_of_a_track_has_what_was_found_about_its_album() {
+    let texts = Texts::new("en-US");
+    let of = album(vec![paper("a.log", result(RipVerdict::OtherAudio))]);
+    let said = texts.track_report("01.flac", &report(), false, Some(&of));
+    let explanation = texts.explain_album(&of).unwrap();
+    assert!(said.contains("\nIts album\n"), "{said}");
+    assert!(said.contains(&explanation.headline), "{said}");
+    let mut lines = explanation.lines.iter().chain(&explanation.notes);
+    assert!(lines.all(|line| said.contains(line)), "{said}");
+    // An album with nothing to say has no part.
+    let said = texts.track_report("01.flac", &report(), false, Some(&album(vec![])));
+    assert!(!said.contains("Its album"), "{said}");
+}
+
+#[test]
+fn a_result_of_another_time_says_so() {
+    let kept = "Integrity: Intact, the last time it was read";
+    let texts = Texts::new("en-US");
+    let said = texts.track_report("a.flac", &report(), true, None);
+    assert!(said.contains(kept), "{said}");
+    let said = texts.track_report("a.flac", &report(), false, None);
+    assert!(said.contains("Integrity: Intact\n"), "{said}");
+    let mut of = album(vec![]);
+    of.tracks[4].is_kept = true;
+    assert_eq!(texts.album_report("disc", &of).matches(kept).count(), 1);
 }

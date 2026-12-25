@@ -58,7 +58,11 @@ fn disc(seeds: std::ops::RangeInclusive<u32>) -> Disc {
 fn track(path: PathBuf) -> AlbumTrack {
     let report = analyze(&path, &AtomicBool::new(false)).unwrap().unwrap();
     let report = Some(Arc::new(report));
-    AlbumTrack { path, report }
+    AlbumTrack {
+        path,
+        report,
+        is_kept: false,
+    }
 }
 
 impl Disc {

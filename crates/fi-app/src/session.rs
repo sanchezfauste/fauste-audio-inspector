@@ -5,15 +5,15 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, OnceLock};
 
 use fi_album::{Album, AlbumTrack, album, is_whole};
 use fi_analysis::{Job, JobResult, Pool, Report, analyze};
 use fi_decode::{OpenError, find_audio};
 
-use crate::cache::Cache;
+use crate::cache::{Cache, Stamp};
 use crate::library::Library;
 
 /// A track of the list, for as long as the session lasts.
@@ -27,6 +27,9 @@ pub struct Track {
     pub state: TrackState,
     /// Its result is from another time, and the file was not read again.
     pub is_kept: bool,
+    /// The file as it was just before its result was worked out or taken from
+    /// what is kept, to know it is still the same.
+    pub stamp: Option<Stamp>,
     /// The path without links, to know the file by.
     real: PathBuf,
     job: Option<Job>,
@@ -65,14 +68,22 @@ enum News {
         id: TrackId,
         analysis: u64,
         result: JobResult,
-        /// It is that of another time.
-        is_kept: bool,
+        from: From,
     },
     Album {
         folder: PathBuf,
         looked: Arc<AtomicBool>,
         album: Option<Album>,
     },
+}
+
+/// Where a result comes from.
+#[derive(Clone, Copy, Default)]
+struct From {
+    /// It is that of another time.
+    is_kept: bool,
+    /// The file just before.
+    stamp: Option<Stamp>,
 }
 
 /// A folder looked at as a whole.
@@ -303,8 +314,8 @@ impl Session {
                     id,
                     analysis,
                     result,
-                    is_kept,
-                } => self.finish(id, analysis, result, is_kept),
+                    from,
+                } => self.finish(id, analysis, result, from),
                 News::Album {
                     folder,
                     looked,
@@ -346,6 +357,7 @@ impl Session {
                     TrackState::Done(report) => Some(Arc::clone(report)),
                     _ => None,
                 },
+                is_kept: track.is_kept,
             };
             let all = tracks.iter().all(is_done);
             let album = all.then(|| tracks.iter().map(of).collect::<Vec<_>>());
@@ -420,6 +432,7 @@ impl Session {
             path: file.path,
             state,
             is_kept: false,
+            stamp: None,
             real: file.real,
             job,
             analysis,
@@ -432,14 +445,19 @@ impl Session {
     fn launch(&mut self, id: TrackId, analysis: u64, path: PathBuf, again: bool) -> Job {
         let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
         let cache = self.cache.clone();
-        let was_kept = Arc::new(AtomicBool::new(false));
-        let is_kept = Arc::clone(&was_kept);
+        let noted = Arc::new(OnceLock::new());
+        let from = Arc::clone(&noted);
         let work = move |cancel: &AtomicBool| {
+            let stamp = Stamp::of(&path);
+            let note = |is_kept| {
+                let _ = noted.set(From { is_kept, stamp });
+            };
             let Some(cache) = &cache else {
+                note(false);
                 return analyze(&path, cancel).into();
             };
             let kept = if again { None } else { cache.kept(&path) };
-            was_kept.store(kept.is_some(), Ordering::Relaxed);
+            note(kept.is_some());
             match kept {
                 Some(report) => Ok(Some(report)).into(),
                 None => cache.analyze_again(&path, cancel).into(),
@@ -451,13 +469,13 @@ impl Session {
                 id,
                 analysis,
                 result,
-                is_kept: is_kept.load(Ordering::Relaxed),
+                from: from.get().copied().unwrap_or_default(),
             });
             wake();
         })
     }
 
-    fn finish(&mut self, id: TrackId, analysis: u64, result: JobResult, is_kept: bool) {
+    fn finish(&mut self, id: TrackId, analysis: u64, result: JobResult, from: From) {
         let at = self.position(id);
         // A track that was removed or cancelled takes no result.
         let Some(track) = at.and_then(|at| self.tracks.get_mut(at)).filter(|track| {
@@ -466,7 +484,7 @@ impl Session {
             return;
         };
         track.job = None;
-        track.is_kept = is_kept;
+        (track.is_kept, track.stamp) = (from.is_kept, from.stamp);
         match &result {
             JobResult::NotOpened(error) => {
                 tracing::info!(%error, path = %track.path.display(), "not analysed");

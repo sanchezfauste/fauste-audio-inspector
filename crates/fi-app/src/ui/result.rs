@@ -1,7 +1,7 @@
 //! The result of one track, explained.
 
 use egui::{FontFamily, RichText, Sense, Ui};
-use fi_text::{AlbumExplanation, Evidence, Explanation, Texts, Value};
+use fi_text::{AlbumExplanation, Evidence, Explanation, Texts};
 
 use super::app::icon_button;
 use super::list::file_name;
@@ -23,16 +23,10 @@ impl Shown {
         let TrackState::Done(report) = &track.state else {
             return None;
         };
-        let integrity = Value::Text(texts.integrity(report));
-        let message = if track.is_kept {
-            "app-integrity-kept"
-        } else {
-            "app-integrity"
-        };
         Some(Self {
             id: track.id,
             explanation: texts.explain(report),
-            integrity: texts.get(message, &[("result", integrity)]),
+            integrity: texts.integrity_line(report, track.is_kept),
             format: texts.format(&report.info),
             figures: texts.figures(report),
         })

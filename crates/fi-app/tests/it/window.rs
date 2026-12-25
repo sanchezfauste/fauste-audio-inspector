@@ -4,8 +4,7 @@ use egui::Key;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use fi_app::export::Export;
-use fi_app::session::TrackState;
+use fi_app::export::{Export, Found};
 use fi_app::settings::Settings;
 use fi_app::ui::{Files, InspectorApp, theme};
 use tempfile::{TempDir, tempdir};
@@ -927,13 +926,7 @@ fn the_button_offers_what_can_be_saved() {
 
 fn first_track(window: &Window) -> Export {
     let track = &window.state().session().tracks()[0];
-    let TrackState::Done(report) = &track.state else {
-        panic!("it was not read");
-    };
-    Export::Track {
-        path: track.path.clone(),
-        report: std::sync::Arc::clone(report),
-    }
+    Export::Track(Found::of(track).unwrap(), None)
 }
 
 #[test]
@@ -964,4 +957,18 @@ fn what_could_not_be_saved_is_said() {
     let nowhere = PathBuf::from("/nowhere/at/all.txt");
     window.state_mut().save(&ctx, export, nowhere);
     wait(&mut window, |w| says(w, "It could not be saved"));
+}
+
+#[test]
+fn a_window_that_closes_ends_what_it_saves() {
+    let (_dir, path) = folder(&["a.wav"], 5.0);
+    let out = tempdir().unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path, 1);
+    let found = Found::of(&window.state().session().tracks()[0]).unwrap();
+    let (picture, ctx) = (Export::Picture(found, (-120.0, 0.0)), window.ctx.clone());
+    let place = out.path().join("a.png");
+    window.state_mut().save(&ctx, picture, place.clone());
+    drop(window);
+    assert!(place.exists());
 }

@@ -40,6 +40,8 @@ pub struct AlbumTrack {
     pub path: PathBuf,
     /// `None` if the file could not be opened.
     pub report: Option<Arc<Report>>,
+    /// The report is from another time, and the file was not read again.
+    pub is_kept: bool,
 }
 
 /// A paper, and how it compares with the audio.

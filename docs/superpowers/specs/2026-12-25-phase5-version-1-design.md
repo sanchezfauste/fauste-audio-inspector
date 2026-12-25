@@ -30,7 +30,8 @@ The program becomes something that a person who does not program can find, insta
 - The system asks where. The name offered is that of the file or folder. The program always writes a `.txt` or a `.png`, adding the ending if it is missing, so that **no choice can write over audio**.
 - The report has the name (never the path), the result, all the sections that the window shows, the figures, and a last line with the version of the program. It keeps the limits and the reasons for doubt: a report without them would be an accusation.
 - The picture is 1600 × 900: name, format, result, integrity and the usual mastering figures above; the spectrogram of the whole track with its scales; and below, the line *"Evidence, not proof"* in the language of the window, with the name and version of the program.
-- Saving never blocks the window. It says where it saved, or why it could not.
+- Saving never blocks the window. It says where it saved, or why it could not. A window that closes waits for what it is writing, a minute at most.
+- A picture is refused when the file is no longer the one that was analysed: the result of one over the sound of another would be false.
 
 **Acceptance:** every section that the command writes with `--why` is in the report, word for word. The picture has every text inside it in every language, also with very long names.
 

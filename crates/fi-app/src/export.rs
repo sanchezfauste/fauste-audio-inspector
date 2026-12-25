@@ -3,15 +3,17 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, LazyLock};
 
-use ab_glyph::{Font, FontRef, Glyph, GlyphId, PxScale, ScaleFont, point};
-use egui::Color32;
+use ab_glyph::{Font, FontVec, Glyph, GlyphId, PxScale, ScaleFont, point};
+use egui::{Color32, FontDefinitions, FontFamily};
 use fi_album::Album;
 use fi_analysis::{Report, Spectrogram, spectrogram};
-use fi_text::{Texts, Value, printable};
+use fi_text::{Texts, printable};
 
+use crate::cache::Stamp;
+use crate::session::{Track, TrackState};
 use crate::store;
 use crate::ui::View;
 use crate::ui::look::look_of;
@@ -33,8 +35,7 @@ const SMALL: f32 = 20.0;
 
 /// What is written on a picture, and where. Apart from the painting, which
 /// takes much longer.
-pub struct Layout<'a> {
-    fonts: Option<[FontRef<'a>; 3]>,
+pub struct Layout {
     pub lines: Vec<Line>,
     /// The short lines of the scales: left, top, width and height.
     ticks: Vec<[usize; 4]>,
@@ -67,22 +68,36 @@ enum Face {
 
 /// How a text is written.
 struct Pen<'a> {
-    font: &'a FontRef<'a>,
+    first: &'a FontVec,
+    /// All of them, with the first.
+    fonts: &'a [FontVec],
     size: f32,
 }
 
-impl Pen<'_> {
+/// A glyph, and the font it is of.
+type Drawn<'a> = (&'a FontVec, Glyph);
+
+impl<'a> Pen<'a> {
     /// The glyphs of a line that starts at 0, and its width.
-    fn line(&self, text: &str) -> (Vec<Glyph>, f32) {
-        let font = self.font.as_scaled(PxScale::from(self.size));
+    fn line(&self, text: &str) -> (Vec<Drawn<'a>>, f32) {
+        let scale = PxScale::from(self.size);
+        let baseline = self.first.as_scaled(scale).ascent();
         let (mut glyphs, mut x) = (Vec::new(), 0.0);
-        let mut last: Option<GlyphId> = None;
+        let mut last: Option<(usize, GlyphId)> = None;
         for c in text.chars() {
-            let id = font.glyph_id(c);
-            x += last.map_or(0.0, |last| font.kern(last, id));
-            glyphs.push(id.with_scale_and_position(self.size, point(x, font.ascent())));
-            x += font.h_advance(id);
-            last = Some(id);
+            // One that no font has is the box of the first.
+            let mut fonts = self.fonts.iter().enumerate();
+            let (n, font) = fonts
+                .find(|(_, font)| font.glyph_id(c) != GlyphId(0))
+                .unwrap_or((0, self.first));
+            let (id, scaled) = (font.glyph_id(c), font.as_scaled(scale));
+            // Only a font itself knows how its letters go together.
+            let before = last.filter(|(of, _)| *of == n);
+            x += before.map_or(0.0, |(_, last)| scaled.kern(last, id));
+            let glyph = id.with_scale_and_position(self.size, point(x, baseline));
+            glyphs.push((font, glyph));
+            x += scaled.h_advance(id);
+            last = Some((n, id));
         }
         (glyphs, x)
     }
@@ -92,7 +107,7 @@ impl Pen<'_> {
     }
 
     fn height(&self) -> f32 {
-        self.font.as_scaled(PxScale::from(self.size)).height()
+        self.first.as_scaled(PxScale::from(self.size)).height()
     }
 
     /// As much of a text as there is room for, with a mark if some is gone.
@@ -142,36 +157,27 @@ enum Anchor {
     LeftMiddle,
 }
 
-impl Layout<'_> {
+impl Layout {
     /// The result of a track above its spectrogram. `name` is that of its
     /// file; `levels` are those that the colours go over.
     pub fn new(
         texts: &Texts,
         name: &str,
         report: &Report,
+        is_kept: bool,
         source: &Spectrogram,
         levels: (f32, f32),
     ) -> Self {
-        let fonts = [
-            theme::INTER_400,
-            theme::INTER_600,
-            egui_phosphor::Variant::Fill.font_bytes(),
-        ];
         let mut layout = Self {
-            // They come with the program, and its tests read them.
-            fonts: match fonts.map(FontRef::try_from_slice) {
-                [Ok(regular), Ok(bold), Ok(icons)] => Some([regular, bold, icons]),
-                _ => None,
-            },
             lines: Vec::new(),
             ticks: Vec::new(),
         };
-        layout.result(texts, name, report);
+        layout.result(texts, name, report, is_kept);
         layout.scales(texts, source, levels);
         layout
     }
 
-    fn result(&mut self, texts: &Texts, name: &str, report: &Report) {
+    fn result(&mut self, texts: &Texts, name: &str, report: &Report, is_kept: bool) {
         use Face::{Bold, Icons, Regular};
         let (text, quiet) = (theme::TEXT, theme::NEUTRAL_400);
         let format = printable(&texts.format(&report.info));
@@ -182,13 +188,11 @@ impl Layout<'_> {
         self.write(Icons, 44.0, look.color, look.icon, [MARGIN, 118.0], left);
         let at = [MARGIN + 58.0, 116.0];
         self.write(Bold, 38.0, look.color, &look.words, at, left);
-        let integrity = Value::Text(texts.integrity(report));
-        let integrity = texts.get("app-integrity", &[("result", integrity)]);
+        let integrity = texts.integrity_line(report, is_kept);
         self.write(Regular, 23.0, quiet, &integrity, [MARGIN, 172.0], left);
         // The usual figures come first.
         if let Some(figures) = texts.explain(report).mastering.first() {
-            let lines = self
-                .pen(Regular, 23.0)
+            let lines = Self::pen(Regular, 23.0)
                 .map(|pen| (pen.wrap(&figures.text, ROOM, 2), pen.height()));
             let (lines, height) = lines.unwrap_or_default();
             for (n, line) in lines.iter().enumerate() {
@@ -227,14 +231,15 @@ impl Layout<'_> {
         self.ticks = ticks;
     }
 
-    fn pen(&self, face: Face, size: f32) -> Option<Pen<'_>> {
-        let [regular, bold, icons] = self.fonts.as_ref()?;
-        let font = match face {
+    fn pen(face: Face, size: f32) -> Option<Pen<'static>> {
+        let [regular, bold, icons] = &*FONTS;
+        let fonts = match face {
             Face::Regular => regular,
             Face::Bold => bold,
             Face::Icons => icons,
         };
-        Some(Pen { font, size })
+        let first = fonts.first()?;
+        Some(Pen { first, fonts, size })
     }
 
     /// Puts a text, cut if it is wider than the picture.
@@ -247,7 +252,7 @@ impl Layout<'_> {
         [x, y]: [f32; 2],
         anchor: Anchor,
     ) {
-        let Some(pen) = self.pen(face, size) else {
+        let Some(pen) = Self::pen(face, size) else {
             return;
         };
         let text = pen.cut(text, ROOM);
@@ -296,7 +301,7 @@ impl Layout<'_> {
             }
         }
         for line in &self.lines {
-            if let Some(pen) = self.pen(line.face, line.size) {
+            if let Some(pen) = Self::pen(line.face, line.size) {
                 picture.ink(&pen, line);
             }
         }
@@ -307,10 +312,10 @@ impl Layout<'_> {
 impl Picture {
     fn ink(&mut self, pen: &Pen, line: &Line) {
         let [left, top, ..] = line.place;
-        for mut glyph in pen.line(&line.text).0 {
+        for (font, mut glyph) in pen.line(&line.text).0 {
             glyph.position.x += left;
             glyph.position.y += top;
-            let Some(shape) = pen.font.outline_glyph(glyph) else {
+            let Some(shape) = font.outline_glyph(glyph) else {
                 continue;
             };
             let corner = shape.px_bounds().min;
@@ -350,38 +355,81 @@ impl Picture {
     }
 }
 
+/// For each face, the fonts to look for a letter in, in their order. They are
+/// those of the window, so that a name is as readable here.
+static FONTS: LazyLock<[Vec<FontVec>; 3]> = LazyLock::new(|| {
+    let fonts = theme::fonts();
+    let of = |name: &str| fonts_of(&fonts, &FontFamily::Name(name.into()));
+    [
+        fonts_of(&fonts, &FontFamily::Proportional),
+        of(theme::SEMIBOLD),
+        of(theme::ICONS_FILL),
+    ]
+});
+
+/// The fonts of a family. They come with the program, and its tests draw
+/// with them.
+fn fonts_of(all: &FontDefinitions, family: &FontFamily) -> Vec<FontVec> {
+    let names = all.families.get(family).into_iter().flatten();
+    let fonts = names.filter_map(|name| {
+        let bytes = (*all.font_data.get(name)?.font).as_ref().to_vec();
+        FontVec::try_from_vec(bytes).ok()
+    });
+    fonts.collect()
+}
+
 fn channels(color: Color32) -> [u8; 3] {
     [color.r(), color.g(), color.b()]
 }
 
+/// The result of a track.
+#[derive(Clone)]
+pub struct Found {
+    pub path: PathBuf,
+    pub report: Arc<Report>,
+    /// It is from another time.
+    pub is_kept: bool,
+    /// The file that it is about.
+    pub stamp: Option<Stamp>,
+}
+
+impl Found {
+    /// `None` if the track has no result.
+    pub fn of(track: &Track) -> Option<Self> {
+        let TrackState::Done(report) = &track.state else {
+            return None;
+        };
+        Some(Self {
+            path: track.path.clone(),
+            report: Arc::clone(report),
+            is_kept: track.is_kept,
+            stamp: track.stamp,
+        })
+    }
+}
+
 /// What can be saved, as it was when the person asked for it.
 pub enum Export {
-    Track {
-        path: PathBuf,
-        report: Arc<Report>,
-    },
+    /// With what was found about its album.
+    Track(Found, Option<Arc<Album>>),
     Album(Arc<Album>),
     /// The levels are those that the colours go over.
-    Picture {
-        path: PathBuf,
-        report: Arc<Report>,
-        levels: (f32, f32),
-    },
+    Picture(Found, (f32, f32)),
 }
 
 impl Export {
     /// The ending of its files.
     pub fn ending(&self) -> &'static str {
         match self {
-            Self::Track { .. } | Self::Album(_) => "txt",
-            Self::Picture { .. } => "png",
+            Self::Track(..) | Self::Album(_) => "txt",
+            Self::Picture(..) => "png",
         }
     }
 
     /// The name to offer for its file.
     pub fn name(&self) -> String {
         let name = match self {
-            Self::Track { path, .. } | Self::Picture { path, .. } => path.file_stem(),
+            Self::Track(found, _) | Self::Picture(found, _) => found.path.file_stem(),
             Self::Album(album) => album.folder.file_name(),
         };
         let name = name.unwrap_or_default().to_string_lossy();
@@ -392,25 +440,37 @@ impl Export {
     /// The error is for the person.
     pub fn save(&self, texts: &Texts, chosen: &Path) -> Result<PathBuf, String> {
         let bytes = match self {
-            Self::Track { path, report } => {
-                texts.track_report(&whole_name(path), report).into_bytes()
+            Self::Track(found, album) => {
+                let name = whole_name(&found.path);
+                let album = album.as_deref();
+                let text = texts.track_report(&name, &found.report, found.is_kept, album);
+                text.into_bytes()
             }
             Self::Album(album) => texts
                 .album_report(&whole_name(&album.folder), album)
                 .into_bytes(),
-            Self::Picture {
-                path,
-                report,
-                levels,
-            } => {
+            Self::Picture(found, levels) => {
+                let path = &found.path;
                 let crashed = || texts.get("error-crashed", &[]);
                 let source = spectrogram(path, None, &AtomicBool::new(false))
                     .map_err(|error| texts.error(&error))?
                     .ok_or_else(crashed)?;
-                Layout::new(texts, &whole_name(path), report, &source, *levels)
-                    .paint(&source, *levels)
-                    .png()
-                    .map_err(|error| error.to_string())?
+                // The result of one file over the sound of another would show
+                // what is in neither.
+                if Stamp::of(path) != found.stamp {
+                    return Err(texts.get("error-changed", &[]));
+                }
+                Layout::new(
+                    texts,
+                    &whole_name(path),
+                    &found.report,
+                    found.is_kept,
+                    &source,
+                    *levels,
+                )
+                .paint(&source, *levels)
+                .png()
+                .map_err(|error| error.to_string())?
             }
         };
         let place = place(chosen, self.ending());

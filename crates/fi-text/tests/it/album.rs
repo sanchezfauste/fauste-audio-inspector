@@ -16,6 +16,7 @@ pub fn result(verdict: RipVerdict) -> Comparison {
 
 pub fn album(papers: Vec<Checked>) -> Album {
     let track = |n: usize| AlbumTrack {
+        is_kept: false,
         path: PathBuf::from(format!("/music/disc/{n:02}.flac")),
         report: Some(Arc::new(report())),
     };

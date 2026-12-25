@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use fi_analysis::{Report, Spectrogram, analyze, spectrogram};
-use fi_app::export::{Export, Layout, Picture, SIZE, file_name, place};
+use fi_app::cache::Stamp;
+use fi_app::export::{Export, Found, Layout, Picture, SIZE, file_name, place};
 use fi_model::{Headline, Integrity};
 use fi_text::{LOCALES, Texts};
 
@@ -41,10 +42,26 @@ fn examined(bytes: Vec<u8>) -> (Report, Spectrogram) {
     (report, picture)
 }
 
+fn found(path: &Path, report: &Arc<Report>) -> Found {
+    Found {
+        path: path.to_owned(),
+        report: Arc::clone(report),
+        is_kept: false,
+        stamp: Stamp::of(path),
+    }
+}
+
 const LEVELS: (f32, f32) = (-120.0, 0.0);
 
 fn draw(language: &str, (report, source): &(Report, Spectrogram)) -> Picture {
-    let layout = Layout::new(&Texts::new(language), "a.wav", report, source, LEVELS);
+    let layout = Layout::new(
+        &Texts::new(language),
+        "a.wav",
+        report,
+        false,
+        source,
+        LEVELS,
+    );
     layout.paint(source, LEVELS)
 }
 
@@ -63,7 +80,7 @@ fn a_tone_is_drawn_at_its_frequency() {
     let brightest = (top..bottom).max_by_key(|y| light(*y)).unwrap();
     // Half of 22 050 Hz: the middle.
     assert!(brightest.abs_diff((top + bottom) / 2) <= 3, "{brightest}");
-    let layout = Layout::new(&Texts::new("en-US"), "", &track.0, &track.1, LEVELS);
+    let layout = Layout::new(&Texts::new("en-US"), "", &track.0, false, &track.1, LEVELS);
     let marks: Vec<_> = layout.lines.iter().map(|line| &line.text).collect();
     assert!(marks.iter().any(|text| *text == "10 kHz"), "{marks:?}");
     assert!(marks.iter().any(|text| *text == "dBFS"), "{marks:?}");
@@ -93,7 +110,7 @@ fn every_text_is_inside_and_none_over_another() {
         let texts = Texts::new(locale.tag);
         for (report, source) in &kinds {
             for name in ["a.wav", "", "日本\n語 👂.flac", &long, &"W".repeat(400)] {
-                let layout = Layout::new(&texts, name, report, source, LEVELS);
+                let layout = Layout::new(&texts, name, report, false, source, LEVELS);
                 let lines = layout.lines.iter();
                 let said: Vec<_> = lines.map(|line| (line.place, &line.text)).collect();
                 let says = |text: &str| said.iter().any(|(_, t)| *t == text);
@@ -182,21 +199,15 @@ fn what_is_saved_is_the_report_or_the_picture() {
     std::fs::write(&path, tone(44_100, 2, 1_000.0, 0.5)).unwrap();
     let report = Arc::new(analyze(&path, &AtomicBool::new(false)).unwrap().unwrap());
     let texts = Texts::new("es-ES");
-    let track = Export::Track {
-        path: path.clone(),
-        report: Arc::clone(&report),
-    };
+    let found = found(&path, &report);
+    let track = Export::Track(found.clone(), None);
     assert_eq!(track.name(), "a.b.txt");
     let saved = track.save(&texts, &dir.path().join("out")).unwrap();
     assert_eq!(saved, dir.path().join("out.txt"));
     let written = std::fs::read_to_string(&saved).unwrap();
-    assert_eq!(written, texts.track_report("a.b.wav", &report));
+    assert_eq!(written, texts.track_report("a.b.wav", &report, false, None));
 
-    let picture = Export::Picture {
-        path: path.clone(),
-        report: Arc::clone(&report),
-        levels: LEVELS,
-    };
+    let picture = Export::Picture(found, LEVELS);
     assert_eq!(picture.name(), "a.b.png");
     let saved = picture.save(&texts, &dir.path().join("out")).unwrap();
     assert!(std::fs::read(saved).unwrap().starts_with(b"\x89PNG"));
@@ -224,11 +235,54 @@ fn a_link_is_replaced_and_not_what_it_leads_to() {
     let link = dir.path().join("a.txt");
     std::os::unix::fs::symlink(&audio, &link).unwrap();
     let report = Arc::new(analyze(&audio, &AtomicBool::new(false)).unwrap().unwrap());
-    let export = Export::Track {
-        path: audio.clone(),
-        report,
-    };
+    let export = Export::Track(found(&audio, &report), None);
     export.save(&Texts::new("en-US"), &link).unwrap();
     assert_eq!(std::fs::read(&audio).unwrap(), bytes);
     assert!(std::fs::read(&link).unwrap().starts_with(b"a.wav"));
+}
+
+#[test]
+fn a_picture_of_a_kept_result_says_so() {
+    let (report, source) = examined(tone(44_100, 2, 1_000.0, 0.1));
+    let texts = Texts::new("en-US");
+    let says = |is_kept| {
+        let layout = Layout::new(&texts, "a.wav", &report, is_kept, &source, LEVELS);
+        let mut lines = layout.lines.iter();
+        lines.any(|line| line.text.contains("the last time it was read"))
+    };
+    assert!(says(true) && !says(false));
+}
+
+#[test]
+fn a_picture_is_not_made_of_two_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.wav");
+    std::fs::write(&path, tone(44_100, 2, 1_000.0, 0.1)).unwrap();
+    let report = Arc::new(analyze(&path, &AtomicBool::new(false)).unwrap().unwrap());
+    let found = found(&path, &report);
+    std::fs::write(&path, tone(44_100, 2, 1_000.0, 1.0)).unwrap();
+    let texts = Texts::new("en-US");
+    let out = dir.path().join("out.png");
+    let why = Export::Picture(found, LEVELS)
+        .save(&texts, &out)
+        .unwrap_err();
+    assert!(why.contains("has changed"), "{why}");
+    assert!(!out.exists());
+}
+
+#[test]
+fn a_name_is_drawn_in_the_letters_that_the_window_has() {
+    let (report, source) = examined(tone(44_100, 1, 1_000.0, 0.1));
+    let texts = Texts::new("en-US");
+    // Two letters that are missing give the same box.
+    for (one, other) in [("Чжш", "Дбю"), ("Ωδη", "Σλπ")] {
+        let draw = |name| {
+            let layout = Layout::new(&texts, name, &report, false, &source, LEVELS);
+            let picture = layout.paint(&source, LEVELS);
+            let top = picture.rgb.chunks(SIZE[0] * 3).take(70);
+            top.map(|row| row.iter().map(|c| u64::from(*c)).sum::<u64>())
+                .collect::<Vec<_>>()
+        };
+        assert!(draw(one) != draw(other), "{one} {other}");
+    }
 }

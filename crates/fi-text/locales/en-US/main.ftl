@@ -132,6 +132,7 @@ error-multichannel-opus = Opus with more than two channels is not supported.
 error-no-audio = The file has no audio.
 error-malformed = The file is malformed: { $error }
 error-crashed = The file could not be analysed because of an error in the application.
+error-changed = The file has changed since it was analysed. Analyse it again.
 
 ## Headings of the explanation
 

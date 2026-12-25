@@ -16,6 +16,7 @@ fn main() {
         let analysed = |path: PathBuf| {
             let report = analyze(&path, &AtomicBool::new(false)).ok().flatten();
             AlbumTrack {
+                is_kept: false,
                 path,
                 report: report.map(Arc::new),
             }

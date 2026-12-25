@@ -36,10 +36,17 @@ impl Texts {
             .collect()
     }
 
-    /// Everything about a track. `name` is that of its file.
-    pub fn track_report(&self, name: &str, report: &Report) -> String {
+    /// Everything about a track, and what was found about its album. `name` is
+    /// that of its file. `is_kept` when the result is from another time.
+    pub fn track_report(
+        &self,
+        name: &str,
+        report: &Report,
+        is_kept: bool,
+        album: Option<&Album>,
+    ) -> String {
         let mut out = Vec::new();
-        self.track(name, report, &mut out);
+        self.track(name, report, is_kept, album, &mut out);
         self.signed(out)
     }
 
@@ -70,26 +77,46 @@ impl Texts {
         for track in &album.tracks {
             if let Some(report) = &track.report {
                 out.extend([String::new(), "-".repeat(60), String::new()]);
-                self.track(&name(track), report, &mut out);
+                self.track(&name(track), report, track.is_kept, None, &mut out);
             }
         }
         self.signed(out)
     }
 
-    fn track(&self, name: &str, report: &Report, out: &mut Vec<String>) {
+    fn track(
+        &self,
+        name: &str,
+        report: &Report,
+        is_kept: bool,
+        album: Option<&Album>,
+        out: &mut Vec<String>,
+    ) {
         let explanation = self.explain(report);
         out.extend([
             printable(name),
             printable(&self.format(&report.info)),
             String::new(),
             explanation.headline.clone(),
-            self.integrity(report),
+            self.integrity_line(report, is_kept),
         ]);
         out.extend(explanation.summary.iter().cloned());
+        let of_album = album.and_then(|album| {
+            let said = self.explain_album(album);
+            let mut lines = Vec::new();
+            if let Some(said) = said {
+                lines.push(said.headline);
+                lines.extend(said.lines);
+                lines.extend(said.notes);
+            }
+            lines.extend(self.album_mastering(album));
+            let heading = self.get("heading-album", &[]);
+            (!lines.is_empty()).then_some((heading, lines))
+        });
         let figures = self.figures(report).into_iter();
         let figures = figures.map(|(name, value)| format!("{name}: {value}"));
         let figures = (self.get("heading-figures", &[]), figures.collect());
-        for (heading, lines) in self.sections(&explanation).into_iter().chain([figures]) {
+        let sections = self.sections(&explanation).into_iter();
+        for (heading, lines) in sections.chain(of_album).chain([figures]) {
             out.extend([String::new(), heading]);
             out.extend(lines.iter().map(|line| format!("- {}", printable(line))));
         }

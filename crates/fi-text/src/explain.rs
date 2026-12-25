@@ -96,6 +96,16 @@ impl Texts {
         self.get(message, &[])
     }
 
+    /// The same as a sentence. `is_kept` when the file was read another time.
+    pub fn integrity_line(&self, report: &Report, is_kept: bool) -> String {
+        let message = if is_kept {
+            "app-integrity-kept"
+        } else {
+            "app-integrity"
+        };
+        self.get(message, &[("result", Text(self.integrity(report)))])
+    }
+
     pub fn error(&self, error: &OpenError) -> String {
         let with = |message, error: String| self.get(message, &[("error", Text(error))]);
         match error {
