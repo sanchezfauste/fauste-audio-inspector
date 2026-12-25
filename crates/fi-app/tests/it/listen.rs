@@ -103,7 +103,9 @@ fn a_blind_test_says_nothing_until_its_end() {
     let shelf = Arc::new(Shelf::default());
     let (_folder, mut window) = opened(&["a.wav"], &shelf);
     prepare(&mut window);
+    press(&mut window, "A");
     press(&mut window, "Start the blind test");
+    assert!(!shelf.is_playing(), "it starts in silence");
     for round in 1..=16 {
         assert!(says(&window, &format!("Round {round} of 16")));
         assert!(!says(&window, "You were right"));
