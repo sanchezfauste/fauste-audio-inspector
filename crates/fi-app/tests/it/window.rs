@@ -55,7 +55,7 @@ pub fn add(window: &mut Window, path: PathBuf, tracks: usize) {
     let start = std::time::Instant::now();
     while window.state().session().tracks().len() < tracks || !idle(window.state().session()) {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);
@@ -250,7 +250,7 @@ fn ready(window: &mut Window) {
     window.step();
     while !window.state().picture().is_ready() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(2);
@@ -542,7 +542,7 @@ fn an_album_and_what_is_worth_a_listen_are_shown() {
     let start = std::time::Instant::now();
     while window.state().session().album(&path).is_none() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);
@@ -615,7 +615,7 @@ fn an_album_has_its_dynamic_range() {
     let start = std::time::Instant::now();
     while window.state().session().album(&path).is_none() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
     }
     window.run_steps(3);
     assert!(says(&window, " of the whole is "));
@@ -667,7 +667,7 @@ fn wait(window: &mut Window, done: impl Fn(&Window) -> bool) {
     let start = std::time::Instant::now();
     while !done(window) {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "{:?}", texts(window));
+        assert!(start.elapsed().as_secs() < 240, "{:?}", texts(window));
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);

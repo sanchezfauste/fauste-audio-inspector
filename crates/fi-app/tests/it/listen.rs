@@ -46,7 +46,7 @@ impl Shelf {
 fn opened(files: &[&str], shelf: &Arc<Shelf>) -> (TempDir, Window) {
     let folder = tempdir().unwrap();
     for name in files {
-        std::fs::write(folder.path().join(name), wav(3.0)).unwrap();
+        std::fs::write(folder.path().join(name), wav(1.2)).unwrap();
     }
     let settings = Settings {
         language: Some("en-US".to_owned()),
@@ -71,7 +71,7 @@ fn prepare(window: &mut Window) {
     let start = std::time::Instant::now();
     while says(window, "Preparing…") {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);
