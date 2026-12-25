@@ -231,7 +231,7 @@ album-ends-unknown = AccurateRip deja fuera el primer y el último instante de u
 album-extra = { $paper } no dice nada de: { $tracks }.
 album-not-compared = No se han podido comparar con { $paper }: { $tracks }.
 album-cut = Merece una escucha
-album-cut-at-end = El sonido se corta de golpe al final de: { $tracks }. Pueden estar incompletas o estar hechas así.
+album-cut-at-end = El sonido se para de golpe al final de: { $tracks }. Pueden estar incompletas o estar hechas así.
 album-not-alike = No todas son iguales
 album-odd-format = No tienen el formato de las demás: { $tracks }.
 album-odd-rate = No tienen la frecuencia de muestreo de las demás: { $tracks }.
@@ -373,6 +373,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } de { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = coma flotante
 
@@ -396,7 +397,7 @@ term-checksum = suma de verificación
 term-checksum-help = Un número calculado a partir del audio al crear el archivo. Si el audio cambia, deja de coincidir.
 term-bits = bits
 term-bits-help = Con cuánta finura se guarda cada muestra. Un CD usa 16. Tener más solo reduce un ruido que ya es muy débil.
-term-master = máster|masterizarla
+term-master = máster|masterizarla|masterizó
 term-master-help = La versión final de una grabación, a partir de la que se hacen las copias.
 term-dynamics = rango dinámico
 term-dynamics-help = Cuánto sobresalen los picos sobre los pasajes más fuertes. Si es bajo, suena denso y uniforme; si es alto, la percusión y los ataques tienen más sitio. Ninguno es mejor por sí mismo.

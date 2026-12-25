@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use fi_analysis::{Report, Spectrogram, analyze, spectrogram};
 use fi_app::cache::Stamp;
 use fi_app::export::{Export, Found, Layout, Picture, SIZE, file_name, place};
+use fi_app::ui::theme;
 use fi_model::{Headline, Integrity};
 use fi_text::{LOCALES, Texts};
 
@@ -239,6 +240,21 @@ fn a_link_is_replaced_and_not_what_it_leads_to() {
     export.save(&Texts::new("en-US"), &link).unwrap();
     assert_eq!(std::fs::read(&audio).unwrap(), bytes);
     assert!(std::fs::read(&link).unwrap().starts_with(b"a.wav"));
+}
+
+#[test]
+fn the_font_has_every_letter() {
+    use ab_glyph::Font;
+    for bytes in [theme::INTER_400, theme::INTER_600] {
+        let font = ab_glyph::FontRef::try_from_slice(bytes).unwrap();
+        for locale in LOCALES {
+            let texts = locale.source.lines().chain([locale.name]);
+            for c in texts.flat_map(str::chars) {
+                let is_there = font.glyph_id(c) != ab_glyph::GlyphId(0);
+                assert!(is_there, "{}: {c:?}", locale.tag);
+            }
+        }
+    }
 }
 
 #[test]

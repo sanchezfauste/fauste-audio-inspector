@@ -86,6 +86,15 @@ ordenador: la lista, con las rutas de lo que has añadido; los resultados, sin
 ningún nombre; y un registro de los últimos siete días con las rutas de los archivos que no se han
 podido analizar. Nunca se envía nada.
 
+### Idiomas
+
+La ventana, la orden y lo que guardan hablan alemán, catalán, español, euskera,
+francés, gallego, inglés, italiano, neerlandés, polaco y portugués. Siguen el
+idioma de tu sistema si no eliges otro. Todos menos el español y el inglés los ha
+escrito una máquina, y ningún hablante nativo los ha leído todavía. Si un texto
+está mal o suena raro,
+[avísanos](https://github.com/sanchezfauste/fauste-audio-inspector/issues).
+
 ### Como orden
 
 ```sh

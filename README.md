@@ -98,7 +98,7 @@ cargo run --release -p fi-app      # the window
 | [`fi-dsp`](crates/fi-dsp) | Windows, spectra, the transforms of lossy codecs at any alignment, and the checksums of rips |
 | [`fi-analysis`](crates/fi-analysis) | The detectors, and the analysis of a file in one pass |
 | [`fi-album`](crates/fi-album) | Reads the rip logs and checksums next to an album and compares them with its audio |
-| [`fi-text`](crates/fi-text) | Explains results in plain words, in English and Spanish |
+| [`fi-text`](crates/fi-text) | Explains results in plain words, in eleven languages |
 | [`fi-cli`](crates/fi-cli) | The command `fauste-inspect` |
 | [`fi-app`](crates/fi-app) | The window, `fauste-audio-inspector` |
 | [`fi-calibration`](crates/fi-calibration) | Developer tool: measures the detectors on reference recordings |
@@ -144,7 +144,7 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | done |
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | done |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | built |
-| 5. Version 1.0 | PNG and text export, installers, website and guide, more languages | in progress |
+| 5. Version 1.0 | PNG and text export (built), eleven languages (built), installers, website and guide | in progress |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | planned |
 
 There will be no release until the detectors have also been measured on several

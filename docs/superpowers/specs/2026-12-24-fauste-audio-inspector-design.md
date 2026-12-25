@@ -45,7 +45,7 @@ It is a sibling of [Fauste Player](https://github.com/sanchezfauste/fauste-playe
 
 Code, identifiers, comments, docs, specs, plans and commit messages are in **English**. The maintainer is answered in the language they write in.
 
-UI and command-line strings are Fluent messages: `locales/en-US/main.ftl` is the source and `es-ES` is written with every change. Both ship in Phase 1; the other nine languages of Fauste Player arrive in Phase 5. A test fails if a locale lacks a key or uses an unknown one.
+UI and command-line strings are Fluent messages: `locales/en-US/main.ftl` is the source and every other language is written with every change. Spanish ships in Phase 1; the other nine languages of Fauste Player arrive in Phase 5. A test fails if a locale lacks a key or uses an unknown one.
 
 ### 1.2 Product names
 

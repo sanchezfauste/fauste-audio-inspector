@@ -7,6 +7,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use fi_app::export::{Export, Found};
 use fi_app::settings::Settings;
 use fi_app::ui::{Files, InspectorApp, theme};
+use fi_text::LOCALES;
 use tempfile::{TempDir, tempdir};
 
 use crate::support::{idle, light_wav, wav};
@@ -624,7 +625,7 @@ fn an_album_has_its_dynamic_range() {
 fn everything_fits_in_the_smallest_window() {
     let (_dir, path) = folder(&[], 0.0);
     std::fs::write(path.join("a.wav"), light_wav(6.0)).unwrap();
-    for language in ["en-US", "es-ES"] {
+    for language in LOCALES.iter().map(|locale| locale.tag) {
         let mut window = window(language);
         window.set_size(egui::vec2(720.0, 480.0));
         add(&mut window, path.clone(), 1);
