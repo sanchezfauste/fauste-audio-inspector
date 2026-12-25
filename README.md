@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="packaging/icons/128.png" alt="Fauste Audio Inspector icon" width="128" height="128">
+</p>
+
 <h1 align="center">Fauste Audio Inspector</h1>
 
 <p align="center"><strong>Is this lossless file really lossless? See the evidence, explained in plain language.</strong></p>
@@ -9,9 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/technical/README.md"><strong>Technical documentation</strong></a>
+  <a href="https://sanchezfauste.com/fauste-audio-inspector/"><strong>Website</strong></a>
   &middot;
-  <a href="docs/superpowers/specs/2026-12-24-fauste-audio-inspector-design.md"><strong>Design spec</strong></a>
+  <a href="https://sanchezfauste.com/fauste-audio-inspector/guide/"><strong>User guide</strong></a>
+  &middot;
+  <a href="#build-from-source"><strong>Build from source</strong></a>
 </p>
 
 **Fauste Audio Inspector** is a desktop application for Linux, Windows and
@@ -21,22 +27,28 @@ and are not audio engineers: first the result and the reasons for it, then
 the graphs and the figures. Everything runs on your computer, and your files
 are never modified.
 
+The user guide is in English, with AI translations into Català, Deutsch, Español, Euskara, Français, Galego, Italiano, Nederlands, Polski and Português.
+
 > **In development: there is nothing to install yet.** Built from source, the
 > window and the command `fauste-inspect` already say whether files are damaged,
 > whether they show a lossy origin and how they were mastered. The detectors have been
 > [measured](docs/technical/calibration.md) on recordings by one artist only;
 > see the [Roadmap](#roadmap).
 
-> **Built with AI assistance, provided as is.** Fauste Audio Inspector and
-> its documentation were developed with substantial help from AI tools. It
-> comes without any warranty and you use it at your own risk: see the
-> [Disclaimer](#disclaimer).
+> **Built with AI assistance, provided as is.** Fauste Audio Inspector, its
+> documentation and its translations were developed with substantial help from
+> AI tools. It comes without any warranty and you use it at your own risk: see
+> the [Disclaimer](#disclaimer).
+
+![Main screen](docs/images/main-screen.png)
+
+The album in the picture does not exist: its sound was computed for it.
 
 ## Contents
 
-[What it will tell you](#what-it-will-tell-you) · [Formats](#formats) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Sibling projects](#sibling-projects) · [Working with AI agents](#working-with-ai-agents) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
+[Features](#features) · [Platform support](#platform-support) · [Install](#install) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Sibling projects](#sibling-projects) · [Working with AI agents](#working-with-ai-agents) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
 
-## What it will tell you
+## Features
 
 - **Where the audio comes from:** whether a lossless file shows traces of an
   MP3, an AAC or another lossy source, of a lower sample rate, or of fewer
@@ -55,13 +67,34 @@ are never modified.
   clipping and more, as concrete findings with their time, never as a single
   score.
 - **Whether you hear the difference:** a passage of a track next to its own MP3,
-  or next to another edition, and a blind test that counts.
+  or next to another edition, and a blind test that counts. See
+  [Comparing by ear](docs/user/compare-by-ear.md).
+- **The pictures:** a spectrogram that marks where the evidence is, the loudness
+  along the track and its average spectrum. Results are saved as a text report
+  or as a picture.
+- **Your collection:** whole folders at once, a list that is there the next
+  time, results that are kept until a file changes, and filters for what needs
+  attention.
+- **The command `fauste-inspect`:** the same results in a terminal, with exit
+  codes for scripts.
+- **Eleven languages**, a window that works with the keyboard alone, and names
+  for screen readers.
 
 It never shows a "probability of being fake". That depends on how common
 fakes are among your own files, which no program can know. It shows what it
 measured, and how the same result behaved on recordings of proven origin.
 
-## Formats
+## Platform support
+
+| OS | Systems | Listening |
+|---|---|---|
+| Linux (x86-64, ARM64) | glibc 2.35 or newer (2022); X11, or Wayland through XWayland | ALSA |
+| Windows 10/11 (x86-64) | OpenGL 2 or newer | WASAPI |
+| macOS (Intel, Apple silicon) | | Core Audio |
+
+A sound device is only needed for comparing by ear.
+
+### Formats
 
 FLAC, ALAC, WAV, AIFF, CAF, WavPack, Monkey's Audio and DSD (DSF and DSDIFF);
 MP3, AAC (M4A), Ogg Vorbis and Opus are also read, to say what they are. Only
@@ -70,25 +103,66 @@ can be called intact: for the others the answer is "damaged" or "cannot be
 verified". WavPack in hybrid mode, or with more than two channels, Monkey's Audio
 with floating-point samples, and DSD compressed with DST are not supported.
 
+## Install
+
+There is no release yet. When there is one, its packages will be in
+[Releases](https://github.com/sanchezfauste/fauste-audio-inspector/releases),
+each with a `.sha256` next to it:
+
+| Platform | Packages |
+|---|---|
+| Debian, Ubuntu | `fauste-audio-inspector-<version>-x86_64.deb` / `-aarch64.deb`: `sudo apt install ./fauste-audio-inspector-*.deb` |
+| Fedora, openSUSE | `fauste-audio-inspector-<version>-x86_64.rpm` / `-aarch64.rpm`: `sudo dnf install ./fauste-audio-inspector-*.rpm` |
+| Any Linux | `fauste-audio-inspector-<version>-x86_64.AppImage` / `-aarch64.AppImage` |
+| Windows | `fauste-audio-inspector-<version>-x86_64.msi` |
+| macOS | `fauste-audio-inspector-<version>-macos-universal.dmg` (Apple silicon and Intel) |
+| All | Portable archives (`.tar.gz`, `.zip`) per target |
+
+See the [getting started guide](docs/user/getting-started.md) for installing,
+updating and removing each one, and for the first start of unsigned programs on
+macOS and Windows.
+
 ## Build from source
 
-The toolchain is pinned in `rust-toolchain.toml` (Rust 1.98.1, edition
-2024). Install [rustup](https://rustup.rs); it picks the right version by
-itself. No system package is needed besides a C compiler and, on Linux, the
-headers of ALSA:
+The toolchain is pinned in `rust-toolchain.toml` (Rust 1.98.1, edition 2024).
+Install [rustup](https://rustup.rs); it picks the right version by itself.
 
-- **Linux:** `sudo apt install build-essential libasound2-dev` (Debian,
-  Ubuntu) or the equivalent;
-- **Windows:** the Visual Studio Build Tools with the *Desktop development
-  with C++* workload;
-- **macOS:** `xcode-select --install`.
+### Linux
+
+| Distribution | Packages |
+|---|---|
+| Debian, Ubuntu | `sudo apt install build-essential pkg-config libasound2-dev` |
+| Fedora | `sudo dnf install gcc pkgconf-pkg-config alsa-lib-devel` |
+| Arch | `sudo pacman -S base-devel pkgconf alsa-lib` |
+
+The window system libraries (X11 or Wayland, `libxkbcommon`, OpenGL) are loaded
+at run time. Any desktop has them. Minimal systems may need
+`libxkbcommon-x11-0` and `libgl1` (or their equivalents).
+
+### Windows
+
+Install the **Visual Studio Build Tools** with the *Desktop development with
+C++* workload (MSVC and the Windows SDK), then rustup. Use the default
+`x86_64-pc-windows-msvc` toolchain.
+
+### macOS
+
+```sh
+xcode-select --install
+```
+
+### Build and run
 
 ```sh
 git clone https://github.com/sanchezfauste/fauste-audio-inspector.git
 cd fauste-audio-inspector
-cargo test --workspace
-cargo run --release -p fi-app      # the window
+cargo run --release -p fi-app                          # the window
+cargo run --release -p fi-cli -- <files or folders>    # the command
 ```
+
+`FAUSTE_INSPECTOR_HOME` keeps every file of the application in one folder
+(portable mode). Without it, the locations of the system are used; see
+[Data and privacy](docs/user/data-and-privacy.md).
 
 ## Develop
 
@@ -140,6 +214,32 @@ Each plan is executed task by task with test-driven development, reviewed by
 a fresh reviewer, and reaches `master` through a pull request once CI is
 green on every OS. Deviations and decisions are recorded as rulings.
 
+In short:
+
+- a file is read once, exactly as it is stored, and every detector sees it in
+  that one pass;
+- the detectors only measure; **pure rules** decide what the measurements mean,
+  with a test for each rule;
+- the thresholds come from recordings of known origin, never from settings;
+- the texts are made from the result in one place, so that the window, the
+  command and the reports say the same;
+- the window hands all work to other threads and never waits for it.
+
+Details are in the [technical documentation](docs/technical/README.md).
+
+## Versioning and releases
+
+- [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+  (`feat(analysis): …`, `fix(app): …`, `docs: …`).
+- [release-please](https://github.com/googleapis/release-please) will keep a
+  release PR that bumps the version and writes the changelog. It is switched
+  off until the [condition for the first release](docs/technical/release-process.md)
+  is met.
+- Merging the release PR will tag `vX.Y.Z`, publish the GitHub release, and
+  attach packages for Linux (x86-64, ARM64), Windows (x86-64) and macOS (Intel,
+  Apple silicon), with checksums and third-party licence notices.
+
 ## Roadmap
 
 | Phase | Content | Status |
@@ -148,8 +248,9 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | done |
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | done |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | built |
-| 5. Version 1.0 | PNG and text export (built), eleven languages (built), installers (built), website and guide (built) | built |
+| 5. Version 1.0 | PNG and text export, eleven languages, installers | built; not released |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | built |
+| 7. Website and guide | Website on GitHub Pages with the downloads, privacy policy and user guide online (mdBook) in every interface language with AI translations, screenshots of every part from a scripted scene | built |
 
 There will be no release until the detectors have also been measured on several
 artists, with classical, jazz, acoustic or vocal, electronic and pre-1980 recordings of
@@ -158,7 +259,9 @@ proven origin. See the
 
 ## Documentation
 
-- [User guide](docs/user/README.md), in English and Spanish
+- [Website](https://sanchezfauste.com/fauste-audio-inspector/) and the [user guide online](https://sanchezfauste.com/fauste-audio-inspector/guide/)
+- [User guide](docs/user/README.md) (the source of the online guide, which is also
+  available in ten other languages, translated with AI)
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-audio-inspector-design.md) and [implementation plans](docs/superpowers/plans)
 
@@ -205,12 +308,15 @@ suspicious is the most useful report there is.
 ## Security
 
 See [SECURITY.md](SECURITY.md). The application makes no network connections
-and sends no telemetry.
+and sends no telemetry; the
+[privacy policy](https://sanchezfauste.com/fauste-audio-inspector/privacy.html)
+(`site/privacy.html`, with its texts in `site/locales`) says so.
 
 ## Disclaimer
 
-Fauste Audio Inspector and its documentation were developed with substantial
-help from AI tools and may contain errors.
+Fauste Audio Inspector, its documentation and all its interface texts and
+translations (English and Spanish included) were developed with substantial help
+from AI tools and may contain errors.
 
 **A result is evidence, not proof.** The application describes what a signal
 looks like; it cannot know who made a file, or why. Genuine recordings can
@@ -242,5 +348,16 @@ credits to users):
 
 > [Fauste Audio Inspector](https://github.com/sanchezfauste/fauste-audio-inspector) by Marc Sánchez Fauste
 
-The name and the logo may be used freely. Third-party Rust libraries keep
-their own licences.
+A modified version may present it as "Based on Fauste Audio Inspector by Marc
+Sánchez Fauste".
+
+The name and the logo may be used freely.
+
+Bundled third-party components keep their own licences:
+
+- the Inter font: SIL Open Font License 1.1,
+  [`OFL.txt`](crates/fi-app/assets/fonts/OFL.txt);
+- the Phosphor icons: MIT,
+  [`Phosphor-MIT.txt`](crates/fi-app/assets/licenses/Phosphor-MIT.txt);
+- every library, LAME included: listed in `licenses/THIRD-PARTY.html` inside
+  each release archive.

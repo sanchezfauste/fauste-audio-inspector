@@ -105,6 +105,9 @@ impl Texts {
             RipVerdict::Differs | RipVerdict::OtherAudio if of_files => {
                 self.get("album-files-differ-line", &[name, differing])
             }
+            RipVerdict::Differs if matched == 0 => {
+                self.get("album-differs-line", &[name, differing])
+            }
             RipVerdict::Differs => format!(
                 "{} {}",
                 self.get("album-differs-line", &[name, differing]),

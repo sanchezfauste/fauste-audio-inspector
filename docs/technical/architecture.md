@@ -73,36 +73,4 @@ person is asked about differs between them.
 To try it without a sound, point `ALSA_CONFIG_PATH` to a file whose
 `pcm.!default` writes to disk.
 
-## The window
-
-- **`session`** holds the tracks and hands them to the job pool. It knows
-  nothing of egui. A thread walks the folders; results come back through a
-  channel that `update` empties once a frame and never waits for.
-- **`ui`** only shows what the session holds. Whatever may wait (dialogs,
-  spectrograms, saving, opening a link) runs in a thread of its own.
-- **Spectrograms** are computed when a track is chosen: at most 1024 columns
-  for the whole track, and again for the part on show once a zoom has been
-  still for 150 ms. A newer request cancels the older. They are not kept.
-- **`library` and `cache`.** The list is made again from what was added
-  (`list.bin`) and from what its folders hold now, less what was taken off. The
-  threads of the pool ask the cache first: one file for each file of audio,
-  named by the MD5 of its path, that counts while the size, the time and
-  `REPORT_VERSION` are the same. Damaged files and those changed within the
-  last 3 s are not kept, nor is anything of the albums. Both kinds of file end in
-  their own MD5 (`store`). `cargo run --release -p fi-app --example large`
-  measures it: 10,000 tracks come back in 0.2 s (8 cores, SSD).
-- **`export`** writes reports (`fi_text::report`, the sections of the command)
-  and pictures of 1600 × 900, drawn without egui: `Layout` places the texts and
-  `paint` makes the points. `export::place` always gives the ending `.txt` or
-  `.png`, so that no choice is a file of audio, and `store::replace` puts a whole
-  file in its place. `cargo run --release -p fi-app --example picture` saves one
-  without a window.
-- **`filter`** says which tracks are on show. They are picked again only when
-  the filter or `Session::revision` changes.
-- **Files of its own.** `settings.toml`, `list.bin`, `window.ron` (size and place of the
-  window) and `logs/` (one file a day, seven kept) live in the local data
-  folder of the user, or in `FAUSTE_INSPECTOR_HOME`. The results are in the cache folder of the user, or in `cache/` there. A setting that cannot be
-  read is its default. Logs hold the paths of files that could not be analysed.
-- **Linux.** On a Wayland desktop the window goes through XWayland where there
-  is one, because winit receives no dropped files on Wayland. Letters that
-  Inter lacks come from the fonts of the system.
+The window has [a page of its own](ui.md), and so do [the files it keeps](persistence.md).

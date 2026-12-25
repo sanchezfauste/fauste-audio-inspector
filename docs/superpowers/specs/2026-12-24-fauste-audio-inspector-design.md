@@ -368,6 +368,7 @@ The same as Fauste Player: superpowers skills, plans in `docs/superpowers/plans/
 | **4. Library and DSD** | Library view with cache; DSD spectrogram and signs of PCM origin; WavPack, Monkey's Audio, Opus | A large collection reopens without being analysed again |
 | **5. 1.0** | PNG export and text report, installers, website and guide, remaining languages | **Version 1.0** |
 | **6. 1.1** | Blind ABX test, lossy simulator ([design](2026-12-25-phase6-listening-design.md)) | |
+| **7. Website and guide** | The website, the guide and the README made as those of Fauste Player ([design](2026-12-25-phase7-sibling-site-design.md)) | The site is live in every language of the window |
 | **Later** | Comparing editions, probable origin, JSON and custom rules, watched folders, Fauste Player integration | |
 
 Phase 1 is split into plans in this order: foundation and decoding; detectors and rules; calibration; command line and texts; window.

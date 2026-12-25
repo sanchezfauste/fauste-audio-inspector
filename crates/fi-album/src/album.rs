@@ -230,7 +230,7 @@ fn check_files(
         };
         let mut answers = Vec::new();
         for (_, hash) in sums {
-            answers.push(hashes.is_same(&track.path, *hash, cancel)?);
+            answers.push(hashes.is_same(track, *hash, cancel)?);
         }
         if answers.contains(&Some(true)) {
             result.matched.push(at);
@@ -242,11 +242,20 @@ fn check_files(
             result.not_compared.push(at);
         }
     }
+    // A list of damaged files is still theirs.
+    let states = |at: &usize| {
+        let track = tracks.get(*at)?;
+        let stated = audio_md5(&track.path)?;
+        let sums = by_name.get(&name_of(&track.path))?;
+        let is_stated = |hash: &FileHash| matches!(hash, FileHash::AudioMd5(sum) if *sum == stated);
+        Some(sums.iter().any(|(_, hash)| is_stated(hash)))
+    };
+    let is_theirs = result.differing.iter().any(|at| states(at) == Some(true));
     result.verdict = match (result.matched.is_empty(), result.differing.is_empty()) {
         (true, true) => RipVerdict::NothingToCompare,
         (_, true) => RipVerdict::Matches,
-        (true, false) => RipVerdict::OtherAudio,
-        (false, false) => RipVerdict::Differs,
+        (true, false) if !is_theirs => RipVerdict::OtherAudio,
+        (_, false) => RipVerdict::Differs,
     };
     Some(result)
 }
@@ -265,12 +274,13 @@ impl Hashes {
     /// that cannot be compared.
     fn is_same(
         &mut self,
-        path: &Path,
+        track: &AlbumTrack,
         hash: FileHash,
         cancel: &AtomicBool,
     ) -> Option<Option<bool>> {
+        let path = track.path.as_path();
         if let FileHash::AudioMd5(wanted) = hash {
-            return Some(audio_md5(path).map(|md5| md5 == wanted));
+            return Some(is_audio_same(track, wanted));
         }
         let sums = match self.0.get(path) {
             Some(sums) => *sums,
@@ -311,7 +321,20 @@ fn file_sums(path: &Path, cancel: &AtomicBool) -> Option<Option<([u8; 16], u32)>
     }
 }
 
-/// The MD5 that a FLAC states for its audio. The analysis has checked it.
+/// Whether the audio of a FLAC is that of a sum. The one that the file states
+/// says so only when the analysis found the audio to be what it states.
+fn is_audio_same(track: &AlbumTrack, wanted: [u8; 16]) -> Option<bool> {
+    if audio_md5(&track.path)? != wanted {
+        return Some(false);
+    }
+    match track.report.as_ref()?.integrity {
+        Integrity::Intact => Some(true),
+        Integrity::Damaged => Some(false),
+        Integrity::CannotBeVerified => None,
+    }
+}
+
+/// The MD5 that a FLAC states for its audio.
 fn audio_md5(path: &Path) -> Option<[u8; 16]> {
     let mut start = [0; 42];
     std::fs::File::open(path)

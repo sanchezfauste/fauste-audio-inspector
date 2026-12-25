@@ -206,7 +206,7 @@ album-files-match-line = { $count ->
    *[other] { $paper }: os { $count } ficheiros que nomeia são exatamente os que regista.
 }
 album-differs = Diferente do que foi registado
-album-differs-note = Também o explicam uma mudança de volume, um silêncio aparado, outra prensagem do disco ou um registo trazido de outra cópia.
+album-differs-note = Também o explicam um ficheiro danificado, uma mudança de volume, um silêncio aparado, outra prensagem do disco ou um registo trazido de outra cópia.
 album-differs-line = { $paper }: o áudio não é o que regista em: { $tracks }.
 album-differs-rest = { $count ->
     [one] Noutra faixa é.

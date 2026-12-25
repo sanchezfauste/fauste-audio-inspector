@@ -1,22 +1,155 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ index.title }}</title>
+<meta name="description" content="{{ attr:index.description }}">
 <meta name="color-scheme" content="dark">
-<title>Fauste Audio Inspector</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script>
-// The first of the visitor's languages that there is; nothing is kept.
-const known = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag === "es" || tag === "en");
-location.replace(known === "es" ? "es/" : "en/");
-</script>
+<link rel="icon" href="{{ root }}favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ root }}style.css">
+{{ alternates }}
 </head>
 <body>
-<main class="hero">
-  <h1>Fauste Audio Inspector</h1>
-  <p class="actions"><a class="button" href="en/">English</a> <a class="button" href="es/" lang="es">Español</a></p>
+<header class="top">
+  <a class="brand" href="./"><img src="{{ root }}favicon.svg" alt="" width="28" height="28"> Fauste Audio Inspector</a>
+  <nav aria-label="{{ attr:common.nav }}">
+    <a href="#download">{{ common.nav-download }}</a>
+    <a href="{{ guide }}">{{ common.nav-guide }}</a>
+    <a href="https://github.com/sanchezfauste/fauste-audio-inspector">{{ common.nav-source }}</a>
+    {{ menu }}
+  </nav>
+</header>
+
+<main>
+  {{ notice }}
+  <section class="hero">
+    <h1>Fauste Audio Inspector</h1>
+    <p class="pitch">{{ index.pitch }}</p>
+    <p class="cta">
+      <a class="button" href="#download">{{ index.cta-download }} <span data-version></span></a>
+      <a class="button secondary" href="{{ guide }}">{{ index.cta-guide }}</a>
+    </p>
+    <img class="shot" src="{{ shot }}" width="1920" height="1200"
+         alt="{{ attr:index.shot-alt }}">
+    <p class="caption">{{ index.shot-caption }}</p>
+  </section>
+
+  <section aria-labelledby="features">
+    <h2 id="features">{{ index.features }}</h2>
+    <ul class="features">
+      <li><h3>{{ index.origin-title }}</h3>
+        <p>{{ index.origin }}</p></li>
+      <li><h3>{{ index.intact-title }}</h3>
+        <p>{{ index.intact }}</p></li>
+      <li><h3>{{ index.albums-title }}</h3>
+        <p>{{ index.albums }}</p></li>
+      <li><h3>{{ index.mastering-title }}</h3>
+        <p>{{ index.mastering }}</p></li>
+      <li><h3>{{ index.evidence-title }}</h3>
+        <p>{{ index.evidence }}</p></li>
+      <li><h3>{{ index.see-title }}</h3>
+        <p>{{ index.see }}</p></li>
+      <li><h3>{{ index.ear-title }}</h3>
+        <p>{{ index.ear }}</p></li>
+      <li><h3>{{ index.private-title }}</h3>
+        <p>{{ index.private }}</p></li>
+      <li><h3>{{ index.languages-title }}</h3>
+        <p>{{ index.languages }}</p></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limits">
+    <h2 id="limits">{{ index.limits }}</h2>
+    <ul class="limits">
+      <li>{{ index.limit-proof }}</li>
+      <li>{{ index.limit-quality }}</li>
+      <li>{{ index.limit-taste }}</li>
+      <li>{{ index.limit-tested }}</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="download" class="downloads">
+    <h2 id="download">{{ index.download }} <span class="version" data-version></span></h2>
+    <div data-unreleased>
+    <p>{{ index.none-yet }}
+    <a href="https://github.com/sanchezfauste/fauste-audio-inspector#build-from-source">{{ index.none-yet-link }}</a>{{ index.none-yet-after }}</p>
+    <!-- /unreleased --></div>
+    <div data-released>
+    <p>{{ index.download-intro }}</p>
+
+    <div id="tabs" data-tablist-label="{{ attr:index.os-tabs }}">
+      <section id="dl-windows" data-os="windows" aria-labelledby="h-windows">
+        <h3 id="h-windows">Windows</h3>
+        <p>{{ index.windows-systems }}</p>
+        <ul class="files">
+          <li data-row><a data-asset="-x86_64\.msi$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.windows-msi }}</a></li>
+          <li data-row><a data-asset="-pc-windows-msvc\.zip$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.windows-zip }}</a></li>
+        </ul>
+        <p><a href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.all-files }}</a></p>
+      </section>
+
+      <section id="dl-macos" data-os="macos" aria-labelledby="h-macos">
+        <h3 id="h-macos">macOS</h3>
+        <p>{{ index.macos-systems }}</p>
+        <ul class="files">
+          <li data-row><a data-asset="-macos-universal\.dmg$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.macos-dmg }}</a></li>
+          <li data-row><a data-asset="-x86_64-apple-darwin\.tar\.gz$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.macos-intel }}</a></li>
+          <li data-row><a data-asset="-aarch64-apple-darwin\.tar\.gz$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.macos-arm }}</a></li>
+        </ul>
+        <p><a href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.all-files }}</a></p>
+      </section>
+
+      <section id="dl-linux" data-os="linux" aria-labelledby="h-linux">
+        <h3 id="h-linux">Linux</h3>
+        <p>{{ index.linux-systems }}</p>
+        <div class="table-wrap" role="region" tabindex="0" aria-labelledby="h-linux">
+        <table>
+          <thead>
+            <tr><th scope="col">{{ index.architecture }}</th><th scope="col">.deb</th><th scope="col">.rpm</th><th scope="col">AppImage</th><th scope="col">.tar.gz</th></tr>
+          </thead>
+          <tbody>
+            <tr data-row>
+              <th scope="row">x86_64</th>
+              <td><a data-asset="-x86_64\.deb$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.deb</a></td>
+              <td><a data-asset="-x86_64\.rpm$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.rpm</a></td>
+              <td><a data-asset="-x86_64\.AppImage$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">AppImage</a></td>
+              <td><a data-asset="-x86_64-unknown-linux-gnu\.tar\.gz$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.tar.gz</a></td>
+            </tr>
+            <tr data-row>
+              <th scope="row">aarch64</th>
+              <td><a data-asset="-aarch64\.deb$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.deb</a></td>
+              <td><a data-asset="-aarch64\.rpm$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.rpm</a></td>
+              <td><a data-asset="-aarch64\.AppImage$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">AppImage</a></td>
+              <td><a data-asset="-aarch64-unknown-linux-gnu\.tar\.gz$" href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">.tar.gz</a></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+        <p><a href="https://github.com/sanchezfauste/fauste-audio-inspector/releases/latest">{{ index.all-files }}</a></p>
+      </section>
+    </div>
+
+    <p>{{ index.getting-started-before }}
+    <a href="{{ guide }}getting-started.html">{{ index.getting-started-link }}</a>{{ index.getting-started-after }}</p>
+    <!-- /released --></div>
+  </section>
 </main>
+
+<footer>
+  <p><a href="{{ guide }}" title="{{ attr:other-languages }}">{{ common.nav-guide }}</a>
+  {{ index.footer-guide-languages }} ·
+  <a href="https://github.com/sanchezfauste/fauste-audio-inspector">{{ common.footer-repository }}</a> ·
+  <a href="https://github.com/sanchezfauste/fauste-audio-inspector/releases">{{ common.footer-releases }}</a> ·
+  <a href="https://github.com/sanchezfauste/fauste-audio-inspector/blob/master/LICENSE">{{ common.footer-licence }}</a> ·
+  <a href="https://github.com/sanchezfauste/fauste-audio-inspector#disclaimer">{{ common.footer-disclaimer }}</a> ·
+  <a href="privacy.html">{{ common.footer-privacy }}</a></p>
+  <p>{{ common.siblings }}
+  <a href="https://sanchezfauste.com/fauste-player/">Fauste Player</a> ·
+  <a href="https://github.com/sanchezfauste/fauste-keys">Fauste Keys</a></p>
+</footer>
+<script src="{{ root }}site-language.js"></script>
+<script src="{{ root }}landing-language.js"></script>
+<script src="{{ root }}download.js"></script>
 </body>
 </html>

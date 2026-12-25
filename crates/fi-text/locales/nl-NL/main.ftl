@@ -206,7 +206,7 @@ album-files-match-line = { $count ->
    *[other] { $paper }: de { $count } genoemde bestanden zijn precies de vastgelegde.
 }
 album-differs = Wijkt af van wat is vastgelegd
-album-differs-note = Een ander volume, een ingekorte stilte, een andere persing van de schijf of een logboek van een andere kopie verklaren het ook.
+album-differs-note = Een beschadigd bestand, een ander volume, een ingekorte stilte, een andere persing van de schijf of een logboek van een andere kopie verklaren het ook.
 album-differs-line = { $paper }: de audio is niet wat erin staat bij: { $tracks }.
 album-differs-rest = { $count ->
     [one] Bij één ander nummer wel.

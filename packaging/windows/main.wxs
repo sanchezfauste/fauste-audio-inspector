@@ -47,14 +47,6 @@
                             <File Id='notice' Name='NOTICE' Source='$(var.Stage)\NOTICE'/>
                             <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='notice' Type='integer' Value='1' KeyPath='yes'/>
                         </Component>
-                        <Component Id='guideen' Guid='DE930C21-FD5F-4441-99B4-B2F02A0B9857'>
-                            <File Id='guideen' Name='guide.en.md' Source='$(var.Stage)\guide.en.md'/>
-                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='guideen' Type='integer' Value='1' KeyPath='yes'/>
-                        </Component>
-                        <Component Id='guidees' Guid='A399F77A-6EB3-4737-A92D-44C527F6AB96'>
-                            <File Id='guidees' Name='guide.es.md' Source='$(var.Stage)\guide.es.md'/>
-                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='guidees' Type='integer' Value='1' KeyPath='yes'/>
-                        </Component>
                         <Component Id='icon' Guid='34BBDF07-6FC8-4C59-8A35-9ED69829A1E4'>
                             <File Id='icon' Name='icon.ico' Source='$(var.Packaging)\icons\icon.ico'/>
                             <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='icon' Type='integer' Value='1' KeyPath='yes'/>
@@ -145,8 +137,6 @@
             <ComponentRef Id='command'/>
             <ComponentRef Id='license'/>
             <ComponentRef Id='notice'/>
-            <ComponentRef Id='guideen'/>
-            <ComponentRef Id='guidees'/>
             <ComponentRef Id='icon'/>
             <ComponentRef Id='folders'/>
             <ComponentRef Id='thirdparty'/>

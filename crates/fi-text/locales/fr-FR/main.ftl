@@ -206,7 +206,7 @@ album-files-match-line = { $count ->
    *[other] { $paper } : les { $count } fichiers qu’il nomme sont exactement ceux qu’il consigne.
 }
 album-differs = Diffère de ce qui a été consigné
-album-differs-note = Un changement de volume, un silence rogné, un autre pressage du disque ou un journal venu d’une autre copie l’expliquent aussi.
+album-differs-note = Un fichier endommagé, un changement de volume, un silence rogné, un autre pressage du disque ou un journal venu d’une autre copie l’expliquent aussi.
 album-differs-line = { $paper } : l’audio n’est pas ce qu’il consigne dans : { $tracks }.
 album-differs-rest = { $count ->
     [1] Dans une autre piste, il l’est.

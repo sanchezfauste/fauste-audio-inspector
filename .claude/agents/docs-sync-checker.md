@@ -17,11 +17,15 @@ changes or removes, find every place that describes it and check that it now
 says the same:
 
 - `README.md` (status, formats, workspace table, commands, roadmap);
-- `docs/technical/`, and `docs/user/` once it exists;
+- `docs/technical/`, and `docs/user/` (English, the source). `docs/i18n/` is made
+  again before each release: an older translation is not a finding, but a
+  feature branch that edits it is;
 - the spec in `docs/superpowers/specs/` and the plan of this work;
 - `CLAUDE.md` when commands, workflow or layout change;
 - `SECURITY.md` when what the application reads, writes or contacts changes;
-- Fluent messages, once they exist: every key of `en-US` is in every locale,
+- `site/locales/`: a text changed in `en.toml` is changed in every language, with
+  its `[source-hash]`, and `site/privacy.html` still says the truth;
+- Fluent messages: every key of `en-US` is in every locale,
   with the same variables;
 - `CHANGELOG.md` must NOT be in the diff, nor any track, album or artist name
   from a reference corpus.

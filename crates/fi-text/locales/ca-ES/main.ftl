@@ -206,7 +206,7 @@ album-files-match-line = { $count ->
    *[other] { $paper }: els { $count } fitxers que anomena són exactament els que registra.
 }
 album-differs = No coincideix amb el que es va registrar
-album-differs-note = També ho expliquen un canvi de volum, un silenci retallat, una altra edició del disc o un registre portat d'una altra còpia.
+album-differs-note = També ho expliquen un fitxer danyat, un canvi de volum, un silenci retallat, una altra edició del disc o un registre portat d'una altra còpia.
 album-differs-line = { $paper }: l'àudio no és el que registra a: { $tracks }.
 album-differs-rest = { $count ->
     [one] En una altra pista sí.

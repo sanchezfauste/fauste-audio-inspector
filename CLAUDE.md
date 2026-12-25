@@ -63,7 +63,14 @@ cargo test -p <crate> --test it <file>::<name>  # focused run (one integration b
 cargo deny check                                # after dependency changes
 scripts/package-release.sh x86_64-unknown-linux-gnu  # a portable archive in dist/
 scripts/package/linux.sh x86_64-unknown-linux-gnu && scripts/package/try-linux.sh  # the packages, tried in containers
-python3 scripts/site/build.py dist/site         # the website; fails on a dead link (needs markdown-it-py)
+scripts/site/build.sh [out]                     # the website: landing page + mdBook guide (default target/site)
+scripts/site/check-links.sh <out>               # dead links in the built site
+scripts/site/check-translations.sh [out]        # the guides of docs/i18n mirror docs/user; site/locales match en.toml
+python3 scripts/site/landing.py hash            # the [source-hash] of the landing page's English texts
+python3 scripts/site/guide.py changed [lang]    # English guide pages changed since each translation
+python3 -m unittest discover -s scripts/site/tests -p 'test_*.py' && node --test 'scripts/site/tests/*.test.js'
+scripts/site/screenshots.sh [--lang es-ES] [--out <dir>]  # the pictures of the README and the guide (Xvfb)
+scripts/site/compare-screenshots.sh <new-dir>   # which of them really changed
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 cargo run --release -p fi-app -- <files or folders>                           # the window
 cargo run --release -p fi-cli -- --why <files or folders>                     # fauste-inspect
@@ -141,10 +148,24 @@ merged locally.
 ### Documentation is part of every change
 
 A change is not done until everything that describes it says the same:
-`README.md`, the technical docs in `docs/technical/`, the user guide in
-`docs/user/` (English and Spanish), the spec when behaviour changes, the plan,
-this file when the workflow, commands or layout change, and UI strings in
-every locale file.
+
+- `README.md`;
+- the user guide in `docs/user/`, in English only: the translations in
+  `docs/i18n/` are made again with AI before each release, never in a feature
+  pull request;
+- the technical docs in `docs/technical/`;
+- the spec when behaviour changes, and the plan;
+- this file when the workflow, commands or layout change;
+- UI strings in every locale file;
+- the texts of the landing page and the privacy policy in every `site/locales`
+  file: `en.toml` is the source, and each translation takes its new
+  `[source-hash]`. A new language of the guide also needs its
+  `site/locales/<lang>.toml`.
+
+`docs/images` is not retaken by hand: the `screenshots` workflow opens a pull
+request after a change of the window reaches `master`. How the website, the
+pictures and the translations are made is in
+`docs/technical/release-process.md`.
 
 ## Commits and releases
 
@@ -180,11 +201,13 @@ every locale file.
 | `fuzz/` | The `decode` fuzz target (its own workspace; needs nightly and `cargo-fuzz`) |
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |
+| `docs/user`, `docs/images` | The user guide (English, the source; `SUMMARY.md` is its order) and its pictures |
+| `docs/i18n/<lang>`, `docs/book-assets` | The AI translations of the guide, and its language menu and notice |
 | `docs/technical` | Technical documentation |
-| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), releases (`release-please.yml`, `release-build.yml`), the website (`pages.yml`), Dependabot, the PR and issue templates |
+| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), releases (`release-please.yml`, `release-build.yml`), the website (`pages.yml`), its pictures (`screenshots.yml`), `actions/apt-install` (Ubuntu packages, cached), Dependabot, the PR and issue templates |
 | `packaging/` | What describes the program to each system: icons, desktop entry, WiX source, `Info.plist` |
 | `scripts/` | `check-commits.sh`, `check-release-bump.sh`, `package-release.sh`; in `package/`, a script that builds the installers of each system and one that tries them; in `site/`, what builds the website and takes its pictures |
-| `site/` | The website: templates, texts in English and Spanish, pictures |
+| `site/` | The landing page and the privacy policy, with their texts in `site/locales/<lang>.toml` |
 
 ## Testing notes
 
@@ -196,6 +219,9 @@ every locale file.
   notices a new shape, not a new finding.
 - Integration tests: one binary per crate. A new test file goes into
   `crates/<crate>/tests/it/` with a `mod` line in `tests/it/main.rs`.
+- The pictures of the guide come from `crates/fi-app/examples/screenshots.rs`,
+  which presses the buttons of the window by their names: a control that
+  changes its name or its place may need a change there.
 - Test files are written by helpers in the tests' support modules where a
   writer can produce them; the committed fixtures are synthetic, and their
   README records how they were made.
