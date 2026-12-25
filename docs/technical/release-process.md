@@ -56,7 +56,9 @@ each archive.
 
 ## Installers
 
-They hold what the archives do, taken from the same folder.
+They are made from the folder of the archives. All bring both programs and the
+licences. The `.msi` leaves out the README, and the `.dmg` the README and the
+guides: they are on the website.
 
 | System | Script | Packages | How they are tried |
 |---|---|---|---|
@@ -76,7 +78,8 @@ and checks that removing it leaves nothing behind.
   `1.0.0`.
 - The icons in `packaging/icons` are drawn from `crates/fi-app/assets/icon.svg` by
   `scripts/package/icons.sh`.
-- appimagetool is downloaded in a fixed version and checked before it runs.
+- appimagetool, and the runtime that it puts at the start of the AppImage, are
+  downloaded in fixed versions and checked before use.
 - They are not signed. The macOS program has an ad-hoc seal: without it, the
   system would call it damaged instead of asking. The workflow says it in the
   notes of each release, with a link to the guide.

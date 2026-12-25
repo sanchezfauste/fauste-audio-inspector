@@ -19,17 +19,22 @@ lets you check that what you have is what was published.
   asks for no administrator. Your audio files and folders then have the
   program in their menu: under **Open with** a file, and in the menu of a folder
   (in Windows 11, under **Show more options**).
+  If Windows 11 blocks it and offers no **Run anyway**, **Smart App Control** is on.
+  It makes no exceptions, and you should not turn it off for one program: look at
+  what it protects you from first (**Windows Security › App & browser control**).
 - **macOS:** open the `.dmg` and drag the program to **Applications**. The first
-  time, macOS refuses to open it. Go to **System Settings › Privacy & Security**,
-  and next to its name choose **Open Anyway**. The command is inside the program:
+  time, macOS refuses to open it: choose **Done**, not to move it to the Trash. Go
+  to **System Settings › Privacy & Security**, next to its name choose **Open
+  Anyway**, and give your password. The command is inside the program:
   `/Applications/Fauste Audio Inspector.app/Contents/MacOS/fauste-inspect`.
 - **Debian, Ubuntu and the like:** `sudo apt install ./` followed by the name of
   the `.deb`.
-- **Fedora, openSUSE and the like:** `sudo dnf install ./` or
-  `sudo zypper install ./` followed by the name of the `.rpm`.
-- **Any other Linux:** the `.AppImage` needs no installing: allow it to run in its
-  properties, and open it. Through a link called `fauste-inspect`, it is the
-  command.
+- **Fedora and the like:** `sudo dnf install ./` followed by the name of the `.rpm`.
+- **openSUSE:** `sudo zypper install --allow-unsigned-rpm ./` followed by the name
+  of the `.rpm`.
+- **Any other Linux from 2022 or later** (with glibc 2.35 or newer): the `.AppImage`
+  needs no installing: allow it to run in its properties, and open it. Through a
+  link called `fauste-inspect`, it is the command.
 
 The window needs a graphics driver with OpenGL 2 or newer. Some virtual machines
 and remote desktops have none: there, use the command.

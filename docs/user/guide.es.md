@@ -19,18 +19,23 @@ a cada archivo te permite comprobar que lo que tienes es lo que se publicó.
   para ti y no pide permisos de administrador. Tus archivos de audio y carpetas
   tendrán entonces el programa en su menú: en **Abrir con** los archivos, y en su
   propio menú las carpetas (en Windows 11, en **Mostrar más opciones**).
+  Si Windows 11 lo bloquea sin ofrecer **Ejecutar de todas formas**, está activado
+  **Control inteligente de aplicaciones**. No admite excepciones, y no conviene
+  desactivarlo por un solo programa: mira antes de qué te protege (**Seguridad de
+  Windows › Control de aplicaciones y navegador**).
 - **macOS:** abre el `.dmg` y arrastra el programa a **Aplicaciones**. La primera
-  vez, macOS se niega a abrirlo. Ve a **Ajustes del Sistema › Privacidad y
-  seguridad** y, junto a su nombre, elige **Abrir igualmente**. La orden está
-  dentro del programa:
+  vez, macOS se niega a abrirlo: elige **Aceptar**, no trasladarlo a la Papelera.
+  Ve a **Ajustes del Sistema › Privacidad y seguridad**, junto a su nombre elige
+  **Abrir igualmente** y escribe tu contraseña. La orden está dentro del programa:
   `/Applications/Fauste Audio Inspector.app/Contents/MacOS/fauste-inspect`.
 - **Debian, Ubuntu y similares:** `sudo apt install ./` seguido del nombre del
   `.deb`.
-- **Fedora, openSUSE y similares:** `sudo dnf install ./` o
-  `sudo zypper install ./` seguido del nombre del `.rpm`.
-- **Cualquier otro Linux:** el `.AppImage` no se instala: permite su ejecución en
-  sus propiedades y ábrelo. A través de un enlace llamado `fauste-inspect`, es la
-  orden.
+- **Fedora y similares:** `sudo dnf install ./` seguido del nombre del `.rpm`.
+- **openSUSE:** `sudo zypper install --allow-unsigned-rpm ./` seguido del nombre
+  del `.rpm`.
+- **Cualquier otro Linux de 2022 o posterior** (con glibc 2.35 o más reciente): el
+  `.AppImage` no se instala: permite su ejecución en sus propiedades y ábrelo. A
+  través de un enlace llamado `fauste-inspect`, es la orden.
 
 La ventana necesita un controlador gráfico con OpenGL 2 o posterior. Algunas
 máquinas virtuales y escritorios remotos no lo tienen: ahí, usa la orden.

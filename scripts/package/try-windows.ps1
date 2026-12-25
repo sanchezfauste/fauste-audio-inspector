@@ -1,5 +1,7 @@
 # Tries the installer in dist/: installs it, reads a file with the command,
-# opens the window, and removes it. For a machine that can be thrown away.
+# opens the window, and removes it. Before that, it updates and removes it in a
+# folder of the person's choice. For a machine that can be thrown away, after
+# scripts/package/windows.sh and with light in the path.
 #
 #   pwsh scripts/package/try-windows.ps1
 $ErrorActionPreference = 'Stop'
@@ -10,9 +12,9 @@ $sample = "$root/crates/fi-decode/tests/fixtures/tone16.flac"
 $folder = "$env:LOCALAPPDATA\Programs\Fauste Audio Inspector"
 $apps = 'HKCU:\Software\Classes\Applications\fauste-audio-inspector.exe'
 
-function Installer($action) {
+function Installer($action, $msi, $more) {
     $log = "$env:TEMP\installer.log"
-    $done = Start-Process msiexec -Wait -PassThru -ArgumentList $action, "`"$msi`"", '/qn', '/l*v', "`"$log`""
+    $done = Start-Process msiexec -Wait -PassThru -ArgumentList (@($action, "`"$msi`"", '/qn', '/l*v', "`"$log`"") + $more)
     if ($done.ExitCode -ne 0) {
         Get-Content $log -Tail 60
         throw "msiexec $action ended with $($done.ExitCode)"
@@ -20,7 +22,29 @@ function Installer($action) {
 }
 function PathOfPerson { [Environment]::GetEnvironmentVariable('Path', 'User') }
 
-Installer '/i'
+# What is installed besides the folder of the program.
+function Gone($folder) {
+    if (Test-Path $folder) { Get-ChildItem -Recurse $folder; throw 'files stayed behind' }
+    if ((PathOfPerson).Contains($folder)) { throw 'it stayed in the path' }
+    if (Test-Path $apps) { throw 'it is still offered to open files' }
+    if (Test-Path 'HKCU:\Software\Fauste Audio Inspector') { throw 'it stayed in the registry' }
+}
+
+# Linked again, it is another build of the same version: an update.
+$update = "$env:TEMP\update.msi"
+light -nologo -ext WixUIExtension -spdb -out $update "$root\dist\staging\main.wixobj"
+if ($LASTEXITCODE -ne 0) { throw 'the update could not be built' }
+$chosen = "$env:USERPROFILE\My programs\Inspector"
+Installer '/i' $msi @("APPLICATIONFOLDER=`"$chosen`"")
+if (-not (Test-Path "$chosen\fauste-inspect.exe")) { throw 'it is not in the chosen folder' }
+Installer '/i' $update
+if (Test-Path $folder) { throw 'the update left the chosen folder' }
+if (-not (Test-Path "$chosen\fauste-inspect.exe")) { throw 'the update is not in the chosen folder' }
+if (-not (PathOfPerson).Contains($chosen)) { throw 'the update is not in the path' }
+Installer '/x' $update
+Gone $chosen
+
+Installer '/i' $msi
 foreach ($file in 'fauste-audio-inspector.exe', 'fauste-inspect.exe', 'LICENSE', 'licenses\THIRD-PARTY.html') {
     if (-not (Test-Path "$folder\$file")) { throw "$file was not installed" }
 }
@@ -62,8 +86,6 @@ Stop-Process $window
 $window.WaitForExit()
 $drivers | ForEach-Object { Remove-Item "$folder\$_" }
 
-Installer '/x'
-if (Test-Path $folder) { Get-ChildItem -Recurse $folder; throw 'files stayed behind' }
-if ((PathOfPerson).Contains($folder)) { throw 'it stayed in the path' }
-if (Test-Path $apps) { throw 'it is still offered to open files' }
+Installer '/x' $msi
+Gone $folder
 'the installer works'
