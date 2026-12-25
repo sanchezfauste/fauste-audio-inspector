@@ -726,7 +726,8 @@ fn what_is_added_is_chosen() {
     let (_other, other) = folder(&["3.wav", "4.wav"], 0.1);
     let mut window = window_in(home.path(), true);
     add(&mut window, path, 2);
-    find(&mut window, "2");
+    // All of the name: that of the folder is made at random.
+    find(&mut window, "2.wav");
     assert!(!says(&window, "1.wav. Not assessed"));
     add(&mut window, other, 4);
     let id = window.state().selected().unwrap();
@@ -766,7 +767,7 @@ fn the_box_finds_by_name() {
     let (_dir, path) = folder(&["rain.wav", "sun.wav"], 0.1);
     let mut window = window("en-US");
     add(&mut window, path, 2);
-    find(&mut window, "sun");
+    find(&mut window, "sun.wav");
     window.get_by_label("sun.wav. Not assessed");
     assert!(!says(&window, "rain.wav. Not assessed"));
     find(&mut window, "set");
