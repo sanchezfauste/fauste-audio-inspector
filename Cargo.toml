@@ -16,6 +16,7 @@ fi-decode = { path = "crates/fi-decode" }
 fi-dsp = { path = "crates/fi-dsp" }
 fi-album = { path = "crates/fi-album" }
 fi-analysis = { path = "crates/fi-analysis" }
+fi-listen = { path = "crates/fi-listen" }
 fi-calibration = { path = "crates/fi-calibration" }
 fi-text = { path = "crates/fi-text" }
 eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
@@ -48,6 +49,11 @@ ape-decoder = "0.3.2"
 opus-decoder = "0.1.1"
 wavicle = { version = "0.2.0", default-features = false, features = ["decode"] }
 realfft = "3.5.1"
+rubato = "5.1.1"
+# LAME, in C: compiled with the program.
+mp3lame-encoder = { version = "0.3.0", features = ["std"] }
+cpal = "0.18.2"
+getrandom = "0.4.4"
 rustfft = "6.4.1"
 thiserror = "2.0.21"
 md-5 = "0.11.0"
