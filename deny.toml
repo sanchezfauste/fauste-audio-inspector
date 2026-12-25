@@ -25,6 +25,12 @@ allow = [
   "BSD-1-Clause", "BSL-1.0", "Ubuntu-font-1.0",
 ]
 confidence-threshold = 0.9
+# LAME, the MP3 encoder of the listening test. The LGPL allows it within a
+# program under the GPL.
+exceptions = [
+  { crate = "mp3lame-encoder", allow = ["LGPL-3.0"] },
+  { crate = "mp3lame-sys", allow = ["LGPL-3.0"] },
+]
 
 [licenses.private]
 ignore = true

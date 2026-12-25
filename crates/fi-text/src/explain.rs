@@ -562,7 +562,7 @@ pub(crate) fn codec(family: CodecFamily) -> &'static str {
 }
 
 /// A position as minutes and seconds, or hours.
-pub(crate) fn clock(frame: u64, rate: u32) -> String {
+pub fn clock(frame: u64, rate: u32) -> String {
     let seconds = frame / u64::from(rate.max(1));
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {

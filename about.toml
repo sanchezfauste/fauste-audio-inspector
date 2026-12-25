@@ -2,7 +2,19 @@
 accepted = [
   "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause",
   "ISC", "Zlib", "MPL-2.0", "Unicode-3.0", "Unicode-DFS-2016", "OFL-1.1",
-  "BSD-1-Clause", "BSL-1.0", "Ubuntu-font-1.0",
+  "BSD-1-Clause", "BSL-1.0", "Ubuntu-font-1.0", "LGPL-3.0", "LGPL-3.0-only", "LGPL-2.0-or-later",
 ]
 # Workspace crates are not published; only third-party crates are listed.
 private = { ignore = true }
+
+# LAME comes inside, with its own licence.
+[mp3lame-sys.clarify]
+license = "LGPL-3.0-only AND LGPL-2.0-or-later"
+[[mp3lame-sys.clarify.files]]
+path = "LICENSE"
+license = "LGPL-3.0-only"
+checksum = "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+[[mp3lame-sys.clarify.files]]
+path = "lame/COPYING"
+license = "LGPL-2.0-or-later"
+checksum = "e64f9c5a18f56828c10a575df13ade641aa3af4512a7afe6c411256943b57aaf"

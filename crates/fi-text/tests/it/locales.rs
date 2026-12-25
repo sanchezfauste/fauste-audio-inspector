@@ -141,7 +141,7 @@ fn every_count_is_said() {
             for count in [0, 2, 5, 22] {
                 let is_worded = message == "calibration-lossy" && count == 0;
                 let value = |name: &String| match name.as_str() {
-                    "count" | "unused" => Value::Count(count),
+                    "count" | "unused" | "right" => Value::Count(count),
                     _ => Value::Text("…".to_owned()),
                 };
                 let values = english[message].iter();

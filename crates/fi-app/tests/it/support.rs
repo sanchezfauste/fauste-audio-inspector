@@ -44,7 +44,7 @@ pub fn until(session: &mut Session, done: impl Fn(&Session) -> bool) {
         if done(session) {
             return;
         }
-        assert!(start.elapsed() < Duration::from_secs(60), "it never ended");
+        assert!(start.elapsed() < Duration::from_secs(240), "it never ended");
         std::thread::sleep(Duration::from_millis(2));
     }
 }

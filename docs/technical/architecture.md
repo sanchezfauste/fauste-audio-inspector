@@ -10,13 +10,14 @@
 | `fi-analysis` | Detectors, the single-pass analysis, the job pool | built |
 | `fi-calibration` | Developer tool: lossy versions of reference recordings, and how the detectors do on them | built |
 | `fi-album` | A folder as an album: its rip logs and checksums against its audio, and the tracks unlike the rest | built |
+| `fi-listen` | Two passages that differ only in their sound, the blind test, and the device to hear them | built |
 | `fi-text` | Fluent messages, reports as sentences | built |
 | `fi-cli` | The `fauste-inspect` binary | built |
 | `fi-app` | The window, on egui | built |
 
 Dependencies point one way: `{fi-cli, fi-app} → fi-text → fi-album →
 fi-analysis → {fi-decode, fi-dsp} → fi-model`. `fi-calibration` stands beside `fi-cli` and
-is never shipped. `fi-model` depends on no other workspace crate and does no
+is never shipped. `fi-listen` needs only `fi-decode`, and only `fi-app` needs it. `fi-model` depends on no other workspace crate and does no
 I/O.
 
 ## Principles
@@ -47,6 +48,30 @@ I/O.
 - **In the window** folders are looked at one after another in a thread of their own,
   each once its last track is done, and again whenever one of its tracks changes. Only a folder with
   all of its audio files in the list is an album.
+
+## Comparing by ear
+
+`fi-listen` makes two sounds of one length, rate and level, so that only what a
+person is asked about differs between them.
+
+- **`passage`** reads a stretch of a file as 32-bit floating point, in two ears.
+- **`simulate`** puts it through LAME at a constant bitrate and decodes it with
+  `fi-decode`. The delay of the encoder and the decoder, 1105 samples, is taken
+  off. The MP3 is a temporary file of the system that is deleted at once.
+- **`pair`** lines two editions up by their correlation, up to 2 s apart, and
+  refuses them under 0.5. The louder is turned down to the other; both, together,
+  if one would pass full scale.
+- **`trial`** is the test, without sound: what X is in each of the 16 rounds is
+  drawn at the start and never shown. The chance of a result is the binomial one.
+- **`mix`** gives the device its samples: it neither allocates nor waits, and
+  reads what is wanted from atomic numbers. Every change goes through the same
+  fade and the same gap, also from a sound to itself, so that a change says
+  nothing of what X is.
+- **`output`** is the device of the system, on `cpal`, behind the trait `Sink`: the
+  tests of the window give another one.
+
+To try it without a sound, point `ALSA_CONFIG_PATH` to a file whose
+`pcm.!default` writes to disk.
 
 ## The window
 

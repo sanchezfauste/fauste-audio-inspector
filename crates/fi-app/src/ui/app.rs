@@ -9,10 +9,12 @@ use std::time::Duration;
 
 use egui::{Align, Key, Layout, Modifiers, RichText, Ui};
 use egui_phosphor::regular as icon;
+use fi_listen::{Device, Sink};
 use fi_text::{Texts, Value, choose};
 
 use super::dialogs::{self, Stored};
 use super::list::List;
+use super::listen::Listening;
 use super::result::{self, Asked, Save, Shown};
 use super::spectrogram::Picture;
 use super::theme;
@@ -27,6 +29,7 @@ use crate::settings::{Problem, Saver, Settings};
 enum Dialog {
     Settings,
     About,
+    Listen,
 }
 
 /// Where the application keeps its things, if it does.
@@ -107,6 +110,10 @@ pub struct InspectorApp {
     /// How much the results that are kept take.
     counted: (Sender<u64>, Receiver<u64>),
     dialog: Option<Dialog>,
+    /// Only while its dialog is open.
+    listening: Option<Listening>,
+    /// Where it is heard.
+    sink: Arc<dyn Sink>,
     /// Something that went wrong with the settings.
     problem: Option<String>,
     notices: Option<PathBuf>,
@@ -145,6 +152,8 @@ impl InspectorApp {
             threads: settings.threads,
             settings,
             dialog: None,
+            listening: None,
+            sink: Arc::new(Device),
             problem: None,
             notices: paths::notices(),
             list: List::default(),
@@ -167,6 +176,11 @@ impl InspectorApp {
         };
         self.problem = problem.map(text);
         self
+    }
+
+    /// Another place to hear what is compared.
+    pub fn set_sink(&mut self, sink: Arc<dyn Sink>) {
+        self.sink = sink;
     }
 
     pub fn session(&self) -> &Session {
@@ -447,6 +461,10 @@ impl InspectorApp {
         let open = match self.dialog {
             None => return,
             Some(Dialog::About) => dialogs::about(ctx, &self.texts, self.notices.as_deref()),
+            Some(Dialog::Listen) => {
+                let listening = self.listening.as_mut();
+                listening.is_some_and(|listening| listening.show(ctx, &self.texts, &self.sink))
+            }
             Some(Dialog::Settings) => {
                 let before = self.settings.clone();
                 let stored = self.cache.as_ref().map(|_| &self.stored);
@@ -467,6 +485,7 @@ impl InspectorApp {
         };
         if !open {
             self.dialog = None;
+            self.listening = None;
         }
     }
 
@@ -582,6 +601,10 @@ impl eframe::App for InspectorApp {
                             _ => return,
                         };
                         self.save_as(ui.ctx(), export);
+                    }
+                    Some(Asked::Listen) => {
+                        self.listening = Listening::new(&self.session, track.id);
+                        self.dialog = self.listening.as_ref().map(|_| Dialog::Listen);
                     }
                     None => {}
                 }

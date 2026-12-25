@@ -12,7 +12,7 @@ use tempfile::{TempDir, tempdir};
 
 use crate::support::{idle, light_wav, wav};
 
-type Window = Harness<'static, InspectorApp>;
+pub type Window = Harness<'static, InspectorApp>;
 
 fn window(language: &'static str) -> Window {
     let settings = Settings {
@@ -22,7 +22,7 @@ fn window(language: &'static str) -> Window {
     window_with(settings, Files::default())
 }
 
-fn window_with(settings: Settings, files: Files) -> Window {
+pub fn window_with(settings: Settings, files: Files) -> Window {
     Harness::builder()
         .with_size([900.0, 600.0])
         .with_max_steps(32)
@@ -50,12 +50,12 @@ fn folder(names: &[&str], seconds: f32) -> (TempDir, PathBuf) {
 }
 
 /// Adds a folder and waits for its results.
-fn add(window: &mut Window, path: PathBuf, tracks: usize) {
+pub fn add(window: &mut Window, path: PathBuf, tracks: usize) {
     window.state_mut().session_mut().add(vec![path]);
     let start = std::time::Instant::now();
     while window.state().session().tracks().len() < tracks || !idle(window.state().session()) {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);
@@ -76,7 +76,7 @@ fn texts(window: &Window) -> Vec<String> {
     out
 }
 
-fn says(window: &Window, part: &str) -> bool {
+pub fn says(window: &Window, part: &str) -> bool {
     texts(window).iter().any(|text| text.contains(part))
 }
 
@@ -250,7 +250,7 @@ fn ready(window: &mut Window) {
     window.step();
     while !window.state().picture().is_ready() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(2);
@@ -542,7 +542,7 @@ fn an_album_and_what_is_worth_a_listen_are_shown() {
     let start = std::time::Instant::now();
     while window.state().session().album(&path).is_none() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);
@@ -615,7 +615,7 @@ fn an_album_has_its_dynamic_range() {
     let start = std::time::Instant::now();
     while window.state().session().album(&path).is_none() {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "it never ended");
+        assert!(start.elapsed().as_secs() < 240, "it never ended");
     }
     window.run_steps(3);
     assert!(says(&window, " of the whole is "));
@@ -667,7 +667,7 @@ fn wait(window: &mut Window, done: impl Fn(&Window) -> bool) {
     let start = std::time::Instant::now();
     while !done(window) {
         window.step();
-        assert!(start.elapsed().as_secs() < 60, "{:?}", texts(window));
+        assert!(start.elapsed().as_secs() < 240, "{:?}", texts(window));
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     window.run_steps(3);

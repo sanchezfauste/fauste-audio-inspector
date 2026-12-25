@@ -58,7 +58,7 @@ try fedora:latest "$(file rpm)" "
 rpm=$!
 try "${oldest}" "$(file AppImage)" "
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq && apt-get install -qq -y xvfb x11-utils libxkbcommon-x11-0 libegl1 libgl1-mesa-dri libxcursor1 libxi6 >/dev/null
+  apt-get update -qq && apt-get install -qq -y xvfb x11-utils libxkbcommon-x11-0 libegl1 libgl1-mesa-dri libxcursor1 libxi6 libasound2-plugins >/dev/null
   ln -s /package.AppImage /tmp/fauste-inspect
   says /tmp/fauste-inspect; opens /package.AppImage" &
 image=$!

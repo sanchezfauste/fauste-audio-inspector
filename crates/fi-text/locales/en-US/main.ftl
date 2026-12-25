@@ -427,3 +427,46 @@ app-save-picture = Picture
 app-saving = Saving…
 app-saved = Saved in { $place }
 app-not-saved = It could not be saved: { $error }
+
+## Comparing by ear
+
+app-listen = Compare by ear
+app-listen-help = Hear a passage of this track next to another version of it. Nothing but their sound differs between the two.
+app-listen-start = Passage from
+app-listen-with = Compare with
+app-listen-mp3 = Its MP3 at { $kbps } kbps
+app-listen-prepare = Prepare
+app-listen-preparing = Preparing…
+app-listen-free = Listen to them as often as you want: A is this track, and B is { $other }.
+app-listen-mp3-name = its MP3 at { $kbps } kbps
+app-listen-stop = Stop
+app-listen-volume = Volume
+app-listen-converted = Both are heard at { $khz } kHz. What has another rate is converted.
+app-listen-levelled = The louder one is turned down to the other.
+app-listen-start-test = Start the blind test
+app-listen-change = Choose something else
+app-listen-test-help = In each round, X is A or B by lot. Say which one. You will know how it went at the end.
+app-listen-round = Round { $n } of { $rounds }
+app-listen-x-is-a = X is A
+app-listen-x-is-b = X is B
+app-listen-leave = Leave the test
+app-listen-score = { $right ->
+    [one] You were right once out of { $rounds }.
+   *[other] You were right { $right } times out of { $rounds }.
+}
+app-listen-chance = Someone who guesses does as well or better { $percent } % of the time.
+app-listen-told = You tell them apart in this passage, with this equipment.
+app-listen-maybe = You probably tell them apart. Another test would make it surer.
+app-listen-not = This does not show that you tell them apart. It does not prove that there is nothing to hear, either.
+app-listen-again = Another test
+app-listen-lost = The sound device stopped answering.
+listen-error-channels = Only tracks with one or two channels can be compared.
+listen-error-short = The passage is shorter than a second.
+listen-error-silence = The passage is silent. Choose another one.
+listen-error-rate = Only tracks at 32, 44.1 or 48 kHz can be compared with their MP3. Compare it with another track.
+listen-error-strange = One of the files declares a sample rate, or holds a level, that no sound has.
+listen-error-crashed = The two sounds could not be prepared because of an error in the application.
+listen-error-different = They do not seem to be the same recording, or they start more than two seconds apart.
+listen-error-encoder = The MP3 could not be made: { $error }
+listen-error-no-device = There is no sound device.
+listen-error-device = The sound device does not work: { $error }

@@ -118,6 +118,33 @@ Tú eliges dónde. Llevan el nombre del archivo o de la carpeta, pero no en qué
 lugar de tu ordenador están. Siempre son archivos que acaban en `.txt` o `.png`,
 así que no se puede escribir encima del audio.
 
+### Comparar de oído
+
+La oreja que hay junto al nombre de una pista responde a otra pregunta: *¿lo
+oiría yo?*
+
+1. Elige dónde empieza el pasaje (dura 20 segundos) y con qué comparar: el MP3 de
+   la propia pista, a la tasa que elijas, u otra pista de la lista, como otra
+   edición de la misma grabación. El MP3 es para las pistas a
+   32, 44,1 o 48 kHz. Las otras pistas que se ofrecen son las de duración parecida
+   (30 segundos de diferencia como mucho), y tienen que empezar con menos de dos
+   segundos de diferencia e ir a la misma velocidad.
+2. **Preparar.** Las dos se alinean en el tiempo y se ponen al mismo volumen: la
+   que suena más fuerte parece mejor, aunque no lo sea.
+3. Escucha **A** y **B** cuantas veces quieras. Se pasa de una a otra en el mismo
+   punto del pasaje.
+4. **Empezar la prueba a ciegas.** En cada una de las 16 rondas, X es A o B al azar,
+   y tú dices cuál. Solo al final se sabe cómo ha ido: quien lo deja cuando va
+   ganando siempre gana.
+
+El resultado dice cuántas has acertado y cada cuánto lo haría igual de bien
+alguien que responde al azar. 14 de 16 difícilmente es suerte; 9 de 16 es lo que
+da el azar. Habla de ti, de ese pasaje y de tu equipo. No distinguirlas no
+demuestra que no haya nada que oír, y distinguirlas no dice cuál es mejor.
+
+Teclas: `A`, `B` y `X` para escucharlas, `Espacio` para parar. Suena en el
+dispositivo que usa tu sistema, y no se guarda nada de la prueba.
+
 ### Ajustes
 
 La rueda dentada cambia el idioma, cuántos archivos se analizan a la vez, los

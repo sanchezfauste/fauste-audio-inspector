@@ -427,3 +427,46 @@ app-save-picture = Immagine
 app-saving = Salvataggio…
 app-saved = Salvato in { $place }
 app-not-saved = Non è stato possibile salvare: { $error }
+
+## Confrontare a orecchio
+
+app-listen = Confronta a orecchio
+app-listen-help = Ascolta un passaggio di questa traccia accanto a un’altra versione. Tra le due cambia solo il suono.
+app-listen-start = Passaggio da
+app-listen-with = Confronta con
+app-listen-mp3 = Il suo MP3 a { $kbps } kbps
+app-listen-prepare = Prepara
+app-listen-preparing = Preparazione…
+app-listen-free = Ascoltale tutte le volte che vuoi: A è questa traccia e B è { $other }.
+app-listen-mp3-name = il suo MP3 a { $kbps } kbps
+app-listen-stop = Ferma
+app-listen-volume = Volume
+app-listen-converted = Entrambe si ascoltano a { $khz } kHz. Ciò che ha un’altra frequenza viene convertito.
+app-listen-levelled = Quella con più volume viene abbassata al livello dell’altra.
+app-listen-start-test = Inizia il test alla cieca
+app-listen-change = Scegli altro
+app-listen-test-help = In ogni turno, X è A o B a caso. Di’ quale delle due. Alla fine saprai com’è andata.
+app-listen-round = Turno { $n } di { $rounds }
+app-listen-x-is-a = X è A
+app-listen-x-is-b = X è B
+app-listen-leave = Lascia il test
+app-listen-score = { $right ->
+    [one] Hai indovinato una volta su { $rounds }.
+   *[other] Hai indovinato { $right } volte su { $rounds }.
+}
+app-listen-chance = Chi risponde a caso fa altrettanto bene o meglio nel { $percent } % dei casi.
+app-listen-told = Le distingui in questo passaggio, con questo impianto.
+app-listen-maybe = Probabilmente le distingui. Un altro test lo renderebbe più sicuro.
+app-listen-not = Questo non mostra che le distingui. Non dimostra nemmeno che non ci sia nulla da sentire.
+app-listen-again = Un altro test
+app-listen-lost = Il dispositivo audio non risponde più.
+listen-error-channels = Si possono confrontare solo tracce con uno o due canali.
+listen-error-short = Il passaggio dura meno di un secondo.
+listen-error-silence = Il passaggio è in silenzio. Scegline un altro.
+listen-error-rate = Solo le tracce a 32, 44,1 o 48 kHz si possono confrontare con il loro MP3. Confrontala con un’altra traccia.
+listen-error-strange = Uno dei file dichiara una frequenza di campionamento, o contiene un livello, che nessun suono ha.
+listen-error-crashed = Non è stato possibile preparare i due suoni per un errore dell’applicazione.
+listen-error-different = Non sembrano la stessa registrazione, o iniziano a più di due secondi di distanza.
+listen-error-encoder = Non è stato possibile creare l’MP3: { $error }
+listen-error-no-device = Non c’è nessun dispositivo audio.
+listen-error-device = Il dispositivo audio non funziona: { $error }

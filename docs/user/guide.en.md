@@ -111,6 +111,32 @@ You choose where. They carry the name of the file or the folder, but not where
 it is on your computer. They are always files that end in `.txt` or `.png`, so
 no audio can be written over.
 
+### Comparing by ear
+
+The ear next to a track's name answers another question: *would I hear it?*
+
+1. Choose where the passage starts (it lasts 20 seconds) and what to compare
+   with: the MP3 of the track itself, at the bitrate you choose, or another
+   track of the list, such as another edition of the same recording. The MP3 is
+   for tracks at 32, 44.1 or 48 kHz. The other tracks offered are those of about the
+   same length (30 seconds apart at most), and they have to start within two
+   seconds of each other and run at the same speed.
+2. **Prepare.** The two are lined up in time and set to the same level: the
+   louder of two seems better, even when it is not.
+3. Hear **A** and **B** as often as you want. You go from one to the other at the
+   same point of the passage.
+4. **Start the blind test.** In each of 16 rounds, X is A or B by lot, and you
+   say which. How it goes is only told at the end: whoever stops while ahead
+   always wins.
+
+The result says how many you got right, and how often someone who guesses does
+as well. 14 of 16 is hardly luck; 9 of 16 is what guessing gives. It is about
+you, that passage and your equipment. Not telling them apart does not prove that
+there is nothing to hear, and telling them apart does not say which is better.
+
+Keys: `A`, `B` and `X` to hear them, `Space` to stop. It plays on the device that
+your system uses, and nothing of the test is kept.
+
 ### Settings
 
 The gear changes the language, how many files are analysed at the same time,
