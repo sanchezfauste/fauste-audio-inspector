@@ -15,7 +15,7 @@ The program becomes something that a person who does not program can find, insta
 
 **Not in this phase:** JSON, custom rules, stores, signed installers (they need certificates that only the maintainer can buy).
 
-**Nothing is published by this phase.** Releases and the website both wait for the same decision of the maintainer: the file `.release-please-manifest.json`. Until it exists the workflows build and check, and publish nothing.
+**Nothing is published by this phase.** Releases wait for a decision of the maintainer: the file `.release-please-manifest.json`. Until it exists the workflows build and check, and publish nothing. (The website waited too, until the maintainer asked for it: see [Phase 7](2026-12-25-phase7-sibling-site-design.md).)
 
 ## 2. Approaches considered
 
@@ -41,7 +41,7 @@ The program becomes something that a person who does not program can find, insta
 - The existing tests hold for all: the same messages and variables, no forbidden words (with those of each language), and texts that fit in the smallest window.
 - Plurals use the categories that each language has (Polish has more than two).
 - They are written by a machine and not yet read by native speakers. The guide says so and invites corrections.
-- The guide stays in English and Spanish.
+- The guide: see [Phase 7](2026-12-25-phase7-sibling-site-design.md).
 
 ## 5. Installers
 
@@ -57,6 +57,8 @@ The program becomes something that a person who does not program can find, insta
 - A pull request that touches the packaging builds all of them and tries them: installed, `fauste-inspect` reads a file, and the window opens where there is a screen to try it on.
 
 ## 6. Website
+
+> Replaced by [Phase 7](2026-12-25-phase7-sibling-site-design.md).
 
 - One page that says what it does and what it does not, pictures made with synthetic audio, the downloads, and the guide in both languages. It links to Fauste Player and Fauste Keys.
 - No cookies, no counters, nothing loaded from other places.

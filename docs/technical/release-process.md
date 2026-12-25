@@ -17,7 +17,8 @@ echo '{".":"0.0.0"}' > .release-please-manifest.json
 ```
 
 In the same pull request, take the banner "nothing to install yet" out of the
-README and link the releases instead.
+README and link the releases instead, with a badge and a **Download** link as in
+Fauste Player. The website changes by itself.
 
 From then on the file belongs to release-please, like `CHANGELOG.md`, and
 nobody edits it by hand.
@@ -52,7 +53,7 @@ with write access to contents and pull requests.
 | `aarch64-unknown-linux-gnu` | Ubuntu 22.04 (glibc 2.35) | `.tar.gz` |
 
 Each holds `fauste-audio-inspector` (the window), `fauste-inspect` (the
-command), the README, the user guide in both languages, `LICENSE`, `NOTICE`,
+command), the README, `LICENSE`, `NOTICE`,
 and in `licenses/` the notices of the fonts, the icons and every Rust library
 (`cargo-about`, from `about.toml` and `about.hbs`). A `.sha256` file goes with
 each archive.
@@ -60,8 +61,8 @@ each archive.
 ## Installers
 
 They are made from the folder of the archives. All bring both programs and the
-licences. The `.msi` leaves out the README, and the `.dmg` the README and the
-guides: they are on the website.
+licences. The `.msi` and the `.dmg` leave out the README. The guide is on the
+website.
 
 | System | Script | Packages | How they are tried |
 |---|---|---|---|
@@ -89,23 +90,85 @@ and checks that removing it leaves nothing behind.
 
 ## Website
 
-`scripts/site/build.py` makes it from `site/` and the user guide, in English and
-Spanish, and fails when a link leads nowhere or a page would load something from
-another place. The `pages` workflow does it on every pull request that touches
-them. It publishes from `master` only when `.release-please-manifest.json`
-exists, and again after each release, so that the links lead to the new files.
-
-Before the first release, the maintainer chooses **GitHub Actions** as the
-source in *Settings › Pages* of the repository.
+[sanchezfauste.com/fauste-audio-inspector](https://sanchezfauste.com/fauste-audio-inspector/) is made
+as that of Fauste Player: a landing page, a privacy policy and the user guide.
+It loads nothing from other places and sets no cookies.
 
 ```sh
-pip install -r scripts/site/requirements.txt
-python3 scripts/site/build.py dist/site          # with a version, as after its release
-scripts/site/pictures.sh                         # take the pictures again, and commit them
+scripts/site/build.sh                        # to target/site
+scripts/site/check-links.sh target/site
+scripts/site/check-translations.sh target/site
+python3 -m unittest discover -s scripts/site/tests -p 'test_*.py'
+node --test 'scripts/site/tests/*.test.js'
 ```
 
-The pictures show an album that `scripts/site/songs.py` computes: there is no
-recording in it.
+- **The landing page and the policy** are `site/index.html` and
+  `site/privacy.html`, filled by `scripts/site/landing.py` with the texts of
+  `site/locales/<lang>.toml`. `en.toml` is the source. A pull request that
+  changes a text there updates every other file too, with the `[source-hash]`
+  that `python3 scripts/site/landing.py hash` prints; the check fails otherwise.
+- **The guide** is an mdBook of `docs/user` (`docs/book.toml`; the version is
+  pinned, with its checksum, in `scripts/site/mdbook.sh`).
+- **The downloads** are the files of the latest release, which `build.sh` asks
+  `gh` for. While there is none, the page says so and leads to
+  "Build from source".
+- **Publishing.** The `pages` workflow builds and checks it on every pull
+  request that touches it, publishes it from `master`, and again after a
+  release. It does not wait for the first release. *Settings › Pages* has
+  **GitHub Actions** as its source.
+
+### The screenshots
+
+`scripts/site/screenshots.sh` takes those of the README and the guide in the
+real window, on a virtual X server. Its album does not exist:
+`scripts/site/songs.py` computes the sound, so there is no recording in it. The
+scene is `crates/fi-app/examples/screenshots.rs`, which presses the buttons by
+their names and so works in every language.
+
+- **`docs/images` holds the English set**, and nobody retakes it by hand. When a
+  change of the window reaches `master`, the `screenshots` workflow takes them,
+  keeps those that differ (`compare-screenshots.sh`) and opens or updates the
+  pull request "docs: retake screenshots". Look at the images before merging.
+- **It needs a permission:** *Settings › Actions › General › Allow GitHub Actions
+  to create and approve pull requests*, or a secret `SCREENSHOTS_TOKEN` with
+  write access to contents and pull requests. Without the secret, close and
+  reopen its pull request to start CI.
+- **The published site has a set for each language**
+  (`localized-screenshots.sh`). On a pull request only the Spanish one is taken.
+
+### The guide in other languages
+
+The English guide in `docs/user` is the only source: pull requests change English
+only. The translations are made with AI and made again before each release, never
+edited by hand in between, except for the links to an image that moves.
+
+- `docs/i18n/<lang>/` mirrors `docs/user`: the same files, the same entries in
+  `SUMMARY.md`, the English ids of the headings (`{#id}`), and image links one
+  level deeper (`../../images/…`).
+- `translation.toml` holds the names of the language and the book,
+  `source-commit` (the commit of `master` whose guide was translated),
+  `source-version`, and the notice that every translated page shows.
+- `docs/book-assets/` adds that notice and the globe button. An English page
+  sends a visitor to their language unless they chose another one before
+  (`localStorage`, `fauste-audio-inspector-guide-language`). Links to English carry
+  `?lang=en`. Without JavaScript nothing moves.
+- `check-translations.sh` compares each translation with `docs/user` at its
+  `source-commit`, not at `HEAD`, so a change of the English guide stays green.
+
+### Making the translations again
+
+On a `docs/…` branch from an up-to-date `master`, before merging the release pull
+request:
+
+1. `python3 scripts/site/guide.py changed [<lang>…]` lists the English pages
+   changed since each translation.
+2. Translate them from `docs/user` at the commit the branch starts from. Keep
+   code, keys, paths and links as they are. Use the exact texts of
+   `crates/fi-text/locales/<tag>/main.ftl` for everything that the window shows.
+   Give every heading below the title the id of its English one.
+3. Set `source-commit` to that commit and `source-version` to
+   `git describe --tags --always` of it, also in the notice of `README.md`.
+4. Build and check, as above, and look at the pages.
 
 ## Trying it without publishing
 

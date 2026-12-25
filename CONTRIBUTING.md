@@ -18,7 +18,8 @@ has the full rules, which apply to people and agents alike.
    cargo test --workspace
    cargo deny check        # when dependencies change
    ```
-5. **Update the docs** in the same PR: README, `docs/technical/`, the spec
+5. **Update the docs** in the same PR: README, the user guide
+   (`docs/user/`, in English), the technical docs (`docs/technical/`), the spec
    when behaviour changes, and `CLAUDE.md` when the workflow changes.
 6. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
    Enable the hook with `git config core.hooksPath .githooks`.
@@ -38,6 +39,8 @@ is. Say what the application showed and how you know the origin of the file
 - No `unsafe`, and no `unwrap`, `expect` or `panic` outside tests.
 - Never repair or hide damage in a file: report it with its position.
 - Never commit audio unless it is synthetic or freely licensed.
+- Every text that a person sees goes into `crates/fi-text/locales/en-US/main.ftl`
+  (the source) and every other language.
 - Never name other audio analysis or inspection applications.
 
 ## Licence of contributions
@@ -46,3 +49,8 @@ Fauste Audio Inspector is licensed under the GNU General Public License
 version 3 or (at your option) any later version, with the attribution term
 in [`NOTICE`](NOTICE). By submitting a contribution you agree that it is
 distributed under the same licence.
+
+## Releases
+
+There are none yet. The maintainer decides when they start; see
+[Release process](docs/technical/release-process.md).

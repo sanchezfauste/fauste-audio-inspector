@@ -24,6 +24,9 @@ module per topic. Pure rules in `fi-model` have one test each.
   rounding, so that the right answer of each detector is known.
 - **The window** runs without a display (`egui_kittest`). Its tests click and
   read what a screen reader is told, so they also check that it is told.
+- **The website.** Its scripts have tests in `scripts/site/tests` (Python and
+  Node), which the `pages` workflow runs. See
+  [Website](release-process.md#website).
 - **Coverage.** CI runs the whole suite, and then a second time to measure
   coverage without the heaviest tests of `fi-analysis`: counting every step
   makes the transforms over twenty times slower. A new test that analyses
