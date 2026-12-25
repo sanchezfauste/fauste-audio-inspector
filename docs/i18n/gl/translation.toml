@@ -1,0 +1,15 @@
+# Galician translation of the user guide, generated with AI from the English
+# guide in docs/user. Regenerated before each release; see
+# docs/technical/release-process.md.
+language = "gl"
+name = "Galego"
+title = "Fauste Audio Inspector — Guía da persoa usuaria"
+label = "Idioma"
+# The commit of master whose docs/user this translation was made from, and
+# its `git describe --tags`.
+source-commit = "092d871f58da43b916ae56886e8fb312c3e24212"
+source-version = "092d871"
+# The notice on every page; {version} and {commit} are replaced with the
+# fields above, and english-link links to the same page in English.
+notice = "Esta páxina traduciuse con IA a partir da guía en inglés ({version}, commit {commit}) e pode conter erros. Se hai algunha diferenza, vale a versión en inglés."
+english-link = "Ler o orixinal en inglés"

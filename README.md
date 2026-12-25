@@ -46,7 +46,7 @@ The album in the picture does not exist: its sound was computed for it.
 
 ## Contents
 
-[Features](#features) · [Platform support](#platform-support) · [Install](#install) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Sibling projects](#sibling-projects) · [Working with AI agents](#working-with-ai-agents) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
+[Features](#features) · [Platform support](#platform-support) · [Install](#install) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Working with AI agents](#working-with-ai-agents) · [The Fauste family](#the-fauste-family) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
 
 ## Features
 
@@ -265,14 +265,6 @@ proven origin. See the
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-audio-inspector-design.md) and [implementation plans](docs/superpowers/plans)
 
-## Sibling projects
-
-- [Fauste Player](https://github.com/sanchezfauste/fauste-player): radio
-  playout for the desktop, with several players, a cartwall and
-  sample-accurate mixes.
-- [Fauste Keys](https://github.com/sanchezfauste/fauste-keys): an arranger
-  keyboard on your computer.
-
 ## Working with AI agents
 
 The project is developed with Claude Code and the **superpowers** skills.
@@ -299,6 +291,14 @@ Install the skills from the official plugin marketplace inside Claude Code
 | Handling review findings | `superpowers:receiving-code-review` | Verify each finding, then fix it test-first |
 | Finishing | `superpowers:finishing-a-development-branch` | Green suite, then merge or PR |
 | Isolated work | `superpowers:using-git-worktrees` | One worktree per branch |
+
+## The Fauste family
+
+- [**Fauste Player**](https://github.com/sanchezfauste/fauste-player): radio playout for the desktop.
+- [**Fauste Keys**](https://github.com/sanchezfauste/fauste-keys): an arranger keyboard for the desktop.
+- [**Fauste Live**](https://github.com/sanchezfauste/fauste-live): sound cues for theatre, dance and events (no release yet).
+- **Fauste Audio Inspector**: what an audio file really holds, explained.
+- [**Fauste Core**](https://github.com/sanchezfauste/fauste-core): the audio libraries they share.
 
 ## Contributing
 

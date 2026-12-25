@@ -301,7 +301,7 @@ def images(site, shots):
     <shots>/<lang>/ holds main-screen.png and guide/*.png (scripts/site/
     localized-screenshots.sh). English ones replace the committed images in
     <site>/images; the others go to <site>/images/<lang>/. A translation
-    links ../../images/guide/<name>; it is rewritten to its own copy only
+    links ../../images/<name>; it is rewritten to its own copy only
     when that copy exists, so a missing screenshot keeps the English one.
     """
     if not os.path.isdir(shots):
@@ -318,23 +318,24 @@ def images(site, shots):
         if lang not in languages():
             fail(f"{src}: {lang} is not a translation in docs/i18n")
         shutil.copytree(src, os.path.join(pictures, lang), dirs_exist_ok=True)
-        rewritten += own_images(site, lang, "guide")
+        rewritten += own_images(site, lang)
     print(f"screenshots in {len(os.listdir(shots))} language(s); "
           f"{rewritten} translated page(s) use their own")
 
 
-def own_images(site, lang, folder):
+def own_images(site, lang):
     """Points the translated book <lang> at its own copies of the images in
-    <site>/images/<lang>/<folder>: a link ../../images/<folder>/<name> is
-    rewritten only when that copy exists, so a missing one keeps the
-    English image. Returns the number of pages rewritten."""
+    <site>/images/<lang>: a link ../../images/<name>, where <name> is
+    main-screen.png or guide/<picture>, is rewritten only when that copy
+    exists, so a missing one keeps the English image. Returns the number of
+    pages rewritten."""
     pictures = os.path.join(site, "images")
-    link = re.compile(r'((?:\.\./)+)images/' + re.escape(folder) + r'/([^"\'#?)\s]+)')
+    link = re.compile(r'((?:\.\./)+)images/(main-screen\.png|guide/[^"\'#?)\s]+)')
 
     def own(m):
         name = m.group(2)
-        if os.path.isfile(os.path.join(pictures, lang, folder, name)):
-            return f"{m.group(1)}images/{lang}/{folder}/{name}"
+        if os.path.isfile(os.path.join(pictures, lang, name)):
+            return f"{m.group(1)}images/{lang}/{name}"
         return m.group(0)
 
     rewritten = 0
