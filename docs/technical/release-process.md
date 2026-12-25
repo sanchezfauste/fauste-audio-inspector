@@ -32,7 +32,7 @@ nobody edits it by hand.
    working (`scripts/check-release-bump.sh`). A new crate needs its entry in
    `release-please-config.json`.
 3. Merging it tags `vX.Y.Z`, creates the GitHub release, and builds and
-   attaches the archives in the same run.
+   attaches the archives and the installers in the same run.
 
 Pull requests opened with the default token do not start CI. Close and reopen
 the release pull request to run it, or add a secret `RELEASE_PLEASE_TOKEN`
@@ -46,6 +46,7 @@ with write access to contents and pull requests.
 | `x86_64-pc-windows-msvc` | Windows | `.zip` |
 | `x86_64-apple-darwin` | macOS | `.tar.gz` |
 | `aarch64-apple-darwin` | macOS | `.tar.gz` |
+| `aarch64-unknown-linux-gnu` | Ubuntu 22.04 (glibc 2.35) | `.tar.gz` |
 
 Each holds `fauste-audio-inspector` (the window), `fauste-inspect` (the
 command), the README, the user guide in both languages, `LICENSE`, `NOTICE`,
@@ -53,15 +54,44 @@ and in `licenses/` the notices of the fonts, the icons and every Rust library
 (`cargo-about`, from `about.toml` and `about.hbs`). A `.sha256` file goes with
 each archive.
 
-They are not signed, so Windows and macOS warn when they are first opened.
-Signing and installers belong to Phase 5 of the roadmap.
+## Installers
+
+They hold what the archives do, taken from the same folder.
+
+| System | Script | Packages | How they are tried |
+|---|---|---|---|
+| Linux, x86_64 and aarch64 | `scripts/package/linux.sh` | `.deb`, `.rpm`, `.AppImage` | `try-linux.sh`, in containers of Ubuntu 22.04 and Fedora |
+| Windows, x86_64 | `scripts/package/windows.sh` | `.msi` (WiX 3) | `try-windows.ps1` |
+| macOS, both processors | `scripts/package/macos.sh` | `.dmg` | `try-macos.sh` |
+
+Trying one installs it, reads a file with `fauste-inspect`, opens the window,
+and checks that removing it leaves nothing behind.
+
+- The `.msi` is for the person alone and asks for no administrator. Its
+  `UpgradeCode` and the `Guid` of its parts never change. A new file to install
+  needs its own part, with a new `Guid`. Windows knows no pre-releases, so
+  `1.0.0-rc.1` is `1.0.0` to it, and any build replaces another of the same
+  number.
+- In the `.deb` and the `.rpm`, `1.0.0-rc.1` is `1.0.0~rc.1`, which comes before
+  `1.0.0`.
+- The icons in `packaging/icons` are drawn from `crates/fi-app/assets/icon.svg` by
+  `scripts/package/icons.sh`.
+- appimagetool is downloaded in a fixed version and checked before it runs.
+- They are not signed. The macOS program has an ad-hoc seal: without it, the
+  system would call it damaged instead of asking. The workflow says it in the
+  notes of each release, with a link to the guide.
 
 ## Trying it without publishing
 
 ```sh
 scripts/package-release.sh x86_64-unknown-linux-gnu   # needs cargo-about
+scripts/package/linux.sh x86_64-unknown-linux-gnu     # also cargo-deb and cargo-generate-rpm
+OLDEST=ubuntu:rolling scripts/package/try-linux.sh    # needs docker
 ```
+
+A program wants the glibc of the system it was built on, or a newer one: hence
+`OLDEST`, when that is not Ubuntu 22.04.
 
 The `release-build` workflow does the same on every system when it is started
 by hand, or by a pull request that touches the packaging. It keeps the
-archives for seven days as artifacts of the run and publishes nothing.
+archives and the installers for seven days as artifacts of the run and publishes nothing.

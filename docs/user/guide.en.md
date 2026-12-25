@@ -3,6 +3,37 @@
 It examines your audio files and explains what their sound shows. Your files
 are only read, and nothing leaves your computer.
 
+## Installing
+
+The packages are on the
+[page of releases](https://github.com/sanchezfauste/fauste-audio-inspector/releases),
+once there is one. Each brings the window, the command `fauste-inspect` and the
+licences. None makes itself the program that opens your music.
+
+The programs are not signed: a signature costs money every year. So Windows and
+macOS say that they do not know who made them. The `.sha256` next to each file
+lets you check that what you have is what was published.
+
+- **Windows:** open the `.msi`. If a blue window says that Windows protected your
+  computer, choose **More info** and **Run anyway**. It installs for you alone and
+  asks for no administrator. Your audio files and folders then have the
+  program in their menu: under **Open with** a file, and in the menu of a folder
+  (in Windows 11, under **Show more options**).
+- **macOS:** open the `.dmg` and drag the program to **Applications**. The first
+  time, macOS refuses to open it. Go to **System Settings › Privacy & Security**,
+  and next to its name choose **Open Anyway**. The command is inside the program:
+  `/Applications/Fauste Audio Inspector.app/Contents/MacOS/fauste-inspect`.
+- **Debian, Ubuntu and the like:** `sudo apt install ./` followed by the name of
+  the `.deb`.
+- **Fedora, openSUSE and the like:** `sudo dnf install ./` or
+  `sudo zypper install ./` followed by the name of the `.rpm`.
+- **Any other Linux:** the `.AppImage` needs no installing: allow it to run in its
+  properties, and open it. Through a link called `fauste-inspect`, it is the
+  command.
+
+To remove it, use the list of programs of your system; on macOS, move it to the
+Trash. Your settings, your list and the kept results stay in your user folder.
+
 ## Using it
 
 Open **Fauste Audio Inspector** and drop files or a whole folder on it. The

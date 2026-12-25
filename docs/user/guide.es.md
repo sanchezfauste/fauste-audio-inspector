@@ -3,6 +3,39 @@
 Examina tus archivos de audio y explica lo que muestra su sonido. Los archivos
 solo se leen, y nada sale de tu ordenador.
 
+## Instalación
+
+Los paquetes están en la
+[página de versiones](https://github.com/sanchezfauste/fauste-audio-inspector/releases),
+cuando haya una. Cada uno trae la ventana, la orden `fauste-inspect` y las
+licencias. Ninguno se convierte en el programa con el que se abre tu música.
+
+Los programas no están firmados: una firma cuesta dinero cada año. Por eso
+Windows y macOS dicen que no saben quién los ha hecho. El `.sha256` que acompaña
+a cada archivo te permite comprobar que lo que tienes es lo que se publicó.
+
+- **Windows:** abre el `.msi`. Si una ventana azul dice que Windows protegió tu
+  PC, elige **Más información** y **Ejecutar de todas formas**. Se instala solo
+  para ti y no pide permisos de administrador. Tus archivos de audio y carpetas
+  tendrán entonces el programa en su menú: en **Abrir con** los archivos, y en su
+  propio menú las carpetas (en Windows 11, en **Mostrar más opciones**).
+- **macOS:** abre el `.dmg` y arrastra el programa a **Aplicaciones**. La primera
+  vez, macOS se niega a abrirlo. Ve a **Ajustes del Sistema › Privacidad y
+  seguridad** y, junto a su nombre, elige **Abrir igualmente**. La orden está
+  dentro del programa:
+  `/Applications/Fauste Audio Inspector.app/Contents/MacOS/fauste-inspect`.
+- **Debian, Ubuntu y similares:** `sudo apt install ./` seguido del nombre del
+  `.deb`.
+- **Fedora, openSUSE y similares:** `sudo dnf install ./` o
+  `sudo zypper install ./` seguido del nombre del `.rpm`.
+- **Cualquier otro Linux:** el `.AppImage` no se instala: permite su ejecución en
+  sus propiedades y ábrelo. A través de un enlace llamado `fauste-inspect`, es la
+  orden.
+
+Para quitarlo, usa la lista de programas de tu sistema; en macOS, muévelo a la
+Papelera. Tus ajustes, tu lista y los resultados guardados se quedan en tu
+carpeta de usuario.
+
 ## Cómo se usa
 
 Abre **Fauste Audio Inspector** y suelta encima archivos o una carpeta entera.

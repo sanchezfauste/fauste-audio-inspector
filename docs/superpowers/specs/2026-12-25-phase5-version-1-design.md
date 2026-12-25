@@ -52,7 +52,7 @@ The program becomes something that a person who does not program can find, insta
 | macOS | universal `.dmg` | `lipo`, `hdiutil` |
 
 - Each installs the window with its icon in the menu, the command `fauste-inspect` in the path where the system has one, and the licences.
-- They offer to **open** audio files and folders with the program, and never make it the default one.
+- They offer to **open** audio files with the program, and on Windows folders too, and never make it the default one. Not folders on Linux, where a desktop without a choice of its own takes whatever offers itself; nor anything on macOS, where the window toolkit is not told what the system opens.
 - They are not signed. The guide says what the system will show and what to do.
 - A pull request that touches the packaging builds all of them and tries them: installed, `fauste-inspect` reads a file, and the window opens where there is a screen to try it on.
 

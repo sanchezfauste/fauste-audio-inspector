@@ -1,6 +1,6 @@
 name: release-build
 
-# Builds the portable archives. Called with a tag after a release is created,
+# Builds the archives and the installers, and tries them. Called with a tag after a release is created,
 # it attaches them to that release. Started by hand, or by a pull request that
 # touches the packaging, it only keeps them as artifacts of the run.
 
@@ -14,6 +14,9 @@ on:
   pull_request:
     paths:
       - scripts/package-release.sh
+      - scripts/package/**
+      - packaging/**
+      - crates/fi-app/Cargo.toml
       - .github/workflows/release-build.yml
       - about.toml
       - about.hbs
@@ -30,19 +33,24 @@ env:
 
 jobs:
   build:
-    name: ${{ matrix.target }}
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # The oldest system supported by GitHub, for its older glibc.
-          - target: x86_64-unknown-linux-gnu
+          - name: Linux (x86_64)
+            target: x86_64-unknown-linux-gnu
             os: ubuntu-22.04
-          - target: x86_64-pc-windows-msvc
+          - name: Linux (aarch64)
+            target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+          - name: Windows (x86_64)
+            target: x86_64-pc-windows-msvc
             os: windows-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          - target: aarch64-apple-darwin
+          # Both processors, in one program.
+          - name: macOS
+            target: aarch64-apple-darwin
             os: macos-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -50,33 +58,61 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
-      - name: Install the pinned toolchain and target
+      - name: Install the pinned toolchain
         shell: bash
-        run: |
-          rustup show active-toolchain || rustup toolchain install
-          rustup target add "${{ matrix.target }}"
+        run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-about
-      - name: Build and pack
-        shell: bash
-        run: scripts/package-release.sh "${{ matrix.target }}"
-      # Apple silicon runs the Intel program through Rosetta.
-      - name: Try the packed command
+          tool: ${{ runner.os == 'Linux' && 'cargo-about,cargo-deb,cargo-generate-rpm' || 'cargo-about' }}
+
+      - name: Build and pack (Linux)
+        if: runner.os == 'Linux'
+        run: scripts/package/linux.sh "${{ matrix.target }}"
+      - name: Try the packages (Linux)
+        if: runner.os == 'Linux'
+        run: scripts/package/try-linux.sh
+
+      - name: Find WiX
+        if: runner.os == 'Windows'
         shell: bash
         run: |
-          cd dist/*/
-          ./fauste-inspect --version
-          ./fauste-inspect ../../crates/fi-decode/tests/fixtures/tone16.flac
+          command -v candle && exit 0
+          [ -n "${WIX:-}" ] || choco install wixtoolset --no-progress -y
+          for bin in "${WIX:-}bin" "C:/Program Files (x86)/WiX Toolset v3.14/bin"; do
+            [ -f "${bin}/candle.exe" ] && echo "${bin}" >> "$GITHUB_PATH" && exit 0
+          done
+          exit 1
+      - name: Build and pack (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: scripts/package/windows.sh
+      - name: Try the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/package/try-windows.ps1
+
+      - name: Build and pack (macOS)
+        if: runner.os == 'macOS'
+        run: scripts/package/macos.sh
+      # Apple silicon runs the Intel program through Rosetta.
+      - name: Try the disk image (macOS)
+        if: runner.os == 'macOS'
+        run: scripts/package/try-macos.sh
+
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.deb
+            dist/*.rpm
+            dist/*.AppImage
+            dist/*.msi
+            dist/*.dmg
             dist/*.sha256
           if-no-files-found: error
           retention-days: 7
@@ -96,6 +132,22 @@ jobs:
           merge-multiple: true
       - name: Attach to the release
         run: gh release upload "${TAG}" dist/* --clobber --repo "${GITHUB_REPOSITORY}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+      - name: Say that they are not signed
+        run: |
+          marker="<!-- not-signed -->"
+          body="$(gh release view "${TAG}" --json body --jq .body --repo "${GITHUB_REPOSITORY}")"
+          case "${body}" in *"${marker}"*) exit 0 ;; esac
+          guide="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/user"
+          {
+            printf '%s\n\n%s\n\n### Installing\n\n' "${body}" "${marker}"
+            printf 'The programs are not signed, so Windows and macOS ask before they open them. '
+            printf 'The guide says what to do ([English](%s/guide.en.md#installing), ' "${guide}"
+            printf '[español](%s/guide.es.md#instalación)).\n' "${guide}"
+          } > notes.md
+          gh release edit "${TAG}" --notes-file notes.md --repo "${GITHUB_REPOSITORY}"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}

@@ -31,23 +31,23 @@
 
 ### Task 1: What every package needs
 
-- [ ] `notices_are_found_where_each_package_puts_them` in `fi-app` (beside the program; `../share/doc/fauste-audio-inspector`; `../Resources`), seen failing; `paths::notices_of(exe)`.
-- [ ] `packaging/icons` rendered from `crates/fi-app/assets/icon.svg` by `scripts/package/icons.sh`.
-- [ ] `packages_offer_the_formats_that_are_read` in `fi-app`: the installer of Windows and the desktop entry have the endings and types of what is supported.
-- [ ] `feat(app): find the notices in every package`
+- [x] `notices_are_found_where_each_package_puts_them` in `fi-app` (beside the program; `../share/doc/fauste-audio-inspector`; `../Resources`), seen failing; `paths::notices_of(exe)`.
+- [x] `packaging/icons` rendered from `crates/fi-app/assets/icon.svg` by `scripts/package/icons.sh`.
+- [x] `packages_offer_the_formats_that_are_read` in `fi-app`: the installer of Windows and the desktop entry have the endings and types of what is supported.
+- [x] `feat(app): find the notices in every package`
 
 ### Task 2: Linux
 
-- [ ] Desktop entry, metainfo, metadata for `.deb` and `.rpm`, `scripts/package/linux.sh`, and `scripts/package/try-linux.sh`: installs it, `fauste-inspect` reads a file, the window opens on a virtual screen, and removing it leaves nothing.
-- [ ] `build: make Linux packages`
+- [x] Desktop entry, metainfo, metadata for `.deb` and `.rpm`, `scripts/package/linux.sh`, and `scripts/package/try-linux.sh`: installs it, `fauste-inspect` reads a file, the window opens on a virtual screen, and removing it leaves nothing.
+- [x] `build: make Linux packages`
 
 ### Task 3: Windows and macOS
 
-- [ ] `packaging/windows/main.wxs`, `scripts/package/windows.sh` and `try-windows.sh`; `packaging/macos/Info.plist`, `scripts/package/macos.sh` and `try-macos.sh`.
-- [ ] `build: make installers for Windows and macOS`
+- [x] `packaging/windows/main.wxs`, `scripts/package/windows.sh` and `try-windows.sh`; `packaging/macos/Info.plist`, `scripts/package/macos.sh` and `try-macos.sh`.
+- [x] `build: make installers for Windows and macOS`
 
 ### Task 4: The workflow and the documents
 
-- [ ] `release-build.yml`: every system builds and tries its packages; the note on unsigned installers goes into the release.
-- [ ] `docs/technical/release-process.md`, README, both guides (how to install, what the system will show, how to remove it), `CLAUDE.md`.
-- [ ] `ci: build and try the installers`
+- [x] `release-build.yml`: every system builds and tries its packages; the note on unsigned installers goes into the release.
+- [x] `docs/technical/release-process.md`, README, both guides (how to install, what the system will show, how to remove it), `CLAUDE.md`.
+- [x] `ci: build and try the installers`
