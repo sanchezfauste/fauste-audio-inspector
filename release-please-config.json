@@ -120,6 +120,11 @@
         {
           "type": "toml",
           "path": "fuzz/Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value==='fi-dsp')].version"
+        },
+        {
+          "type": "toml",
+          "path": "fuzz/Cargo.lock",
           "jsonpath": "$.package[?(@.name.value==='fi-model')].version"
         }
       ]
