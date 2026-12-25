@@ -8,8 +8,8 @@ privacy-notice = "Ta strona została przetłumaczona za pomocą AI ze strony ang
 english-link = "Przeczytaj oryginał po angielsku"
 
 [source-hash]
-common = "1cf4a68ee97a7adb522f9733255296990afcd08df5b1497afc15127c789f8d9e"
-index = "7ab9c6d7722fd40dec3c4159c8aed6572b0883a35aea9084ed60c41e874a6c7d"
+common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
+index = "be38a937043000b054f7e80a99b23c5397b41d67e04bf27d43a25a7c8b923c4c"
 privacy = "5d038add895075fb447a3663698f096c1c01eeaed56797cb751100c6c71de5dd"
 
 [common]
@@ -22,7 +22,6 @@ footer-releases = "Wydania"
 footer-licence = "GPL-3.0-or-later"
 footer-disclaimer = "Zastrzeżenia"
 footer-privacy = "Prywatność"
-siblings = "Tego samego autora:"
 
 [index]
 title = "Fauste Audio Inspector — czy ten plik jest naprawdę bezstratny?"
@@ -76,6 +75,12 @@ getting-started-before = "Programy nie są podpisane, więc Windows i macOS pyta
 getting-started-link = "Pierwsze kroki"
 getting-started-after = "."
 footer-guide-languages = "(także w dziesięciu innych językach, przetłumaczony za pomocą AI)"
+family = "Rodzina Fauste"
+family-player = "emisja radiowa"
+family-keys = "keyboard aranżacyjny"
+family-live = "cue dźwiękowe do spektakli na żywo"
+family-inspector = "co naprawdę zawiera plik audio"
+family-core = "wspólne biblioteki audio"
 
 [privacy]
 title = "Polityka prywatności — Fauste Audio Inspector"
