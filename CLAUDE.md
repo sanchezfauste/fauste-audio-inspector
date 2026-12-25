@@ -63,6 +63,7 @@ cargo test -p <crate> --test it <file>::<name>  # focused run (one integration b
 cargo deny check                                # after dependency changes
 scripts/package-release.sh x86_64-unknown-linux-gnu  # a portable archive in dist/
 scripts/package/linux.sh x86_64-unknown-linux-gnu && scripts/package/try-linux.sh  # the packages, tried in containers
+python3 scripts/site/build.py dist/site         # the website; fails on a dead link (needs markdown-it-py)
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 cargo run --release -p fi-app -- <files or folders>                           # the window
 cargo run --release -p fi-cli -- --why <files or folders>                     # fauste-inspect
@@ -179,9 +180,10 @@ every locale file.
 | `docs/superpowers/specs` | The binding design spec |
 | `docs/superpowers/plans` | Implementation plans |
 | `docs/technical` | Technical documentation |
-| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), releases (`release-please.yml`, `release-build.yml`), Dependabot, the PR and issue templates |
+| `.github/` | CI (`ci.yml`), commit checks (`commits.yml`), nightly fuzzing (`fuzz.yml`), releases (`release-please.yml`, `release-build.yml`), the website (`pages.yml`), Dependabot, the PR and issue templates |
 | `packaging/` | What describes the program to each system: icons, desktop entry, WiX source, `Info.plist` |
-| `scripts/` | `check-commits.sh`, `check-release-bump.sh`, `package-release.sh`; in `package/`, a script that builds the installers of each system and one that tries them |
+| `scripts/` | `check-commits.sh`, `check-release-bump.sh`, `package-release.sh`; in `package/`, a script that builds the installers of each system and one that tries them; in `site/`, what builds the website and takes its pictures |
+| `site/` | The website: templates, texts in English and Spanish, pictures |
 
 ## Testing notes
 

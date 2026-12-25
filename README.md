@@ -144,7 +144,7 @@ green on every OS. Deviations and decisions are recorded as rulings.
 | 2. Integrity and albums | Clicks, dropouts and cuts; rip logs and checksums found next to the files, checked offline; album coherence | done |
 | 3. Mastering | Dynamics, loudness, true peak, clipping, spectrum, phase, stereo, noise, DC offset | done |
 | 4. Library and DSD | Library view with cache; DSD, WavPack, Monkey's Audio, Opus | built |
-| 5. Version 1.0 | PNG and text export (built), eleven languages (built), installers (built), website and guide | in progress |
+| 5. Version 1.0 | PNG and text export (built), eleven languages (built), installers (built), website and guide (built) | done |
 | 6. Version 1.1 | Blind ABX test, lossy simulator | planned |
 
 There will be no release until the detectors have also been measured on several

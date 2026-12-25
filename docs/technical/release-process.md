@@ -81,6 +81,26 @@ and checks that removing it leaves nothing behind.
   system would call it damaged instead of asking. The workflow says it in the
   notes of each release, with a link to the guide.
 
+## Website
+
+`scripts/site/build.py` makes it from `site/` and the user guide, in English and
+Spanish, and fails when a link leads nowhere or a page would load something from
+another place. The `pages` workflow does it on every pull request that touches
+them. It publishes from `master` only when `.release-please-manifest.json`
+exists, and again after each release, so that the links lead to the new files.
+
+Before the first release, the maintainer chooses **GitHub Actions** as the
+source in *Settings › Pages* of the repository.
+
+```sh
+pip install -r scripts/site/requirements.txt
+python3 scripts/site/build.py dist/site          # with a version, as after its release
+scripts/site/pictures.sh                         # take the pictures again, and commit them
+```
+
+The pictures show an album that `scripts/site/songs.py` computes: there is no
+recording in it.
+
 ## Trying it without publishing
 
 ```sh
