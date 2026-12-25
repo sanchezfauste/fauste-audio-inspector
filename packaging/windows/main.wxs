@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  The installer for Windows, WiX 3, built by scripts/package/windows.sh.
+  For the person alone: it asks for no administrator rights, and everything
+  is in their own folders and their own part of the registry.
+  The UpgradeCode never changes: a newer version takes the place of the old.
+  It adds the program to "Open with" and to the menu of the folders, and
+  makes it the default one for nothing.
+-->
+<Wix xmlns='http://schemas.microsoft.com/wix/2006/wi'>
+    <Product Id='*' Name='Fauste Audio Inspector' Language='1033' Codepage='1252'
+        UpgradeCode='0CBADB08-209E-43CD-8CD8-56A384732485'
+        Manufacturer='Marc Sanchez Fauste' Version='$(var.Version)'>
+        <Package InstallerVersion='500' Compressed='yes' InstallScope='perUser'
+            Description='Fauste Audio Inspector' Manufacturer='Marc Sanchez Fauste'
+            Languages='1033' SummaryCodepage='1252'/>
+        <MajorUpgrade AllowSameVersionUpgrades='yes'
+            DowngradeErrorMessage='A newer version of [ProductName] is already installed.'/>
+        <MediaTemplate EmbedCab='yes'/>
+
+        <Directory Id='TARGETDIR' Name='SourceDir'>
+            <Directory Id='LocalAppDataFolder'>
+                <Directory Id='Programs' Name='Programs'>
+                    <Directory Id='APPLICATIONFOLDER' Name='Fauste Audio Inspector'>
+                        <Component Id='window' Guid='*'>
+                            <File Id='window' Name='fauste-audio-inspector.exe' Source='$(var.Stage)\fauste-audio-inspector.exe'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='window' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='command' Guid='*'>
+                            <File Id='command' Name='fauste-inspect.exe' Source='$(var.Stage)\fauste-inspect.exe'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='command' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='license' Guid='*'>
+                            <File Id='license' Name='LICENSE' Source='$(var.Stage)\LICENSE'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='license' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='notice' Guid='*'>
+                            <File Id='notice' Name='NOTICE' Source='$(var.Stage)\NOTICE'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='notice' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='guideen' Guid='*'>
+                            <File Id='guideen' Name='guide.en.md' Source='$(var.Stage)\guide.en.md'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='guideen' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='guidees' Guid='*'>
+                            <File Id='guidees' Name='guide.es.md' Source='$(var.Stage)\guide.es.md'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='guidees' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='icon' Guid='*'>
+                            <File Id='icon' Name='icon.ico' Source='$(var.Packaging)\icons\icon.ico'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='icon' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='folders' Guid='CE95BB5F-FD75-4FC6-B64D-2030576FA297'>
+                            <Environment Id='path' Name='PATH' Value='[APPLICATIONFOLDER]'
+                                Action='set' Part='last' System='no' Permanent='no'/>
+                            <RemoveFolder Id='removelicenses' Directory='Licenses' On='uninstall'/>
+                            <RemoveFolder Id='removeapplication' Directory='APPLICATIONFOLDER' On='uninstall'/>
+                            <RemoveFolder Id='removeprograms' Directory='Programs' On='uninstall'/>
+                            <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector'
+                                Name='folders' Type='integer' Value='1' KeyPath='yes'/>
+                        </Component>
+                        <Directory Id='Licenses' Name='licenses'>
+                            <Component Id='thirdparty' Guid='*'>
+                                <File Id='thirdparty' Name='THIRD-PARTY.html' Source='$(var.Stage)\licenses\THIRD-PARTY.html'/>
+                                <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='thirdparty' Type='integer' Value='1' KeyPath='yes'/>
+                            </Component>
+                            <Component Id='thirdpartycommand' Guid='*'>
+                                <File Id='thirdpartycommand' Name='THIRD-PARTY-fauste-inspect.html' Source='$(var.Stage)\licenses\THIRD-PARTY-fauste-inspect.html'/>
+                                <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='thirdpartycommand' Type='integer' Value='1' KeyPath='yes'/>
+                            </Component>
+                            <Component Id='font' Guid='*'>
+                                <File Id='font' Name='Inter-OFL.txt' Source='$(var.Stage)\licenses\Inter-OFL.txt'/>
+                                <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='font' Type='integer' Value='1' KeyPath='yes'/>
+                            </Component>
+                            <Component Id='icons' Guid='*'>
+                                <File Id='icons' Name='Phosphor-MIT.txt' Source='$(var.Stage)\licenses\Phosphor-MIT.txt'/>
+                                <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector' Name='icons' Type='integer' Value='1' KeyPath='yes'/>
+                            </Component>
+                        </Directory>
+                    </Directory>
+                </Directory>
+            </Directory>
+            <Directory Id='ProgramMenuFolder'>
+                <Component Id='shortcut' Guid='*'>
+                    <Shortcut Id='startmenu' Name='Fauste Audio Inspector'
+                        Description='See whether audio files are really lossless and intact'
+                        Target='[APPLICATIONFOLDER]fauste-audio-inspector.exe'
+                        WorkingDirectory='APPLICATIONFOLDER' Icon='icon.ico'/>
+                    <RegistryValue Root='HKCU' Key='Software\Fauste Audio Inspector'
+                        Name='shortcut' Type='integer' Value='1' KeyPath='yes'/>
+                </Component>
+            </Directory>
+            <Component Id='openwith' Guid='*'>
+                <RegistryKey Root='HKCU' ForceDeleteOnUninstall='yes'
+                    Key='Software\Classes\Applications\fauste-audio-inspector.exe'>
+                    <RegistryValue Name='FriendlyAppName' Type='string' KeyPath='yes'
+                        Value='Fauste Audio Inspector'/>
+                    <RegistryValue Key='shell\open\command' Type='string'
+                        Value='"[APPLICATIONFOLDER]fauste-audio-inspector.exe" "%1"'/>
+                    <RegistryKey Key='SupportedTypes'>
+                        <RegistryValue Type='string' Value='' Name='.flac'/>
+                        <RegistryValue Type='string' Value='' Name='.wav'/>
+                        <RegistryValue Type='string' Value='' Name='.wave'/>
+                        <RegistryValue Type='string' Value='' Name='.aif'/>
+                        <RegistryValue Type='string' Value='' Name='.aiff'/>
+                        <RegistryValue Type='string' Value='' Name='.aifc'/>
+                        <RegistryValue Type='string' Value='' Name='.caf'/>
+                        <RegistryValue Type='string' Value='' Name='.m4a'/>
+                        <RegistryValue Type='string' Value='' Name='.m4b'/>
+                        <RegistryValue Type='string' Value='' Name='.mp3'/>
+                        <RegistryValue Type='string' Value='' Name='.aac'/>
+                        <RegistryValue Type='string' Value='' Name='.ogg'/>
+                        <RegistryValue Type='string' Value='' Name='.oga'/>
+                        <RegistryValue Type='string' Value='' Name='.ape'/>
+                        <RegistryValue Type='string' Value='' Name='.wv'/>
+                        <RegistryValue Type='string' Value='' Name='.dsf'/>
+                        <RegistryValue Type='string' Value='' Name='.dff'/>
+                        <RegistryValue Type='string' Value='' Name='.opus'/>
+                    </RegistryKey>
+                </RegistryKey>
+                <RegistryKey Root='HKCU' ForceDeleteOnUninstall='yes'
+                    Key='Software\Classes\Directory\shell\FausteAudioInspector'>
+                    <RegistryValue Type='string' Value='Fauste Audio Inspector'/>
+                    <RegistryValue Name='Icon' Type='expandable'
+                        Value='[APPLICATIONFOLDER]icon.ico'/>
+                    <RegistryValue Key='command' Type='string'
+                        Value='"[APPLICATIONFOLDER]fauste-audio-inspector.exe" "%1"'/>
+                </RegistryKey>
+            </Component>
+        </Directory>
+
+        <Feature Id='Application' Title='Fauste Audio Inspector' Level='1' Absent='disallow'>
+            <ComponentRef Id='window'/>
+            <ComponentRef Id='command'/>
+            <ComponentRef Id='license'/>
+            <ComponentRef Id='notice'/>
+            <ComponentRef Id='guideen'/>
+            <ComponentRef Id='guidees'/>
+            <ComponentRef Id='icon'/>
+            <ComponentRef Id='folders'/>
+            <ComponentRef Id='thirdparty'/>
+            <ComponentRef Id='thirdpartycommand'/>
+            <ComponentRef Id='font'/>
+            <ComponentRef Id='icons'/>
+            <ComponentRef Id='shortcut'/>
+            <ComponentRef Id='openwith'/>
+        </Feature>
+
+        <Icon Id='icon.ico' SourceFile='$(var.Packaging)\icons\icon.ico'/>
+        <Property Id='ARPPRODUCTICON' Value='icon.ico'/>
+        <Property Id='ARPHELPLINK' Value='https://github.com/sanchezfauste/fauste-audio-inspector'/>
+        <Property Id='WIXUI_INSTALLDIR' Value='APPLICATIONFOLDER'/>
+        <SetProperty Id='ARPINSTALLLOCATION' Value='[APPLICATIONFOLDER]' After='CostFinalize'/>
+        <UIRef Id='WixUI_InstallDir'/>
+        <WixVariable Id='WixUILicenseRtf' Value='$(var.Packaging)\windows\License.rtf'/>
+    </Product>
+</Wix>

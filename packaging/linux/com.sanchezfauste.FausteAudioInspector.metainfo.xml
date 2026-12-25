@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sanchezfauste.FausteAudioInspector</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Fauste Audio Inspector</name>
+  <summary>See whether audio files are really lossless and intact</summary>
+  <summary xml:lang="es">Comprueba si tus archivos de audio son sin pérdida y están íntegros</summary>
+  <developer id="com.sanchezfauste">
+    <name>Marc Sánchez Fauste</name>
+  </developer>
+  <description>
+    <p>
+      Fauste Audio Inspector examines audio files and explains, in plain
+      words, what their signal shows: whether a lossless file has traces of a
+      lossy origin, whether it is intact, and how it was mastered. Each result
+      comes with its evidence, what else could explain it and what it cannot
+      rule out.
+    </p>
+    <ul>
+      <li>Traces of lossy codecs, of a lower sample rate and of fewer bits</li>
+      <li>Checksums, damage and its place, and a comparison with rip logs</li>
+      <li>Dynamic range, loudness, true peak and clipping</li>
+      <li>Spectrogram, and reports and pictures to keep</li>
+      <li>Works without a network, and never changes the files</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.sanchezfauste.FausteAudioInspector.desktop</launchable>
+  <url type="homepage">https://github.com/sanchezfauste/fauste-audio-inspector</url>
+  <url type="bugtracker">https://github.com/sanchezfauste/fauste-audio-inspector/issues</url>
+  <url type="help">https://github.com/sanchezfauste/fauste-audio-inspector/blob/master/docs/user/README.md</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#9184d9</color>
+    <color type="primary" scheme_preference="dark">#161826</color>
+  </branding>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <provides>
+    <binary>fauste-audio-inspector</binary>
+    <binary>fauste-inspect</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <!-- <releases> is added by scripts/package/linux.sh with the version. -->
+</component>

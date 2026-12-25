@@ -37,7 +37,21 @@ pub fn cache_dir_from(home: Option<OsString>) -> Option<PathBuf> {
 
 /// The notices of the libraries, where the packages put them.
 pub fn notices() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let file = exe.parent()?.join(Path::new("licenses/THIRD-PARTY.html"));
-    file.is_file().then_some(file)
+    notices_of(&std::env::current_exe().ok()?)
+}
+
+/// The same, for a program that is there.
+pub fn notices_of(program: &Path) -> Option<PathBuf> {
+    let folder = program.parent()?;
+    // Beside it in the archives and on Windows; then Linux, and macOS.
+    let places = [
+        "licenses",
+        "../share/doc/fauste-audio-inspector",
+        "../Resources/licenses",
+    ];
+    let mut files = places.iter().map(|place| {
+        let folder = folder.join(place);
+        folder.join("THIRD-PARTY.html")
+    });
+    files.find(|file| file.is_file())
 }

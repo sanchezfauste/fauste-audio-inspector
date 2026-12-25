@@ -46,3 +46,86 @@ tempfile.workspace = true
 
 [lints]
 workspace = true
+
+# Linux packages. `scripts/package/linux.sh` gathers what they hold in
+# dist/staging/linux first.
+[package.metadata.deb]
+name = "fauste-audio-inspector"
+maintainer = "Marc Sánchez Fauste <sanchezfauste@users.noreply.github.com>"
+copyright = "Marc Sánchez Fauste"
+extended-description = """\
+Examines audio files and explains what their signal shows: whether a \
+lossless file has traces of a lossy origin, whether it is intact, and how it \
+was mastered. With a window and the command fauste-inspect."""
+section = "sound"
+priority = "optional"
+# The libraries of the window system are loaded as the window opens, so they
+# are not among those that the program is linked with ($auto).
+depends = "$auto, libxkbcommon0, libegl1 | libgl1, libwayland-client0 | libx11-6"
+recommends = "libgl1-mesa-dri, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal"
+assets = [
+    ["../../dist/staging/linux/fauste-audio-inspector", "usr/bin/fauste-audio-inspector", "755"],
+    ["../../dist/staging/linux/fauste-inspect", "usr/bin/fauste-inspect", "755"],
+    ["../../packaging/linux/com.sanchezfauste.FausteAudioInspector.desktop", "usr/share/applications/com.sanchezfauste.FausteAudioInspector.desktop", "644"],
+    ["../../dist/staging/linux/com.sanchezfauste.FausteAudioInspector.metainfo.xml", "usr/share/metainfo/com.sanchezfauste.FausteAudioInspector.metainfo.xml", "644"],
+    ["assets/icon.svg", "usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteAudioInspector.svg", "644"],
+    ["../../packaging/icons/16.png", "usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/32.png", "usr/share/icons/hicolor/32x32/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/48.png", "usr/share/icons/hicolor/48x48/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/64.png", "usr/share/icons/hicolor/64x64/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/128.png", "usr/share/icons/hicolor/128x128/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/256.png", "usr/share/icons/hicolor/256x256/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../packaging/icons/512.png", "usr/share/icons/hicolor/512x512/apps/com.sanchezfauste.FausteAudioInspector.png", "644"],
+    ["../../dist/staging/linux/README.md", "usr/share/doc/fauste-audio-inspector/README.md", "644"],
+    ["../../dist/staging/linux/LICENSE", "usr/share/doc/fauste-audio-inspector/LICENSE", "644"],
+    ["../../dist/staging/linux/NOTICE", "usr/share/doc/fauste-audio-inspector/NOTICE", "644"],
+    ["../../dist/staging/linux/guide.en.md", "usr/share/doc/fauste-audio-inspector/guide.en.md", "644"],
+    ["../../dist/staging/linux/guide.es.md", "usr/share/doc/fauste-audio-inspector/guide.es.md", "644"],
+    ["../../dist/staging/linux/licenses/THIRD-PARTY.html", "usr/share/doc/fauste-audio-inspector/THIRD-PARTY.html", "644"],
+    ["../../dist/staging/linux/licenses/THIRD-PARTY-fauste-inspect.html", "usr/share/doc/fauste-audio-inspector/THIRD-PARTY-fauste-inspect.html", "644"],
+    ["../../dist/staging/linux/licenses/Inter-OFL.txt", "usr/share/doc/fauste-audio-inspector/Inter-OFL.txt", "644"],
+    ["../../dist/staging/linux/licenses/Phosphor-MIT.txt", "usr/share/doc/fauste-audio-inspector/Phosphor-MIT.txt", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "fauste-audio-inspector"
+summary = "See whether audio files are really lossless and intact"
+assets = [
+    { source = "../../dist/staging/linux/fauste-audio-inspector", dest = "/usr/bin/fauste-audio-inspector", mode = "755" },
+    { source = "../../dist/staging/linux/fauste-inspect", dest = "/usr/bin/fauste-inspect", mode = "755" },
+    { source = "../../packaging/linux/com.sanchezfauste.FausteAudioInspector.desktop", dest = "/usr/share/applications/com.sanchezfauste.FausteAudioInspector.desktop", mode = "644" },
+    { source = "../../dist/staging/linux/com.sanchezfauste.FausteAudioInspector.metainfo.xml", dest = "/usr/share/metainfo/com.sanchezfauste.FausteAudioInspector.metainfo.xml", mode = "644" },
+    { source = "assets/icon.svg", dest = "/usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteAudioInspector.svg", mode = "644" },
+    { source = "../../packaging/icons/16.png", dest = "/usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/32.png", dest = "/usr/share/icons/hicolor/32x32/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/48.png", dest = "/usr/share/icons/hicolor/48x48/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/64.png", dest = "/usr/share/icons/hicolor/64x64/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/128.png", dest = "/usr/share/icons/hicolor/128x128/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/256.png", dest = "/usr/share/icons/hicolor/256x256/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../packaging/icons/512.png", dest = "/usr/share/icons/hicolor/512x512/apps/com.sanchezfauste.FausteAudioInspector.png", mode = "644" },
+    { source = "../../dist/staging/linux/README.md", dest = "/usr/share/doc/fauste-audio-inspector/README.md", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/LICENSE", dest = "/usr/share/doc/fauste-audio-inspector/LICENSE", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/NOTICE", dest = "/usr/share/doc/fauste-audio-inspector/NOTICE", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/guide.en.md", dest = "/usr/share/doc/fauste-audio-inspector/guide.en.md", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/guide.es.md", dest = "/usr/share/doc/fauste-audio-inspector/guide.es.md", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/licenses/THIRD-PARTY.html", dest = "/usr/share/doc/fauste-audio-inspector/THIRD-PARTY.html", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/licenses/THIRD-PARTY-fauste-inspect.html", dest = "/usr/share/doc/fauste-audio-inspector/THIRD-PARTY-fauste-inspect.html", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/licenses/Inter-OFL.txt", dest = "/usr/share/doc/fauste-audio-inspector/Inter-OFL.txt", mode = "644", doc = true },
+    { source = "../../dist/staging/linux/licenses/Phosphor-MIT.txt", dest = "/usr/share/doc/fauste-audio-inspector/Phosphor-MIT.txt", mode = "644", doc = true },
+]
+
+# By the names inside the libraries, which every distribution knows.
+[package.metadata.generate-rpm.requires]
+"libxkbcommon.so.0()(64bit)" = "*"
+"libEGL.so.1()(64bit)" = "*"
+
+[package.metadata.generate-rpm.recommends]
+mesa-dri-drivers = "*"
+xdg-desktop-portal = "*"
+"libwayland-client.so.0()(64bit)" = "*"
+"libwayland-egl.so.1()(64bit)" = "*"
+"libxkbcommon-x11.so.0()(64bit)" = "*"
+"libX11.so.6()(64bit)" = "*"
+"libX11-xcb.so.1()(64bit)" = "*"
+"libXcursor.so.1()(64bit)" = "*"
+"libXi.so.6()(64bit)" = "*"

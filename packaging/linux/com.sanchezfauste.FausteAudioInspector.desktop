@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.4
+Name=Fauste Audio Inspector
+GenericName=Audio File Inspector
+GenericName[es]=Inspector de archivos de audio
+Comment=See whether audio files are really lossless and intact, with the evidence
+Comment[es]=Comprueba, con los indicios a la vista, si tus archivos son sin pérdida y están íntegros
+Exec=fauste-audio-inspector %F
+Icon=com.sanchezfauste.FausteAudioInspector
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=audio;lossless;FLAC;spectrogram;integrity;loudness;
+Keywords[es]=audio;sin pérdida;FLAC;espectrograma;integridad;sonoridad;
+MimeType=audio/flac;audio/x-flac;audio/wav;audio/x-wav;audio/vnd.wave;audio/aiff;audio/x-aiff;audio/x-aifc;audio/x-caf;audio/mp4;audio/x-m4a;audio/x-m4b;audio/mpeg;audio/aac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/x-ape;audio/x-wavpack;audio/x-dsf;audio/x-dff;
+StartupNotify=true
+StartupWMClass=com.sanchezfauste.FausteAudioInspector
