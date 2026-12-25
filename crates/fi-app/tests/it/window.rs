@@ -679,15 +679,18 @@ fn the_list_is_there_the_next_time() {
     add(&mut first, path, 2);
     drop(first);
     let mut second = window_in(home.path(), true);
-    wait(&mut second, |w| w.state().session().tracks().len() == 2);
+    let has_all = |w: &Window, tracks| {
+        let session = w.state().session();
+        session.tracks().len() == tracks && idle(session)
+    };
+    wait(&mut second, |w| has_all(w, 2));
     second.get_by_label("1.wav. Not assessed").click();
     second.run_steps(2);
     second.key_press(Key::Delete);
     second.run_steps(3);
     drop(second);
     let mut third = window_in(home.path(), true);
-    wait(&mut third, |w| !w.state().session().tracks().is_empty());
-    assert_eq!(third.state().session().tracks().len(), 1);
+    wait(&mut third, |w| has_all(w, 1));
     third.get_by_label("Clear list").click();
     third.run_steps(3);
     drop(third);
