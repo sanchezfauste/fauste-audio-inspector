@@ -1,0 +1,80 @@
+name: pages
+
+# Builds the website: the page and the guide, in English and Spanish. A pull
+# request only builds it, which checks its links. It is published from master
+# when the site or the guide change, and after a release, for its links to
+# lead to the new files.
+#
+# Nothing is published until .release-please-manifest.json exists: see
+# docs/technical/release-process.md, which also says what to switch on.
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - site/**
+      - scripts/site/**
+      - scripts/package/**
+      - docs/user/**
+      - .github/workflows/pages.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      publish: ${{ steps.releases.outputs.on }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: See whether releases are switched on
+        id: releases
+        if: github.event_name != 'pull_request'
+        run: if [ -f .release-please-manifest.json ]; then echo on=true >> "$GITHUB_OUTPUT"; fi
+      - run: pip install --require-hashes -r scripts/site/requirements.txt
+      - run: python3 -m unittest discover -s scripts/site
+      - name: Build it, and check its links
+        run: |
+          # Only a release that already has its files:
+          # until then, the page says that there is nothing to download.
+          if version="$(gh release view --json tagName,assets --repo "${GITHUB_REPOSITORY}" \
+              --jq 'select(any(.assets[]; .name | endswith(".msi"))) | .tagName' 2> error.txt)"; then
+            :
+          elif grep -q "release not found" error.txt; then
+            version=""
+          else
+            cat error.txt >&2
+            exit 1
+          fi
+          python3 scripts/site/build.py dist/site ${version:+"${version}"}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
