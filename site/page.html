@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="en" href="../en/{{page}}">
+<link rel="alternate" hreflang="es" href="../es/{{page}}">
+</head>
+<body>
+<a class="skip" href="#content">{{skip}}</a>
+<header class="top">
+  <a class="brand" href="./"><img src="../icon.svg" alt="" width="28" height="28"> Fauste Audio Inspector</a>
+  <nav aria-label="{{nav}}">
+    <a href="./#download">{{nav_download}}</a>
+    <a href="guide.html">{{nav_guide}}</a>
+    <a href="https://github.com/sanchezfauste/fauste-audio-inspector">{{nav_source}}</a>
+    <a href="../{{other}}/{{page}}" hreflang="{{other}}" lang="{{other}}">{{other_name}}</a>
+  </nav>
+</header>
+<main id="content">
+{{main}}
+</main>
+<footer>
+  <p>{{siblings}} <a href="https://github.com/sanchezfauste/fauste-player">Fauste Player</a>{{player}}
+  <a href="https://github.com/sanchezfauste/fauste-keys">Fauste Keys</a>{{keys}}</p>
+  <p>{{privacy}}</p>
+  <p>Fauste Audio Inspector · Marc Sánchez Fauste · <a href="https://github.com/sanchezfauste/fauste-audio-inspector/blob/master/LICENSE">GPL-3.0-or-later</a></p>
+</footer>
+</body>
+</html>
