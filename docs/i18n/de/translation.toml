@@ -1,0 +1,15 @@
+# German translation of the user guide, generated with AI from the English
+# guide in docs/user. Regenerated before each release; see
+# docs/technical/release-process.md.
+language = "de"
+name = "Deutsch"
+title = "Fauste Audio Inspector — Benutzerhandbuch"
+label = "Sprache"
+# The commit of master whose docs/user this translation was made from, and
+# its `git describe --tags`.
+source-commit = "092d871f58da43b916ae56886e8fb312c3e24212"
+source-version = "092d871"
+# The notice on every page; {version} and {commit} are replaced with the
+# fields above, and english-link links to the same page in English.
+notice = "Diese Seite wurde mit KI aus dem englischen Handbuch übersetzt ({version}, Commit {commit}) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung."
+english-link = "Das englische Original lesen"
