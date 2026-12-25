@@ -116,7 +116,7 @@ class PagesTest(unittest.TestCase):
         self.assertIn('class="ai-notice"', html)
 
 
-class CheckTest(unittest.TestCase):
+class NoTranslationsTest(unittest.TestCase):
     def test_no_translations_is_no_problem(self):
         locales = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, locales)
