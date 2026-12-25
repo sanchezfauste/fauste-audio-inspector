@@ -34,8 +34,8 @@ summary-not-assessed-upsampled = Upsampling konnte nicht geprüft werden: { $rea
 reason-unknown-format = Es ist nicht bekannt, ob dieses Format verlustfrei ist.
 reason-too-short = Der Titel ist zu kurz.
 reason-too-quiet = Der Titel ist still oder fast still.
-reason-no-high-sound = Er hat zu wenig Klang in den hohen Frequenzen, die untersucht werden.
-reason-repeating = Sein Klang wiederholt sich so genau, dass Zufall wie ein Anzeichen aussähe.
+reason-no-high-sound = Der Titel hat zu wenig Klang in den hohen Frequenzen, die untersucht werden.
+reason-repeating = Der Klang des Titels wiederholt sich so genau, dass Zufall wie ein Anzeichen aussähe.
 reason-too-damaged = Es gibt zu wenig unbeschädigten Ton am Stück.
 reason-rate-not-covered = Die Prüfung deckt diese Abtastrate nicht ab.
 reason-rate-too-low = Üblicherweise wird nichts Niedrigeres auf diese Abtastrate angehoben.
@@ -75,13 +75,13 @@ share-between = Gefunden in { $parts } der { $of } untersuchten Teile ({ $percen
 
 ## What else could explain it
 
-alternative-cutoff = Die Aufnahme wurde beim Mastering gefiltert oder stammt aus einer alten oder gesendeten Quelle.
+alternative-cutoff = Die Aufnahme wurde beim Mastering gefiltert oder stammt aus einer alten Quelle oder einer Rundfunksendung.
 alternative-framing = Das Label selbst hat sie von einem verlustbehafteten Master veröffentlicht oder ein verlustbehaftetes Klangstück in der Mischung verwendet.
 alternative-holes = Es wurde ein Noise-Gate oder eine starke Rauschminderung verwendet, oder die Musik ist synthetisch und sehr spärlich.
 alternative-wall = Es wurde mit der niedrigeren Rate aufgenommen oder gemastert, oder es hat keinen Klang bei so hohen Frequenzen.
 alternative-dsd-wall = Viele SACDs hat das Label selbst so von seinem digitalen Master hergestellt. Das ist kein Mangel: Die Disc enthält, was der Master hatte.
 alternative-padded-16 = Ein 16-Bit-Master wurde in einer größeren Datei geliefert. Der Klang ist derselbe.
-alternative-padded = Es wurde mit { $used } Bits aufgenommen oder bearbeitet und in { $stated } gespeichert. Der Klang ist derselbe.
+alternative-padded = Es wurde mit { $used } Bit aufgenommen oder bearbeitet und in { $stated } gespeichert. Der Klang ist derselbe.
 alternative-damaged = Das Herunterladen oder Kopieren wurde unterbrochen, oder der Datenträger hat Fehler.
 
 ## What you can do
@@ -115,14 +115,14 @@ calibration-lossy = { $count ->
 }
 calibration-one-artist = Alle stammten von einem einzigen Interpreten. Andere Musik wurde nicht getestet und könnte sich anders verhalten.
 calibration-filtered = Aber als auf dieselben Titel ein steiler Filter bei 20 kHz angewendet wurde, ergaben es alle.
-calibration-other-format = Echte Aufnahmen wie diese wurden nicht getestet: Alle hatten 44,1 kHz und 16 Bits.
+calibration-other-format = Echte Aufnahmen wie diese wurden nicht getestet: Alle hatten 44,1 kHz und 16 Bit.
 calibration-upsampled = Die Prüfung auf Upsampling wurde nicht mit echten hochauflösenden Aufnahmen getestet.
 
 ## Files that could not be analysed
 
 error-io = Die Datei konnte nicht gelesen werden: { $error }
 error-unsupported = Das Format wird nicht unterstützt.
-error-stereo-flac-32 = Stereo-FLAC mit 32 Bits wird noch nicht unterstützt.
+error-stereo-flac-32 = Stereo-FLAC mit 32 Bit wird noch nicht unterstützt.
 error-hybrid-wavpack = Verlustbehaftetes WavPack oder WavPack mit Korrekturdatei wird nicht unterstützt.
 error-multichannel-wavpack = WavPack mit mehr als zwei Kanälen wird nicht unterstützt.
 error-dsd-wavpack = DSD in WavPack wird nicht unterstützt.
@@ -144,7 +144,7 @@ heading-calibration = Wie zuverlässig ist das?
 
 ## Worth a listen: what may be damage in the sound itself
 
-heading-listen = Hörenswerte Stellen
+heading-listen = Zum Nachhören
 heading-album = Sein Album
 summary-worth-a-listen = Zur Herkunft des Tons wurde nichts Ungewöhnliches gefunden, aber es gibt etwas, das man sich anhören sollte.
 listen-dropouts = { $count ->
@@ -158,20 +158,20 @@ listen-stuck = { $count ->
 }
 listen-stuck-habit = Die Welle steht { $count }-mal für einen Augenblick still. So viele Stellen sind meist Teil der Musik.
 listen-clicks = { $count ->
-    [one] Bei { $times } gibt es vielleicht ein Knacken: Ein einzelnes Sample ist fehl am Platz.
-   *[other] Vielleicht knackt es { $count }-mal: { $times }. Jedes Mal ist ein einzelnes Sample fehl am Platz.
+    [one] Bei { $times } gibt es vielleicht ein Knacken: Ein einzelnes Sample fällt aus der Reihe.
+   *[other] Vielleicht knackt es { $count }-mal: { $times }. Jedes Mal fällt ein einzelnes Sample aus der Reihe.
 }
-listen-clicks-habit = { $count } einzelne Samples sind fehl am Platz. So viele sind meist Teil der Musik oder stammen von einer Schallplatte.
+listen-clicks-habit = { $count } einzelne Samples fallen aus der Reihe. So viele sind meist Teil der Musik oder stammen von einer Schallplatte.
 
 ## How a track was mastered
 
-heading-mastering = Wie ist es gemastert?
+heading-mastering = Wie ist der Titel gemastert?
 mastering-silent = Der Titel ist still, es gibt also nichts zu messen.
 mastering-too-short = Der Titel ist zu kurz oder hat zu wenig Klang, um seinen Dynamikumfang zu messen.
-mastering-pushed = Seine Spitzen ragen kaum aus dem übrigen Klang heraus: Er ist laut, mit niedrigem Dynamikumfang. Das ist üblich bei Musik, die auf Lautheit getrimmt ist.
-mastering-narrow = Seine Spitzen ragen kaum aus dem übrigen Klang heraus: Er hat einen niedrigen Dynamikumfang. So sind auch gehaltene Klänge, etwa die einer Orgel.
-mastering-moderate = Seine Spitzen ragen etwas aus dem übrigen Klang heraus: Er hat einen mittleren Dynamikumfang.
-mastering-wide = Seine Spitzen ragen weit aus dem übrigen Klang heraus: Er hat einen hohen Dynamikumfang. Das ist üblich, wenn die Lautstärke nicht hochgetrieben wurde.
+mastering-pushed = Die Spitzen ragen kaum aus dem übrigen Klang heraus: Der Titel ist laut, mit niedrigem Dynamikumfang. Das ist üblich bei Musik, die auf Lautheit getrimmt ist.
+mastering-narrow = Die Spitzen ragen kaum aus dem übrigen Klang heraus: Der Titel hat einen niedrigen Dynamikumfang. So sind auch gehaltene Klänge, etwa die einer Orgel.
+mastering-moderate = Die Spitzen ragen etwas aus dem übrigen Klang heraus: Der Titel hat einen mittleren Dynamikumfang.
+mastering-wide = Die Spitzen ragen weit aus dem übrigen Klang heraus: Der Titel hat einen hohen Dynamikumfang. Das ist üblich, wenn die Lautstärke nicht hochgetrieben wurde.
 mastering-clipped = { $count ->
     [one] Die Spitze der Welle ist an einer Stelle flach abgeschnitten, bei { $at }. Das kann hart klingen oder Absicht sein.
    *[other] Die Spitzen der Welle sind an { $count } Stellen flach abgeschnitten, zuerst bei { $at }. Das kann hart klingen oder Absicht sein.
@@ -231,7 +231,7 @@ album-missing-files = { $count ->
 album-ends-unknown = AccurateRip lässt den ersten und den letzten Moment einer Disc aus (eine Fünfzehntelsekunde), und { $paper } bestätigt sie nicht bei: { $tracks }.
 album-extra = { $paper } sagt nichts über: { $tracks }.
 album-not-compared = Diese konnten nicht mit { $paper } verglichen werden: { $tracks }.
-album-cut = Hörenswerte Stellen
+album-cut = Zum Nachhören
 album-cut-at-end = Der Klang bricht plötzlich ab am Ende von: { $tracks }. Die Titel können unvollständig sein oder absichtlich so enden.
 album-not-alike = Nicht alle gleich
 album-odd-format = Nicht im Format der übrigen: { $tracks }.
@@ -248,7 +248,7 @@ cli-lang = Sprache der Ergebnisse: { $languages }
 cli-jobs = Gleichzeitig analysierte Dateien
 cli-help = Diese Hilfe anzeigen
 cli-version = Die Version anzeigen
-cli-exit-codes = Rückgabewert: 0, wenn nichts gefunden wurde oder eine Datei nicht bewertet werden konnte; 1, wenn eine Datei verdächtig oder beschädigt ist oder ihr Ton nicht der eines Ausleseprotokolls ist; 2, wenn eine Datei nicht analysiert werden konnte.
+cli-exit-codes = Rückgabewert: 0, wenn nichts gefunden wurde oder eine Datei nicht bewertet werden konnte; 1, wenn eine Datei verdächtig oder beschädigt ist oder ihr Ton nicht das ist, was ein Ausleseprotokoll aufzeichnet; 2, wenn eine Datei nicht analysiert werden konnte.
 cli-no-audio = Hier sind keine Audiodateien.
 cli-unknown-language = Die Sprache { $tag } gibt es nicht. Es gibt diese: { $languages }
 cli-folder = Ordner { $name }
@@ -315,7 +315,7 @@ app-find = Nach Namen suchen
 app-show-what = Was gezeigt wird
 app-show-all = Alles ({ $n })
 app-show-attention = Braucht Beachtung ({ $n })
-app-show-listen = Hörenswerte Stellen ({ $n })
+app-show-listen = Zum Nachhören ({ $n })
 app-show-not-assessed = Nicht bewertet ({ $n })
 app-nothing-found = Kein Titel passt.
 app-keep-list = Liste für das nächste Mal behalten
@@ -349,7 +349,7 @@ figure-dr = Dynamikumfang (DR)
 figure-loudness = Lautheit
 figure-loudest = Lauteste 3 Sekunden
 figure-loudness-range = Lautheitsumfang (LRA)
-figure-true-peak = Wahre Spitze
+figure-true-peak = True Peak
 figure-sample-peak = Spitze der Samples
 figure-plr = Von der Lautheit zur Spitze (PLR)
 figure-clipping = Abgeschnittene Spitzen
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } von { $of }
 
+format-bits = { $count } Bit
 format-pcm = PCM
 format-float = Gleitkomma
 
@@ -395,7 +396,7 @@ term-khz = kHz
 term-khz-help = Tausende Schwingungen pro Sekunde. Je mehr, desto höher der Ton. Junge Menschen hören bis etwa 20 kHz, Erwachsene weniger.
 term-checksum = Prüfsumme
 term-checksum-help = Eine Zahl, die beim Erstellen der Datei aus dem Ton berechnet wurde. Ändert sich der Ton, stimmt sie nicht mehr.
-term-bits = Bits
+term-bits = Bits|Bit
 term-bits-help = Wie fein jedes Sample gespeichert wird. Eine CD verwendet 16. Mehr davon senken nur ein Rauschen, das schon sehr schwach ist.
 term-master = Master|gemastert|Mastering
 term-master-help = Die endgültige Fassung einer Aufnahme, von der die Kopien gemacht werden.

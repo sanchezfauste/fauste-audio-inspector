@@ -132,7 +132,7 @@ error-multichannel-opus = L'Opus de més de dos canals no és compatible.
 error-no-audio = El fitxer no té àudio.
 error-malformed = El fitxer està mal format: { $error }
 error-crashed = No s'ha pogut analitzar el fitxer per un error de l'aplicació.
-error-changed = El fitxer ha canviat des que es va analitzar. Analitza’l de nou.
+error-changed = El fitxer ha canviat des que es va analitzar. Analitza'l de nou.
 
 ## Headings of the explanation
 
@@ -148,10 +148,10 @@ heading-listen = Val la pena escoltar-ho
 heading-album = El seu àlbum
 summary-worth-a-listen = No s'ha trobat res estrany sobre l'origen de l'àudio, però hi ha alguna cosa que val la pena escoltar.
 listen-dropouts = { $count ->
-    [one] El so cau a silenci total un instant a { $times }. Pot ser un salt d'una mala còpia o part de la música.
-   *[other] El so cau a silenci total un instant { $count } vegades: { $times }. Poden ser salts d'una mala còpia o part de la música.
+    [one] El so cau al silenci total un instant a { $times }. Pot ser un salt d'una mala còpia o part de la música.
+   *[other] El so cau al silenci total un instant { $count } vegades: { $times }. Poden ser salts d'una mala còpia o part de la música.
 }
-listen-dropouts-habit = El so cau a silenci total un instant { $count } vegades. Tantes solen ser part de la música.
+listen-dropouts-habit = El so cau al silenci total un instant { $count } vegades. Tantes solen ser part de la música.
 listen-stuck = { $count ->
     [one] L'ona es queda quieta un instant a { $times }. Pot ser un error d'una còpia o part de la música.
    *[other] L'ona es queda quieta un instant { $count } vegades: { $times }. Poden ser errors d'una còpia o part de la música.
@@ -197,7 +197,7 @@ album-matches-line = { $count ->
 }
 album-matches-in-part = Coincideix en part
 album-matches-part-line = { $paper }: l'àudio de { $count } de les seves { $total } pistes és exactament el que registra.
-album-others = També registra que { $count } extraccions d'altres persones eren iguals.
+album-others = També registra que altres { $count } extraccions eren iguals.
 album-files-match-line = { $count ->
     [one] { $paper }: l'únic fitxer que anomena és exactament el que registra.
    *[other] { $paper }: els { $count } fitxers que anomena són exactament els que registra.
@@ -248,7 +248,7 @@ cli-lang = Idioma dels resultats: { $languages }
 cli-jobs = Fitxers que s'analitzen alhora
 cli-help = Mostra aquesta ajuda
 cli-version = Mostra la versió
-cli-exit-codes = Codi de sortida: 0 si no s'ha trobat res o un fitxer no s'ha pogut avaluar, 1 si un fitxer és sospitós o està danyat, o el seu àudio no és el que registra una extracció, 2 si algun no s'ha pogut analitzar.
+cli-exit-codes = Codi de sortida: 0 si no s'ha trobat res o un fitxer no s'ha pogut avaluar, 1 si un fitxer és sospitós o està danyat, o el seu àudio no és el que consta en un registre d'extracció, 2 si algun no s'ha pogut analitzar.
 cli-no-audio = Aquí no hi ha fitxers d'àudio.
 cli-unknown-language = No hi ha l'idioma { $tag }. Són aquests: { $languages }
 cli-folder = Carpeta { $name }
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } de { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = coma flotant
 

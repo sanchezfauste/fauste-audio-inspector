@@ -42,13 +42,13 @@ reason-rate-too-low = não é habitual elevar algo mais baixo a esta frequência
 
 ## Evidence
 
-evidence-cutoff = O som acaba de repente em { $khz } kHz.
+evidence-cutoff = O som acaba abruptamente em { $khz } kHz.
 evidence-framing = Há vestígios como os da codificação { $codec }, todos com o mesmo alinhamento.
 evidence-framing-certain = Há vestígios de codificação { $codec }, todos com o mesmo alinhamento.
 evidence-holes = As altas frequências, a partir de { $khz } kHz, desligam-se e ligam-se por blocos.
-evidence-wall-empty = O som para onde acaba o de uma gravação a { $source } kHz, e acima não há nada.
-evidence-wall = O som para onde acaba o de uma gravação a { $source } kHz, embora acima reste alguma coisa.
-evidence-dsd-wall = O som para onde acaba o de uma gravação a { $source } kHz. Acima há, no máximo, o ruído próprio do DSD.
+evidence-wall-empty = O som termina onde acaba o de uma gravação a { $source } kHz, e acima não há nada.
+evidence-wall = O som termina onde acaba o de uma gravação a { $source } kHz, embora acima reste alguma coisa.
+evidence-dsd-wall = O som termina onde acaba o de uma gravação a { $source } kHz. Acima há, no máximo, o ruído próprio do DSD.
 evidence-padded = { $unused ->
     [one] O bit mais baixo de cada amostra é zero.
    *[other] Os { $unused } bits mais baixos de cada amostra são zero.
@@ -95,7 +95,7 @@ advice-other-check = A sua origem ainda pode ser verificada de outras formas, co
 
 ## What the result cannot rule out
 
-limit-high-bitrate-lossy = Os ficheiros com perdas de alta qualidade podem deixar vestígios a menos para serem notados.
+limit-high-bitrate-lossy = Os ficheiros com perdas de alta qualidade podem deixar demasiado poucos vestígios para serem notados.
 limit-resampled-lossy = Uma mudança de frequência de amostragem apaga a maioria dos vestígios de um ficheiro com perdas.
 limit-not-covered-codecs = Não há uma verificação específica para alguns codecs, como o Opus.
 limit-framing-not-covered = Acima de 48 kHz não se procuram vestígios de codecs, só um corte.
@@ -184,7 +184,7 @@ mastering-silent-right = O canal direito está em silêncio do princípio ao fim
 mastering-quieter-left = O canal esquerdo soa, em média, { $db } dB mais baixo do que o direito.
 mastering-quieter-right = O canal direito soa, em média, { $db } dB mais baixo do que o esquerdo.
 mastering-opposite = Os canais anulam-se em parte: pode soar oco em estéreo e perder muito em mono.
-mastering-offset = A onda está descentrada { $percent } % da escala. Não se ouve, mas deixa menos espaço para os picos.
+mastering-offset = A onda está descentrada em { $percent } % da escala. Não se ouve, mas deixa menos espaço para os picos.
 album-mastering = A gama dinâmica do conjunto é DR { $dr }. As suas faixas vão de { $low } a { $high } LUFS.
 
 ## A folder and its papers (rip logs and checksum files)
@@ -197,7 +197,7 @@ album-matches-line = { $count ->
 }
 album-matches-in-part = Coincide em parte
 album-matches-part-line = { $paper }: o áudio de { $count } das suas { $total } faixas é exatamente o que regista.
-album-others = Também regista que { $count } extrações de outras pessoas eram iguais.
+album-others = Também regista que outras { $count } extrações eram iguais.
 album-files-match-line = { $count ->
     [one] { $paper }: o único ficheiro que nomeia é exatamente o que regista.
    *[other] { $paper }: os { $count } ficheiros que nomeia são exatamente os que regista.
@@ -232,7 +232,7 @@ album-ends-unknown = O AccurateRip deixa de fora os primeiros e os últimos inst
 album-extra = { $paper } não diz nada sobre: { $tracks }.
 album-not-compared = Não puderam ser comparadas com { $paper }: { $tracks }.
 album-cut = Vale a pena ouvir
-album-cut-at-end = O som para de repente no fim de: { $tracks }. Podem estar incompletas, ou acabar assim de propósito.
+album-cut-at-end = O som interrompe-se de repente no fim de: { $tracks }. Podem estar incompletas, ou acabar assim de propósito.
 album-not-alike = Nem todas iguais
 album-odd-format = Não têm o formato das outras: { $tracks }.
 album-odd-rate = Não têm a frequência de amostragem das outras: { $tracks }.
@@ -248,7 +248,7 @@ cli-lang = Língua dos resultados: { $languages }
 cli-jobs = Ficheiros analisados ao mesmo tempo
 cli-help = Mostrar esta ajuda
 cli-version = Mostrar a versão
-cli-exit-codes = Código de saída: 0 se nada foi encontrado ou um ficheiro não pôde ser avaliado, 1 se um ficheiro é suspeito ou está danificado, ou o seu áudio não é o que regista uma extração, 2 se algum não pôde ser analisado.
+cli-exit-codes = Código de saída: 0 se nada foi encontrado ou um ficheiro não pôde ser avaliado, 1 se um ficheiro é suspeito ou está danificado, ou o seu áudio não é o que consta num registo de extração, 2 se algum não pôde ser analisado.
 cli-no-audio = Aqui não há ficheiros de áudio.
 cli-unknown-language = Não há a língua { $tag }. São estas: { $languages }
 cli-folder = Pasta { $name }
@@ -262,7 +262,7 @@ app-cancel = Cancelar
 app-clear = Esvaziar a lista
 app-again = Analisar de novo
 app-remove = Retirar da lista
-app-remove-help = O ficheiro não é tocado.
+app-remove-help = O ficheiro em si não é alterado.
 app-progress = { $done } de { $all }
 app-listing = A ler pastas…
 app-empty-title = Largue aqui um álbum ou alguns ficheiros
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } de { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = vírgula flutuante
 
@@ -389,7 +390,7 @@ term-traces = vestígios
 term-traces-help = Os codecs arredondam o som de uma forma própria. Esse arredondamento ainda pode ser medido depois de converter o ficheiro para outro formato.
 term-alignment = mesmo alinhamento
 term-alignment-help = Os codecs cortam o som em blocos iguais. Os seus vestígios só se veem ao ler o ficheiro a partir de onde começam esses blocos, por isso encontrá-los sempre no mesmo sítio dificilmente é um acaso.
-term-cutoff = acaba de repente|corte
+term-cutoff = acaba abruptamente|corte
 term-cutoff-help = A frequência acima da qual não há som. Os formatos com perdas costumam cortar os sons mais agudos, os mais difíceis de ouvir. Algumas gravações também são filtradas assim.
 term-khz = kHz
 term-khz-help = Milhares de vibrações por segundo. Quantas mais, mais agudo é o som. Os jovens ouvem até uns 20 kHz, e os adultos menos.

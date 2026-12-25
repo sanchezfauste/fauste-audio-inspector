@@ -81,6 +81,17 @@ fn an_unknown_language_falls_back_to_english() {
     assert_eq!(choose(Some("xx"), Some("es-MX")), "es-ES");
     assert_eq!(choose(Some("ja-JP"), Some("C")), "en-US");
     assert_eq!(choose(None, None), "en-US");
+    for (system, tag) in [
+        ("pt_BR.UTF-8", "pt-PT"),
+        ("ca", "ca-ES"),
+        ("ca_ES@valencia", "ca-ES"),
+        ("nl_BE", "nl-NL"),
+        ("de_AT.UTF-8", "de-DE"),
+        // Manx, and not Galician.
+        ("glv", "en-US"),
+    ] {
+        assert_eq!(choose(None, Some(system)), tag, "{system}");
+    }
 }
 
 #[test]
@@ -186,4 +197,113 @@ fn every_term_is_in_some_text() {
         }
     }
     assert!(unused.is_empty(), "{unused:#?}");
+}
+
+/// The text of each message, with all of its variants.
+fn sources(source: &str) -> BTreeMap<&str, String> {
+    let mut all: BTreeMap<&str, String> = BTreeMap::new();
+    let mut last = "";
+    for line in source.lines().filter(|line| !line.starts_with('#')) {
+        let (name, text) = match line.split_once(" = ") {
+            Some((name, text)) if !line.starts_with(' ') => (name, text),
+            _ => (last, line),
+        };
+        last = name;
+        let whole = all.entry(name).or_default();
+        whole.push_str(text);
+        whole.push('\n');
+    }
+    all
+}
+
+#[test]
+fn no_sentence_loses_its_terms() {
+    let names = messages(LOCALES[0].source).into_keys();
+    let names = names.filter(|name| name.starts_with("term-") && name.ends_with("-help"));
+    let names: Vec<String> = names.collect();
+    let explained = |texts: &Texts, text: &str| -> BTreeSet<usize> {
+        let helps = names.iter().map(|name| texts.get(name, &[]));
+        let helps: Vec<String> = helps.collect();
+        let found = texts.terms(text).into_iter().filter_map(|piece| piece.help);
+        found
+            .map(|help| helps.iter().position(|h| *h == help).unwrap())
+            .collect()
+    };
+    let is_sentence = |name: &str| {
+        let kinds = [
+            "summary-",
+            "evidence-",
+            "alternative-",
+            "advice-",
+            "limit-",
+            "calibration-",
+            "listen-",
+            "mastering-",
+            "album-",
+        ];
+        kinds.iter().any(|kind| name.starts_with(kind))
+    };
+    let english = sources(LOCALES[0].source);
+    let source = Texts::new("en-US");
+    let mut lost = Vec::new();
+    for locale in &LOCALES[1..] {
+        let texts = Texts::new(locale.tag);
+        let own = sources(locale.source);
+        for (name, text) in english.iter().filter(|(name, _)| is_sentence(name)) {
+            let wanted = explained(&source, text);
+            if !wanted.is_subset(&explained(&texts, &own[name])) {
+                lost.push(format!("{} {name}", locale.tag));
+            }
+        }
+    }
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
+#[test]
+fn polish_counts_as_it_does() {
+    let texts = Texts::new("pl-PL");
+    for (count, said) in [
+        (1, "Jest jeszcze jeden błąd."),
+        (2, "Są jeszcze 2 błędy."),
+        (5, "Jest jeszcze 5 błędów."),
+        (12, "Jest jeszcze 12 błędów."),
+        (22, "Są jeszcze 22 błędy."),
+        (25, "Jest jeszcze 25 błędów."),
+    ] {
+        let values = [("count", Value::Count(count))];
+        assert_eq!(texts.get("evidence-more-faults", &values), said);
+    }
+}
+
+#[test]
+fn no_finding_is_called_a_proof() {
+    for locale in LOCALES {
+        let words: &[&str] = match locale.tag {
+            "en-US" => &["prove", "proof"],
+            "es-ES" => &["prueba", "demuestra"],
+            "ca-ES" => &["demostr", "ho prova"],
+            "de-DE" => &["beweis"],
+            "eu-ES" => &["frog"],
+            "fr-FR" => &["prouv", "preuve"],
+            "gl-ES" => &["probas", "demostr"],
+            "it-IT" => &["prova", "dimostr"],
+            "nl-NL" => &["bewij"],
+            "pl-PL" => &["dowod", "dowód"],
+            "pt-PT" => &["prova ", "demonstra"],
+            tag => panic!("the words of {tag}"),
+        };
+        for (name, text) in sources(locale.source) {
+            let is_finding = [
+                "evidence-",
+                "summary-lossy",
+                "summary-upsampled",
+                "headline-",
+            ];
+            if is_finding.iter().any(|kind| name.starts_with(kind)) {
+                let text = text.to_lowercase();
+                let said = words.iter().find(|word| text.contains(**word));
+                assert_eq!(said, None, "{}: {name}", locale.tag);
+            }
+        }
+    }
 }

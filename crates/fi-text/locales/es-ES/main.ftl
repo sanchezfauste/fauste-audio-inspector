@@ -373,6 +373,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } de { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = coma flotante
 
@@ -396,7 +397,7 @@ term-checksum = suma de verificación
 term-checksum-help = Un número calculado a partir del audio al crear el archivo. Si el audio cambia, deja de coincidir.
 term-bits = bits
 term-bits-help = Con cuánta finura se guarda cada muestra. Un CD usa 16. Tener más solo reduce un ruido que ya es muy débil.
-term-master = máster|masterizarla
+term-master = máster|masterizarla|masterizó
 term-master-help = La versión final de una grabación, a partir de la que se hacen las copias.
 term-dynamics = rango dinámico
 term-dynamics-help = Cuánto sobresalen los picos sobre los pasajes más fuertes. Si es bajo, suena denso y uniforme; si es alto, la percusión y los ataques tienen más sitio. Ninguno es mejor por sí mismo.

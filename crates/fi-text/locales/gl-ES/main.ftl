@@ -148,10 +148,10 @@ heading-listen = Merece unha escoita
 heading-album = O seu álbum
 summary-worth-a-listen = Non se atopou nada raro sobre a orixe do audio, pero hai algo que merece unha escoita.
 listen-dropouts = { $count ->
-    [one] O son cae a silencio total un instante en { $times }. Pode ser un salto dunha mala copia ou parte da música.
-   *[other] O son cae a silencio total un instante { $count } veces: { $times }. Poden ser saltos dunha mala copia ou parte da música.
+    [one] O son cae no silencio total un instante en { $times }. Pode ser un salto dunha mala copia ou parte da música.
+   *[other] O son cae no silencio total un instante { $count } veces: { $times }. Poden ser saltos dunha mala copia ou parte da música.
 }
-listen-dropouts-habit = O son cae a silencio total un instante { $count } veces. Tantas adoitan ser parte da música.
+listen-dropouts-habit = O son cae no silencio total un instante { $count } veces. Tantas adoitan ser parte da música.
 listen-stuck = { $count ->
     [one] A onda queda quieta un instante en { $times }. Pode ser un erro dunha copia ou parte da música.
    *[other] A onda queda quieta un instante { $count } veces: { $times }. Poden ser erros dunha copia ou parte da música.
@@ -197,7 +197,7 @@ album-matches-line = { $count ->
 }
 album-matches-in-part = Coincide en parte
 album-matches-part-line = { $paper }: o audio de { $count } das súas { $total } pistas é exactamente o que rexistra.
-album-others = Tamén rexistra que { $count } extraccións doutras persoas eran iguais.
+album-others = Tamén rexistra que outras { $count } extraccións eran iguais.
 album-files-match-line = { $count ->
     [one] { $paper }: o único ficheiro que nomea é exactamente o que rexistra.
    *[other] { $paper }: os { $count } ficheiros que nomea son exactamente os que rexistra.
@@ -248,7 +248,7 @@ cli-lang = Idioma dos resultados: { $languages }
 cli-jobs = Ficheiros que se analizan á vez
 cli-help = Mostrar esta axuda
 cli-version = Mostrar a versión
-cli-exit-codes = Código de saída: 0 se non se atopou nada ou un ficheiro non se puido avaliar, 1 se un ficheiro é sospeitoso ou está danado, ou o seu audio non é o que rexistra unha extracción, 2 se algún non se puido analizar.
+cli-exit-codes = Código de saída: 0 se non se atopou nada ou un ficheiro non se puido avaliar, 1 se un ficheiro é sospeitoso ou está danado, ou o seu audio non é o que consta nun rexistro de extracción, 2 se algún non se puido analizar.
 cli-no-audio = Aquí non hai ficheiros de audio.
 cli-unknown-language = Non hai o idioma { $tag }. Son estes: { $languages }
 cli-folder = Cartafol { $name }
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } de { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = coma flotante
 
@@ -397,7 +398,7 @@ term-checksum = suma de verificación
 term-checksum-help = Un número calculado a partir do audio cando se fixo o ficheiro. Se o audio cambia, xa non coincide.
 term-bits = bits
 term-bits-help = Con que finura se garda cada mostra. Un CD usa 16. Ter máis só baixa un ruído que xa é moi feble.
-term-master = máster|masterizala
+term-master = máster|masterizala|masterizouse
 term-master-help = A versión final dunha gravación, a partir da que se fan as copias.
 term-dynamics = rango dinámico
 term-dynamics-help = Canto sobresaen os picos das pasaxes máis fortes. Un baixo soa denso e uniforme; un alto deixa máis espazo á percusión e aos ataques. Ningún é mellor por si só.

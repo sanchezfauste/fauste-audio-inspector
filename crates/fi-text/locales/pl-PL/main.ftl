@@ -9,7 +9,7 @@ headline-damaged = Uszkodzony
 headline-lossy = Stratne pochodzenie prawie pewne
 headline-upsampled = Nadpróbkowanie prawie pewne
 headline-suspicious = Podejrzany
-headline-not-assessed = Nieoceniony
+headline-not-assessed = Nie oceniono
 headline-no-indications = Brak oznak
 
 integrity-intact = Nienaruszony
@@ -33,10 +33,10 @@ summary-not-assessed-upsampled = Nie udało się sprawdzić nadpróbkowania: { $
 
 reason-unknown-format = nie wiadomo, czy ten format jest bezstratny.
 reason-too-short = utwór jest za krótki.
-reason-too-quiet = utwór jest cichy lub prawie cichy.
-reason-no-high-sound = ma za mało dźwięku w badanych wysokich częstotliwościach.
-reason-repeating = jego dźwięk powtarza się tak dokładnie, że przypadek wyglądałby jak oznaka.
-reason-too-damaged = jest za mało nieuszkodzonego dźwięku pod rząd.
+reason-too-quiet = utwór to cisza lub prawie cisza.
+reason-no-high-sound = utwór ma za mało dźwięku w badanych wysokich częstotliwościach.
+reason-repeating = dźwięk utworu powtarza się tak dokładnie, że przypadek wyglądałby jak oznaka.
+reason-too-damaged = jest za mało nieuszkodzonego dźwięku z rzędu.
 reason-rate-not-covered = sprawdzenie nie obejmuje tej częstotliwości próbkowania.
 reason-rate-too-low = zwykle nie podnosi się niczego niższego do tej częstotliwości próbkowania.
 
@@ -83,8 +83,8 @@ share-between = Znaleziono w { $parts } z { $of } zbadanych części ({ $percent
 
 alternative-cutoff = Nagranie przefiltrowano podczas masteringu albo pochodzi ono ze starego lub radiowego źródła.
 alternative-framing = Sama wytwórnia wydała je ze stratnego mastera albo użyła stratnego fragmentu w miksie.
-alternative-holes = Użyto bramki szumów lub silnej redukcji szumu albo muzyka jest syntetyczna i bardzo rzadka.
-alternative-wall = Nagrano je lub zmasterowano przy niższej częstotliwości albo nie ma dźwięku w tak wysokich częstotliwościach.
+alternative-holes = Użyto bramki szumów lub silnej redukcji szumu albo muzyka jest syntetyczna i bardzo oszczędna.
+alternative-wall = Nagrano je lub zmasterowano przy niższej częstotliwości albo nie ma w nim dźwięku o tak wysokich częstotliwościach.
 alternative-dsd-wall = Wiele płyt SACD sama wytwórnia zrobiła w ten sposób, ze swojego cyfrowego mastera. To nie wada: płyta zawiera to, co miał master.
 alternative-padded-16 = 16-bitowy master dostarczono w większym pliku. Dźwięk jest taki sam.
 alternative-padded = Liczba bitów przy nagraniu lub obróbce: { $used }, a przy zapisie: { $stated }. Dźwięk jest taki sam.
@@ -168,17 +168,17 @@ listen-stuck = { $count ->
 }
 listen-stuck-habit = Fala na chwilę staje w miejscu { $count } razy. Tak wiele to zwykle część muzyki.
 listen-clicks = { $count ->
-    [one] W { $times } może być trzask: pojedyncza próbka jest nie na miejscu.
-    [few] Mogą być { $count } trzaski: { $times }. W każdym pojedyncza próbka jest nie na miejscu.
-    [many] Może być { $count } trzasków: { $times }. W każdym pojedyncza próbka jest nie na miejscu.
-   *[other] Może być { $count } trzasku: { $times }. W każdym pojedyncza próbka jest nie na miejscu.
+    [one] W { $times } może być trzask: pojedyncza próbka odstaje od sąsiednich.
+    [few] Mogą być { $count } trzaski: { $times }. W każdym pojedyncza próbka odstaje od sąsiednich.
+    [many] Może być { $count } trzasków: { $times }. W każdym pojedyncza próbka odstaje od sąsiednich.
+   *[other] Może być { $count } trzasku: { $times }. W każdym pojedyncza próbka odstaje od sąsiednich.
 }
-listen-clicks-habit = Pojedyncze próbki nie na miejscu: { $count }. Tak wiele to zwykle część muzyki albo ślad płyty winylowej.
+listen-clicks-habit = Pojedyncze próbki odstające od sąsiednich: { $count }. Tak wiele to zwykle część muzyki albo ślad płyty winylowej.
 
 ## How a track was mastered
 
 heading-mastering = Jak zrobiono mastering?
-mastering-silent = Utwór jest cichy, więc nie ma czego mierzyć.
+mastering-silent = Utwór to sama cisza, więc nie ma czego mierzyć.
 mastering-too-short = Utwór jest za krótki lub ma za mało dźwięku, by zmierzyć jego zakres dynamiki.
 mastering-pushed = Jego szczyty niewiele wystają ponad resztę dźwięku: jest głośny, a jego zakres dynamiki jest niski. To typowe dla muzyki podkręconej, by brzmiała głośno.
 mastering-narrow = Jego szczyty niewiele wystają ponad resztę dźwięku: jego zakres dynamiki jest niski. Takie są też dźwięki ciągłe, na przykład organów.
@@ -190,16 +190,16 @@ mastering-clipped = { $count ->
     [many] Szczyty fali są płasko ścięte w { $count } miejscach, najpierw w { $at }. Może to brzmieć ostro albo być zamierzone.
    *[other] Szczyty fali są płasko ścięte w { $count } miejscach, najpierw w { $at }. Może to brzmieć ostro albo być zamierzone.
 }
-mastering-over-limit = Między próbkami fala przekracza granicę o { $db } dB, w { $at }. Niektóre urządzenia wtedy zniekształcają.
-mastering-samples-over-limit = Fala przekracza granicę o { $db } dB, w { $at }. Niektóre urządzenia wtedy zniekształcają.
+mastering-over-limit = Między próbkami fala przekracza granicę o { $db } dB, w { $at }. Niektóre urządzenia zniekształcają wtedy dźwięk.
+mastering-samples-over-limit = Fala przekracza granicę o { $db } dB, w { $at }. Niektóre urządzenia zniekształcają wtedy dźwięk.
 mastering-mono = Oba kanały są identyczne: to mono zapisane jako stereo.
-mastering-silent-left = Lewy kanał jest cały czas cichy.
-mastering-silent-right = Prawy kanał jest cały czas cichy.
+mastering-silent-left = W lewym kanale przez cały czas jest cisza.
+mastering-silent-right = W prawym kanale przez cały czas jest cisza.
 mastering-quieter-left = Lewy kanał jest średnio o { $db } dB cichszy od prawego.
 mastering-quieter-right = Prawy kanał jest średnio o { $db } dB cichszy od lewego.
 mastering-opposite = Kanały częściowo się znoszą: może to brzmieć pusto w stereo i dużo tracić w mono.
 mastering-offset = Fala jest przesunięta względem środka o { $percent } % skali. Tego nie słychać, ale zostaje mniej miejsca na szczyty.
-album-mastering = Zakres dynamiki całości to DR { $dr }. Jego utwory mieszczą się od { $low } do { $high } LUFS.
+album-mastering = Zakres dynamiki całości to DR { $dr }. Głośność utworów mieści się od { $low } do { $high } LUFS.
 
 ## A folder and its papers (rip logs and checksum files)
 
@@ -314,7 +314,7 @@ app-zoom-reset = Pokaż wszystko
 app-spectrogram = Spektrogram
 app-spectrogram-help = Czas od lewej do prawej, częstotliwość od dołu do góry; im jaśniej, tym głośniej. Kółko powiększa czas, Ctrl i kółko powiększają częstotliwość, a przeciąganie przesuwa. Z klawiatury: + i − dla czasu, Page Up i Page Down dla częstotliwości, strzałki do przesuwania i 0, aby zobaczyć wszystko.
 app-spectrogram-working = Obliczanie spektrogramu…
-app-spectrogram-closer-failed = Nie można pokazać spektrogramu z bliska: { $error }
+app-spectrogram-closer-failed = Nie można bardziej powiększyć spektrogramu: { $error }
 app-spectrogram-crashed = wystąpił błąd aplikacji.
 app-spectrogram-failed = Nie można pokazać spektrogramu: { $error }
 app-readout = { $time } · { $khz } kHz · { $db } dBFS
@@ -323,7 +323,7 @@ app-loudness = Głośność
 app-loudness-picture = Głośność w ciągu utworu, od { $low } do { $high } LUFS
 app-spectrum = Średnie widmo
 app-spectrum-picture = Średnie widmo, najwięcej dźwięku w okolicy { $hz }
-app-picture-nothing = Nie ma czego narysować: utwór jest cichy lub za krótki albo jego formatu nie można zmierzyć.
+app-picture-nothing = Nie ma czego narysować: utwór to sama cisza, jest za krótki albo jego formatu nie można zmierzyć.
 app-whole-track = Cały utwór
 
 app-close = Zamknij
@@ -340,7 +340,7 @@ app-show-what = Co pokazać
 app-show-all = Wszystko ({ $n })
 app-show-attention = Wymaga uwagi ({ $n })
 app-show-listen = Warto posłuchać ({ $n })
-app-show-not-assessed = Nieoceniony ({ $n })
+app-show-not-assessed = Nie oceniono ({ $n })
 app-nothing-found = Żaden utwór nie pasuje.
 app-keep-list = Zachowaj listę na następny raz
 app-keep-list-help = Lista jest przechowywana na tym komputerze, ze ścieżkami dodanych rzeczy. Jej foldery są za każdym razem odczytywane na nowo.
@@ -400,6 +400,12 @@ value-clipping = { $count ->
 }
 value-of = { $parts } z { $of }
 
+format-bits = { $count ->
+    [one] { $count } bit
+    [few] { $count } bity
+    [many] { $count } bitów
+   *[other] { $count } bitu
+}
 format-pcm = PCM
 format-float = zmiennoprzecinkowy
 
@@ -423,7 +429,7 @@ term-checksum = suma kontrolna|sumy kontrolnej
 term-checksum-help = Liczba obliczona z dźwięku przy tworzeniu pliku. Jeśli dźwięk się zmieni, przestaje się zgadzać.
 term-bits = bitów|bity
 term-bits-help = Jak dokładnie zapisana jest każda próbka. CD używa 16. Większa liczba tylko obniża szum, który i tak jest bardzo słaby.
-term-master = master|mastera|mastering|masteringu
+term-master = master|mastera|mastering|masteringu|zmasterowano
 term-master-help = Ostateczna wersja nagrania, z której robi się kopie.
 term-dynamics = zakres dynamiki|Zakres dynamiki
 term-dynamics-help = Jak bardzo szczyty wystają ponad najgłośniejsze fragmenty. Niski brzmi gęsto i równo; wysoki zostawia więcej miejsca perkusji i atakom. Żaden nie jest lepszy sam w sobie.
@@ -434,7 +440,7 @@ term-lufs-help = Jednostka głośności w takiej postaci, w jakiej jest odbieran
 term-lra = LRA
 term-lra-help = Zakres głośności: jak bardzo głośność zmienia się w ciągu utworu, między cichymi a głośnymi fragmentami.
 term-dbtp = dBTP
-term-dbtp-help = Najwyższy punkt fali po zamianie na dźwięk, także między próbkami. Powyżej 0 niektóre urządzenia zniekształcają.
+term-dbtp-help = Najwyższy punkt fali po zamianie na dźwięk, także między próbkami. Powyżej 0 niektóre urządzenia zniekształcają dźwięk.
 term-mono = mono
 term-mono-help = Ten sam dźwięk w obu głośnikach. Wiele starych nagrań takich jest.
 

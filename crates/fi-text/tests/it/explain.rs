@@ -610,6 +610,8 @@ fn the_format_is_said_as_people_write_it() {
     let texts = Texts::new("en-US");
     let mut info = report().info;
     assert_eq!(texts.format(&info), "FLAC · 44.1 kHz · 16 bits");
+    let polish = Texts::new("pl-PL").format(&info);
+    assert_eq!(polish, "FLAC · 44,1 kHz · 16 bitów");
     info.codec = Codec::Mp3;
     info.format = None;
     assert_eq!(texts.format(&info), "MP3 · 44.1 kHz");

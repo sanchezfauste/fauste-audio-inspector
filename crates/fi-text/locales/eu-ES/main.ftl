@@ -35,7 +35,7 @@ reason-unknown-format = ez dakigu formatu hau galerarik gabea den.
 reason-too-short = pista laburregia da.
 reason-too-quiet = pista isilik dago, edo ia.
 reason-no-high-sound = soinu gutxiegi du aztertzen diren maiztasun altuetan.
-reason-repeating = bere soinua hain zehatz errepikatzen da, non zoria zantzu bat dirudien.
+reason-repeating = pistaren soinua hain zehatz errepikatzen da, non kasualitateak zantzu baten itxura izango lukeen.
 reason-too-damaged = hondatu gabeko audio jarraitu gutxiegi dago.
 reason-rate-not-covered = egiaztapenak ez du laginketa-maiztasun hau hartzen.
 reason-rate-too-low = ez da ohikoa ezer baxuagorik laginketa-maiztasun honetara igotzea.
@@ -58,7 +58,7 @@ evidence-gap-short = Audioaren { $ms } ms falta dira hemen: { $at }.
 evidence-corrupt = Datu hondatuak daude hemen: { $at }.
 evidence-truncated = Fitxategia garaia baino lehen amaitzen da: { $decoded } dago, { $expected } izan beharrean.
 evidence-truncated-short = Fitxategia garaia baino lehen amaitzen da: azken { $ms } ms falta dira.
-evidence-incomplete = Fitxategiak { $expected } iraun beharko luke, baina { $decoded } baino ezin izan da irakurri.
+evidence-incomplete = Fitxategiak { $expected } iraun beharko luke, baina { $decoded } baino ez da irakurri ahal izan.
 evidence-incomplete-short = Ezin izan dira fitxategiaren azken { $ms } ms irakurri.
 evidence-non-finite = { $count ->
     [one] Lagin bat ez da baliozko zenbakia, hemen: { $at }.
@@ -77,7 +77,7 @@ share-between = Aztertutako zatietan aurkitua: { $parts } / { $of } ({ $percent 
 
 alternative-cutoff = Grabazioa masterizatzean iragazi zuten, edo iturri zahar edo irrati bidezko batetik dator.
 alternative-framing = Diskoetxeak berak argitaratu zuen galeradun master batetik, edo galeradun lagin bat erabili zuen nahasketan.
-alternative-holes = Zarata-ate bat edo zarata-murrizketa handia erabili zen, edo musika sintetikoa eta oso bakana da.
+alternative-holes = Zarata-ate bat edo zarata-murrizketa handia erabili zen, edo musika sintetikoa eta oso soila da.
 alternative-wall = Maiztasun baxuagoan grabatu edo masterizatu zuten, edo ez du soinurik hain maiztasun altuetan.
 alternative-dsd-wall = Diskoetxeak berak egin zituen horrela SACD asko, bere master digitaletik. Ez da akatsa: diskoak masterrak zuena dauka.
 alternative-padded-16 = 16 biteko master bat fitxategi handiago batean entregatu zen. Soinua bera da.
@@ -110,11 +110,11 @@ limit-cannot-be-verified = Fitxategiak ez du bere audioaren egiaztapen-baturarik
 ## How reliable the result is
 
 calibration-lossy = { $count ->
-    [0] { $albums } albumetako { $tracks } pista benetakorekin egindako probetan, batek ere ez zuen emaitza hau eman.
-   *[other] { $albums } albumetako { $tracks } pista benetakorekin egindako probetan, { $count } aldiz atera zen emaitza hau.
+    [0] { $albums } albumetako benetako { $tracks } pistarekin egindako probetan, batek ere ez zuen emaitza hau eman.
+   *[other] { $albums } albumetako benetako { $tracks } pistarekin egindako probetan, { $count } aldiz atera zen emaitza hau.
 }
 calibration-one-artist = Guztiak artista bakar batenak ziren. Ez da beste musikarik probatu, eta bestela joka lezake.
-calibration-filtered = Baina pista horiei berei 20 kHz-eko iragazki zorrotz bat ezartzean, guztiek eman zuten.
+calibration-filtered = Baina pista berei 20 kHz-eko iragazki zorrotz bat ezartzean, guztiek eman zuten.
 calibration-other-format = Ez da honelako benetako grabaziorik probatu: guztiak 44,1 kHz-ekoak eta 16 bitekoak ziren.
 calibration-upsampled = Gainlaginketaren egiaztapena ez da bereizmen handiko benetako grabazioekin probatu.
 
@@ -176,8 +176,8 @@ mastering-clipped = { $count ->
     [one] Uhinaren gailurra moztuta dago leku batean, hemen: { $at }. Latz entzun daiteke, edo nahita izan.
    *[other] Uhinaren gailurrak moztuta daude { $count } lekutan; lehena, hemen: { $at }. Latz entzun daiteke, edo nahita izan.
 }
-mastering-over-limit = Laginen artean, uhinak { $db } dB gainditzen du muga, hemen: { $at }. Ekipo batzuek distortsionatu egiten dute hor.
-mastering-samples-over-limit = Uhinak { $db } dB gainditzen du muga, hemen: { $at }. Ekipo batzuek distortsionatu egiten dute hor.
+mastering-over-limit = Laginen artean, uhinak { $db } dB-z gainditzen du muga, hemen: { $at }. Ekipo batzuek distortsionatu egiten dute hor.
+mastering-samples-over-limit = Uhinak { $db } dB-z gainditzen du muga, hemen: { $at }. Ekipo batzuek distortsionatu egiten dute hor.
 mastering-mono = Bi kanalak berdinak dira: mono da, estereo gisa gordeta.
 mastering-silent-left = Ezkerreko kanala isilik dago hasieratik amaierara.
 mastering-silent-right = Eskuineko kanala isilik dago hasieratik amaierara.
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } / { $of }
 
+format-bits = { $count } bit
 format-pcm = PCM
 format-float = koma higikorra
 
@@ -383,7 +384,7 @@ term-lossy = galeradun|Galeradun
 term-lossy-help = Galeradun formatuek, MP3 eta AAC adibidez, soinuaren zati bat botatzen dute leku gutxiago hartzeko. Ez da itzultzen fitxategia galerarik gabeko batera bihurtzean.
 term-dsd = DSD
 term-dsd-help = SACD diskoek soinua gordetzeko duten modua: bit bakarreko laginak, segundoko milioika aldiz. Ohiko lagin bihurtu ondoren aztertzen da.
-term-upsampling = gainlaginketa|igo izana
+term-upsampling = gainlaginketa|Gainlaginketaren|igo izana
 term-upsampling-help = Audioa egin zen baino laginketa-maiztasun altuagora aldatzea. Fitxategia hazi egiten da, eta ez da xehetasunik irabazten.
 term-traces = arrastoak|arrastorik|arrasto
 term-traces-help = Kodekek beren erara biribiltzen dute soinua. Biribiltze hori oraindik neur daiteke fitxategia beste formatu batera bihurtu ondoren.
@@ -393,11 +394,11 @@ term-cutoff = bat-batean eteten|mozketa
 term-cutoff-help = Hortik gora soinurik ez dagoen maiztasuna. Galeradun formatuek sarritan mozten dituzte soinurik altuenak, entzuteko zailenak direnak. Grabazio batzuk ere horrela iragazten dira.
 term-khz = kHz
 term-khz-help = Milaka bibrazio segundoko. Zenbat eta gehiago, orduan eta altuagoa da soinua. Gazteek 20 kHz ingururaino entzuten dute, eta helduek gutxiago.
-term-checksum = egiaztapen-batura
+term-checksum = egiaztapen-batura|egiaztapen-baturarik
 term-checksum-help = Fitxategia egin zenean audiotik kalkulatutako zenbakia. Audioa aldatzen bada, jada ez dator bat.
-term-bits = bit
+term-bits = bit|bitekin|bitekoak
 term-bits-help = Lagin bakoitza zenbateko zehaztasunez gordetzen den. CD batek 16 erabiltzen ditu. Gehiago izateak lehendik oso ahula den zarata bat baino ez du jaisten.
-term-master = master|masterizatzean|masterizatuta
+term-master = master|masterra|masterizatzean|masterizatuta|masterizatu
 term-master-help = Grabazio baten azken bertsioa, kopiak egiteko erabiltzen dena.
 term-dynamics = barruti dinamikoa
 term-dynamics-help = Gailurrak pasarte ozenenen gainetik zenbat dauden. Baxua denean trinko eta berdin entzuten da; altuak leku gehiago uzten die perkusioari eta erasoei. Bat ere ez da berez hobea.

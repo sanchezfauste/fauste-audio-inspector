@@ -75,7 +75,7 @@ share-between = Gevonden in { $parts } van de { $of } geanalyseerde delen ({ $pe
 
 ## What else could explain it
 
-alternative-cutoff = De opname is bij het masteren gefilterd, of komt van een oude of uitgezonden bron.
+alternative-cutoff = De opname is bij het masteren gefilterd, of komt van een oude bron of een uitzending.
 alternative-framing = Het label zelf bracht het uit van een master met verlies, of gebruikte een fragment met verlies in de mix.
 alternative-holes = Er is een noise gate of sterke ruisonderdrukking gebruikt, of de muziek is synthetisch en heel ijl.
 alternative-wall = Het is op de lagere frequentie opgenomen of gemasterd, of heeft geen geluid op zulke hoge frequenties.
@@ -181,8 +181,8 @@ mastering-samples-over-limit = De golf gaat { $db } dB over de grens, bij { $at 
 mastering-mono = Beide kanalen zijn gelijk: het is mono, opgeslagen als stereo.
 mastering-silent-left = Het linkerkanaal is de hele tijd stil.
 mastering-silent-right = Het rechterkanaal is de hele tijd stil.
-mastering-quieter-left = Het linkerkanaal is gemiddeld { $db } dB zachter dan het rechter.
-mastering-quieter-right = Het rechterkanaal is gemiddeld { $db } dB zachter dan het linker.
+mastering-quieter-left = Het linkerkanaal is gemiddeld { $db } dB zachter dan het rechterkanaal.
+mastering-quieter-right = Het rechterkanaal is gemiddeld { $db } dB zachter dan het linkerkanaal.
 mastering-opposite = De kanalen heffen elkaar deels op: het kan hol klinken in stereo, en veel verliezen in mono.
 mastering-offset = De golf ligt { $percent } % van de schaal uit het midden. Je hoort het niet, maar het laat minder ruimte voor de pieken.
 album-mastering = Het dynamisch bereik van het geheel is DR { $dr }. De nummers lopen van { $low } tot { $high } LUFS.
@@ -349,7 +349,7 @@ figure-dr = Dynamisch bereik (DR)
 figure-loudness = Luidheid
 figure-loudest = Luidste 3 seconden
 figure-loudness-range = Luidheidsbereik (LRA)
-figure-true-peak = Ware piek
+figure-true-peak = True peak
 figure-sample-peak = Piek van de samples
 figure-plr = Van luidheid tot piek (PLR)
 figure-clipping = Afgesneden pieken
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } van { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = drijvende komma
 

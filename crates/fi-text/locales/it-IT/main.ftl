@@ -34,8 +34,8 @@ summary-not-assessed-upsampled = Non è stato possibile controllare il sovracamp
 reason-unknown-format = non si sa se questo formato è senza perdita.
 reason-too-short = la traccia è troppo corta.
 reason-too-quiet = la traccia è in silenzio o quasi.
-reason-no-high-sound = ha troppo poco suono nelle alte frequenze esaminate.
-reason-repeating = il suo suono si ripete in modo così esatto che il caso sembrerebbe un indizio.
+reason-no-high-sound = la traccia ha troppo poco suono nelle alte frequenze esaminate.
+reason-repeating = il suono della traccia si ripete in modo così esatto che il caso sembrerebbe un indizio.
 reason-too-damaged = c’è troppo poco audio integro di seguito.
 reason-rate-not-covered = il controllo non copre questa frequenza di campionamento.
 reason-rate-too-low = di solito non si porta niente di più basso a questa frequenza di campionamento.
@@ -78,7 +78,7 @@ share-between = Trovato in { $parts } delle { $of } parti analizzate ({ $percent
 alternative-cutoff = La registrazione è stata filtrata durante il mastering, oppure viene da una fonte vecchia o radiofonica.
 alternative-framing = La stessa etichetta l’ha pubblicata da un master con perdita, o ha usato un campione con perdita nel missaggio.
 alternative-holes = È stato usato un noise gate o una forte riduzione del rumore, oppure la musica è sintetica e molto rada.
-alternative-wall = È stato registrato o masterizzato alla frequenza più bassa, o non ha suono a frequenze così alte.
+alternative-wall = È stato registrato, o ne è stato fatto il mastering, alla frequenza più bassa, oppure non ha suono a frequenze così alte.
 alternative-dsd-wall = La stessa etichetta ha fatto così molti SACD, dal suo master digitale. Non è un difetto: il disco contiene quello che aveva il master.
 alternative-padded-16 = Un master a 16 bit è stato consegnato in un file più grande. Il suono è lo stesso.
 alternative-padded = È stato registrato o elaborato con { $used } bit e salvato in { $stated }. Il suono è lo stesso.
@@ -95,8 +95,8 @@ advice-other-check = La sua origine si può ancora controllare in altri modi, pe
 
 ## What the result cannot rule out
 
-limit-high-bitrate-lossy = I file con perdita di alta qualità possono lasciare troppo poche tracce per essere notati.
-limit-resampled-lossy = Un cambio di frequenza di campionamento cancella la maggior parte delle tracce di un file con perdita.
+limit-high-bitrate-lossy = I file con perdita di alta qualità possono lasciare troppo poche tracce di codifica per essere notati.
+limit-resampled-lossy = Un cambio di frequenza di campionamento cancella la maggior parte delle tracce di codifica di un file con perdita.
 limit-not-covered-codecs = Non c’è un controllo specifico per alcuni codec, come Opus.
 limit-framing-not-covered = Sopra i 48 kHz non si cercano tracce di codec, solo un taglio.
 limit-hidden-padding = Un cambio di volume o del rumore aggiunto possono nascondere che un file aveva meno bit.
@@ -165,7 +165,7 @@ listen-clicks-habit = Ci sono { $count } campioni singoli fuori posto. Così tan
 
 ## How a track was mastered
 
-heading-mastering = Com’è masterizzato?
+heading-mastering = Com’è il mastering?
 mastering-silent = La traccia è in silenzio, quindi non c’è niente da misurare.
 mastering-too-short = La traccia è troppo corta, o ha troppo poco suono, per misurarne la gamma dinamica.
 mastering-pushed = I suoi picchi spiccano poco sul resto del suono: è forte, con una gamma dinamica bassa. È comune nella musica spinta per suonare forte.
@@ -173,8 +173,8 @@ mastering-narrow = I suoi picchi spiccano poco sul resto del suono: ha una gamma
 mastering-moderate = I suoi picchi spiccano un po’ sul resto del suono: ha una gamma dinamica media.
 mastering-wide = I suoi picchi spiccano molto sul resto del suono: ha una gamma dinamica alta. È comune quando il volume non è stato spinto.
 mastering-clipped = { $count ->
-    [one] La cima dell’onda è tagliata di piatto in un punto, a { $at }. Può sentirsi come asprezza, o essere voluto.
-   *[other] Le cime dell’onda sono tagliate di piatto in { $count } punti, il primo a { $at }. Può sentirsi come asprezza, o essere voluto.
+    [one] La cima dell’onda è troncata in un punto, a { $at }. Può sentirsi come asprezza, o essere voluto.
+   *[other] Le cime dell’onda sono troncate in { $count } punti, il primo a { $at }. Può sentirsi come asprezza, o essere voluto.
 }
 mastering-over-limit = Tra i suoi campioni l’onda supera il limite di { $db } dB, a { $at }. Alcuni apparecchi lì distorcono.
 mastering-samples-over-limit = L’onda supera il limite di { $db } dB, a { $at }. Alcuni apparecchi lì distorcono.
@@ -248,7 +248,7 @@ cli-lang = Lingua dei risultati: { $languages }
 cli-jobs = File analizzati contemporaneamente
 cli-help = Mostra questo aiuto
 cli-version = Mostra la versione
-cli-exit-codes = Codice di uscita: 0 se non è stato trovato niente o un file non si è potuto valutare, 1 se un file è sospetto o danneggiato, o se il suo audio non è quello che registra un’estrazione, 2 se un file non si è potuto analizzare.
+cli-exit-codes = Codice di uscita: 0 se non è stato trovato niente o un file non si è potuto valutare, 1 se un file è sospetto o danneggiato, o se il suo audio non è quello che riporta un registro di estrazione, 2 se un file non si è potuto analizzare.
 cli-no-audio = Qui non ci sono file audio.
 cli-unknown-language = Non c’è la lingua { $tag }. Sono queste: { $languages }
 cli-folder = Cartella { $name }
@@ -349,7 +349,7 @@ figure-dr = Gamma dinamica (DR)
 figure-loudness = Loudness
 figure-loudest = I 3 secondi più forti
 figure-loudness-range = Intervallo di loudness (LRA)
-figure-true-peak = Picco reale
+figure-true-peak = True peak
 figure-sample-peak = Picco dei campioni
 figure-plr = Dal loudness al picco (PLR)
 figure-clipping = Picchi tagliati
@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } di { $of }
 
+format-bits = { $count } bit
 format-pcm = PCM
 format-float = virgola mobile
 
@@ -397,7 +398,7 @@ term-checksum = somma di controllo
 term-checksum-help = Un numero calcolato dall’audio quando il file è stato fatto. Se l’audio cambia, non corrisponde più.
 term-bits = bit
 term-bits-help = Con quanta finezza viene salvato ogni campione. Un CD ne usa 16. Averne di più abbassa solo un rumore già debolissimo.
-term-master = master|masterizzato|mastering
+term-master = master|mastering
 term-master-help = La versione finale di una registrazione, da cui si fanno le copie.
 term-dynamics = gamma dinamica
 term-dynamics-help = Quanto i picchi superano i passaggi più forti. Se è bassa il suono è denso e uniforme; se è alta lascia più spazio alla batteria e agli attacchi. Nessuna delle due è migliore in sé.

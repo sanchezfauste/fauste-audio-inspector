@@ -374,6 +374,7 @@ value-clipping = { $count ->
 }
 value-of = { $parts } of { $of }
 
+format-bits = { $count } bits
 format-pcm = PCM
 format-float = float
 

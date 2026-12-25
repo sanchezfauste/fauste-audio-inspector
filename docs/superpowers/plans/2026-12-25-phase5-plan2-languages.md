@@ -30,7 +30,7 @@
 
 **Files:** `crates/fi-text/locales/<tag>/main.ftl`, `crates/fi-text/src/lib.rs`, `crates/fi-text/tests/it/locales.rs`, `crates/fi-app/tests/it/window.rs`
 
-- [x] Tests, seen failing first: `the_languages_are_those_of_fauste_player`; `no_text_uses_a_forbidden_word` with the words of each language; `every_count_is_said` (0, 1, 2, 5 and 22 in every message that counts); `polish_has_all_of_its_plurals`; `every_term_is_in_some_text`; `the_font_has_every_letter`; and `everything_fits_in_the_smallest_window` in every language.
+- [x] Tests, seen failing first: `the_languages_are_those_of_fauste_player`; `no_text_uses_a_forbidden_word` with the words of each language; `every_count_is_said` (0, 2, 5 and 22 in every message that counts); `no_sentence_loses_its_terms`; `no_finding_is_called_a_proof`; `polish_has_all_of_its_plurals`; `every_term_is_in_some_text`; `the_font_has_every_letter`; and `everything_fits_in_the_smallest_window` in every language.
 - [x] The files, with the comments and the order of the English one.
 - [x] `feat(text): speak eleven languages`
 

@@ -25,7 +25,7 @@ impl Texts {
         };
         let rate = format!("{} kHz", self.khz(info.sample_rate));
         let depth = info.format.map(|format| match format {
-            SampleFormat::Int { bits } => format!("{bits} bits"),
+            SampleFormat::Int { bits } => self.get("format-bits", &[("count", Count(bits.into()))]),
             SampleFormat::Float => self.get("format-float", &[]),
         });
         let parts: Vec<String> = [Some(name), Some(rate), depth]
