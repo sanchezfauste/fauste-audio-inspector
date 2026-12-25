@@ -6,3 +6,4 @@ mod album;
 mod explain;
 mod locales;
 mod mastering;
+mod report;

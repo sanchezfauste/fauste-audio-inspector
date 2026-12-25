@@ -409,3 +409,6 @@ term-dbtp = dBTP
 term-dbtp-help = El punto más alto de la onda al convertirla en sonido, también entre muestras. Por encima de 0, algunos equipos distorsionan.
 term-mono = mono
 term-mono-help = El mismo sonido en los dos altavoces. Muchas grabaciones antiguas son así.
+
+# Al pie de un informe o una imagen guardados.
+report-signature = Fauste Audio Inspector { $version } · Indicios, no pruebas

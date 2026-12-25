@@ -410,3 +410,6 @@ term-dbtp = dBTP
 term-dbtp-help = The highest point of the wave once it is turned into sound, also between samples. Above 0, some equipment distorts.
 term-mono = mono
 term-mono-help = The same sound in both loudspeakers. Many old recordings are like that.
+
+# Below a saved report or picture.
+report-signature = Fauste Audio Inspector { $version } · Evidence, not proof

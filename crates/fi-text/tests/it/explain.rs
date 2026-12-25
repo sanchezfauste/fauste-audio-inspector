@@ -60,7 +60,7 @@ fn ranges(parts: std::ops::Range<u64>) -> Vec<FrameRange> {
         .collect()
 }
 
-fn lossy(level: Level) -> Report {
+pub fn lossy(level: Level) -> Report {
     let mut report = report();
     report.lossy = LossyEvidence {
         cutoff: Some(Cutoff {
