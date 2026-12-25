@@ -31,7 +31,7 @@ const REPETITIONS: Range<usize> = 512..Part::FRAMES / 4 * 3;
 const VORBIS_STEP: u64 = 128;
 
 /// The alignment that stands out most in one part.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartFraming {
     pub family: CodecFamily,
     /// In robust standard deviations over all alignments.

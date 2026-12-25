@@ -8,6 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+serde.workspace = true
 ape-decoder.workspace = true
 fi-dsp.workspace = true
 fi-model.workspace = true

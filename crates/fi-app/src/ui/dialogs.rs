@@ -37,7 +37,37 @@ fn dialog(ctx: &Context, texts: &Texts, title: &str, add: impl FnOnce(&mut Ui)) 
     open && !modal.should_close()
 }
 
-pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
+/// What is known of the results that are kept, when they are.
+pub enum Stored {
+    /// Being counted, or deleted.
+    Working,
+    Bytes(u64),
+}
+
+/// What was asked for in the settings.
+pub struct SettingsAnswer {
+    pub is_open: bool,
+    pub forget: bool,
+}
+
+pub fn settings(
+    ctx: &Context,
+    texts: &Texts,
+    settings: &mut Settings,
+    stored: Option<&Stored>,
+) -> SettingsAnswer {
+    let mut forget = false;
+    let is_open = settings_dialog(ctx, texts, settings, stored, &mut forget);
+    SettingsAnswer { is_open, forget }
+}
+
+fn settings_dialog(
+    ctx: &Context,
+    texts: &Texts,
+    settings: &mut Settings,
+    stored: Option<&Stored>,
+    forget: &mut bool,
+) -> bool {
     dialog(ctx, texts, "app-settings", |ui| {
         let grid = egui::Grid::new("settings").num_columns(2);
         grid.spacing([24.0, 12.0]).show(ui, |ui| {
@@ -88,7 +118,27 @@ pub fn settings(ctx: &Context, texts: &Texts, settings: &mut Settings) -> bool {
             let slider = ui.add(slider.step_by(1.0).fixed_decimals(0).suffix(" dBFS"));
             control(&slider, &texts.get("app-range-high", &[]));
             ui.end_row();
+            if let Some(stored) = stored {
+                let label = ui.label(texts.get("app-stored", &[]));
+                label.on_hover_text(texts.get("app-stored-help", &[]));
+                match stored {
+                    Stored::Working => {
+                        ui.spinner();
+                    }
+                    Stored::Bytes(0) => {
+                        ui.label(texts.get("app-stored-none", &[]));
+                    }
+                    Stored::Bytes(bytes) => {
+                        let mb = [("mb", Value::Count(bytes.div_ceil(1_000_000)))];
+                        *forget = ui.button(texts.get("app-stored-forget", &mb)).clicked();
+                    }
+                }
+                ui.end_row();
+            }
         });
+        let keep = texts.get("app-keep-list", &[]);
+        ui.checkbox(&mut settings.keep_list, keep)
+            .on_hover_text(texts.get("app-keep-list-help", &[]));
     })
 }
 

@@ -22,7 +22,20 @@ track to see its explanation:
 Removing a track, or clearing the list, only affects the list: your files stay
 where they are. To analyse a cancelled file, or one that could not be opened,
 add it again. If dropping does nothing, which happens on Linux desktops with
-Wayland and without XWayland, use the buttons. The results last until you close the application.
+Wayland and without XWayland, use the buttons.
+
+### Finding tracks
+
+The box above the list finds tracks by their name or that of their folder. The
+choice below it shows only some: those that **need attention** (damaged, with
+an unusual origin, or that do not match the log of their album), those
+**worth a listen**, or those **not assessed**.
+
+The list is there again the next time, and what you add to its folders appears
+in it. A file whose size and date are the same is not analysed again: its result
+is that of the last time it was read. A failing disk can damage a file without
+changing either, so use **Analyse again**, the round arrow above a result, to
+check it now.
 
 ### The spectrogram
 
@@ -49,8 +62,10 @@ sound there is in the low, middle and high frequencies.
 ### Settings
 
 The gear changes the language, how many files are analysed at the same time,
-and the levels that the colours go over. They are kept on your computer, as is
-a log of the last seven days with the paths of the files that could not be
+the levels that the colours go over, and whether the list is kept. It also
+deletes the stored results, which are only a way to save time. All of it is
+kept on your computer: the list with the paths of what you added, the results
+without any name, and a log of the last seven days with the paths of the files that could not be
 analysed. Nothing is ever sent.
 
 ### As a command

@@ -11,6 +11,6 @@ mod result;
 mod spectrogram;
 mod view;
 
-pub use app::InspectorApp;
+pub use app::{Files, InspectorApp};
 pub use spectrogram::{Picture, palette};
 pub use view::View;

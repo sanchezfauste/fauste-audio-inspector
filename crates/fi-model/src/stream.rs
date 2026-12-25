@@ -1,7 +1,7 @@
 //! What a file says about its audio.
 
 /// How the audio is encoded.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Codec {
     Flac,
     Alac,
@@ -38,14 +38,14 @@ impl Codec {
 }
 
 /// How each sample is stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SampleFormat {
     Int { bits: u8 },
     Float,
 }
 
 /// A stretch of audio, in frames; `end` is exclusive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FrameRange {
     pub start: u64,
     pub end: u64,
@@ -62,7 +62,7 @@ impl FrameRange {
 }
 
 /// The audio stream of a file, as its headers describe it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StreamInfo {
     pub codec: Codec,
     pub sample_rate: u32,

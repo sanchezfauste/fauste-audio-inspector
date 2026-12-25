@@ -20,6 +20,7 @@ fn what_is_saved_comes_back() {
         language: Some("es-ES".to_owned()),
         threads: Some(3),
         range_db: (-100.0, -10.0),
+        keep_list: false,
     };
     settings.save(&file).unwrap();
     settings.save(&file).unwrap();

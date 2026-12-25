@@ -2,6 +2,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod cache;
+mod filter;
+mod library;
 mod session;
 mod settings;
 mod support;

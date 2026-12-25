@@ -4,7 +4,7 @@
 use crate::FrameRange;
 
 /// The checksum of the audio stored in the file against the decoded audio.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Checksum {
     Match,
     Mismatch,
@@ -14,7 +14,7 @@ pub enum Checksum {
 }
 
 /// Something wrong found while decoding. Positions are in frames.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum DecodeFault {
     /// Audio missing from the middle of the stream.
     Gap(FrameRange),
@@ -29,7 +29,7 @@ pub enum DecodeFault {
     NonFinite { first_at: u64, count: u64 },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Integrity {
     /// Identical to what was encoded.
     Intact,

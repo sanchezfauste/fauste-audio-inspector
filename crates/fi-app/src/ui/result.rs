@@ -3,6 +3,7 @@
 use egui::{FontFamily, RichText, Sense, Ui};
 use fi_text::{AlbumExplanation, Evidence, Explanation, Texts, Value};
 
+use super::app::icon_button;
 use super::list::file_name;
 use super::look::look;
 use super::theme;
@@ -23,10 +24,15 @@ impl Shown {
             return None;
         };
         let integrity = Value::Text(texts.integrity(report));
+        let message = if track.is_kept {
+            "app-integrity-kept"
+        } else {
+            "app-integrity"
+        };
         Some(Self {
             id: track.id,
             explanation: texts.explain(report),
-            integrity: texts.get("app-integrity", &[("result", integrity)]),
+            integrity: texts.get(message, &[("result", integrity)]),
             format: texts.format(&report.info),
             figures: texts.figures(report),
         })
@@ -38,6 +44,8 @@ pub enum Asked {
     Remove,
     /// To see this evidence.
     See(Evidence),
+    /// To analyse it again.
+    Again,
 }
 
 pub fn show(
@@ -60,6 +68,12 @@ pub fn show(
             remove.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
             if remove.clicked() {
                 asked = Some(Asked::Remove);
+            }
+            let again = egui_phosphor::regular::ARROW_CLOCKWISE;
+            if !matches!(track.state, TrackState::Waiting)
+                && icon_button(ui, again, &texts.get("app-again", &[]))
+            {
+                asked = Some(Asked::Again);
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 let name = RichText::new(file_name(&track.path)).size(18.0);

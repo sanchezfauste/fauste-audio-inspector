@@ -7,6 +7,8 @@ use std::thread::JoinHandle;
 
 use fi_analysis::Spectrogram;
 
+use crate::library::Library;
+
 /// The least room between the ends of the range, in dB.
 pub const LEAST_RANGE: f32 = 20.0;
 const MOST_THREADS: i64 = 256;
@@ -19,6 +21,8 @@ pub struct Settings {
     pub threads: Option<usize>,
     /// The levels that the colours of the spectrogram go over, in dBFS.
     pub range_db: (f32, f32),
+    /// The list is there again the next time.
+    pub keep_list: bool,
 }
 
 impl Default for Settings {
@@ -27,6 +31,7 @@ impl Default for Settings {
             language: None,
             threads: None,
             range_db: (-120.0, 0.0),
+            keep_list: true,
         }
     }
 }
@@ -68,6 +73,10 @@ impl Settings {
                 .get("range_db")
                 .and_then(range)
                 .unwrap_or(default.range_db),
+            keep_list: table
+                .get("keep_list")
+                .and_then(toml::Value::as_bool)
+                .unwrap_or(default.keep_list),
         };
         (settings, None)
     }
@@ -85,6 +94,7 @@ impl Settings {
         let (low, high) = self.range_db;
         let range = vec![f64::from(low), f64::from(high)];
         table.insert("range_db".to_owned(), range.into());
+        table.insert("keep_list".to_owned(), self.keep_list.into());
         if let Some(folder) = file.parent() {
             std::fs::create_dir_all(folder)?;
         }
@@ -120,24 +130,41 @@ fn range(value: &toml::Value) -> Option<(f32, f32)> {
     fits.then_some((low, high))
 }
 
+/// Something with a file of its own.
+pub trait Saved: Send + 'static {
+    fn save_to(&self, file: &Path) -> io::Result<()>;
+}
+
+impl Saved for Settings {
+    fn save_to(&self, file: &Path) -> io::Result<()> {
+        self.save(file)
+    }
+}
+
+impl Saved for Library {
+    fn save_to(&self, file: &Path) -> io::Result<()> {
+        self.save(file)
+    }
+}
+
 /// Saves in a thread of its own, one at a time. Dropping it waits for the
 /// last one, which is over at once.
-pub struct Saver {
-    sender: Option<Sender<Settings>>,
+pub struct Saver<T> {
+    sender: Option<Sender<T>>,
     results: Receiver<io::Result<()>>,
     thread: Option<JoinHandle<()>>,
 }
 
-impl Saver {
+impl<T: Saved> Saver<T> {
     /// Its first result says whether the file can be written.
     pub fn new(file: PathBuf, wake: impl Fn() + Send + 'static) -> Self {
-        let (sender, wanted) = channel::<Settings>();
+        let (sender, wanted) = channel::<T>();
         let (answers, results) = channel();
         let thread = std::thread::spawn(move || {
             let _ = answers.send(try_folder(&file));
             wake();
-            for settings in wanted {
-                let _ = answers.send(settings.save(&file));
+            for value in wanted {
+                let _ = answers.send(value.save_to(&file));
                 wake();
             }
         });
@@ -148,9 +175,9 @@ impl Saver {
         }
     }
 
-    pub fn save(&self, settings: Settings) {
+    pub fn save(&self, value: T) {
         if let Some(sender) = &self.sender {
-            let _ = sender.send(settings);
+            let _ = sender.send(value);
         }
     }
 
@@ -160,7 +187,7 @@ impl Saver {
     }
 }
 
-impl Drop for Saver {
+impl<T> Drop for Saver<T> {
     fn drop(&mut self) {
         self.sender = None;
         if let Some(thread) = self.thread.take() {

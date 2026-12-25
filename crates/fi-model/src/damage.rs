@@ -5,7 +5,7 @@
 use crate::FrameRange;
 
 /// Places of one kind.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Marks {
     /// The first of them.
     pub ranges: Vec<FrameRange>,
@@ -13,7 +13,7 @@ pub struct Marks {
 }
 
 /// What was found along a track.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Damage {
     /// D6: the sound falls to digital silence and comes back.
     pub dropouts: Marks,
