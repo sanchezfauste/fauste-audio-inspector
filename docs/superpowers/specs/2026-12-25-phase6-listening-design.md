@@ -56,15 +56,18 @@ chooses where it starts; at first it is in the middle of the track.
 1. *In time.* The delay of the encoder is known, and taken away. Two files are
    lined up by where they resemble each other most, up to two seconds apart. If
    they resemble each other too little (correlation under 0.5), the test is
-   refused: "They do not seem to be the same recording."
+   refused: "They do not seem to be the same recording." What only one of the two
+   holds, at the start or the end, is heard of neither: its silence would tell
+   which one it is.
 2. *In level.* The louder of two files is turned down to the other (mean power
    of the passage). An MP3 is left as it comes out: its level is part of it.
 3. *At the edges.* Both are turned down by the same amount when either would go
    over full scale. Every change of sound goes through 10 ms of silence, also
    when it changes to the same one: the change itself says nothing.
 4. *In format.* Mono is heard on both sides. Tracks of more than two channels
-   are refused. If the two rates differ, or the output takes another one, both go
-   through the same conversion, and the window says so.
+   are refused. Both are heard at one rate: the one of A, or the nearest that the
+   device takes. What has another is converted, always in the same way, and the
+   window says so.
 
 ## 4. The test
 

@@ -39,6 +39,7 @@ pub fn simulate(passage: &Passage, kbps: u32) -> Result<Passage, ListenError> {
     let go = AtomicBool::new(false);
     let read = Passage::read(file.path(), DELAY, passage.frames(), &go)?;
     let whole = read.filter(|read| read.rate == passage.rate);
+    let whole = whole.map(|read| read.of_length(passage.frames()));
     whole.ok_or_else(|| ListenError::Encoder("something else came back".to_owned()))
 }
 

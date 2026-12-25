@@ -34,6 +34,8 @@ pub enum ListenError {
     Silence,
     #[error("a rate that an MP3 does not hold")]
     Rate,
+    #[error("a rate or a level that no sound has")]
+    Strange,
     #[error("not the same recording")]
     Different,
     #[error("the encoder failed: {0}")]

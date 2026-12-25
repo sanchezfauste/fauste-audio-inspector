@@ -14,7 +14,7 @@ fn editions_are_lined_up_and_levelled() {
         for ear in &mut a.ears {
             ear.iter_mut().for_each(|v| *v *= 0.4);
         }
-        let pair = Pair::of_editions(a.clone(), &whole, MARGIN).unwrap();
+        let pair = Pair::of_editions(&a, &whole, MARGIN, MARGIN).unwrap();
         assert_eq!(pair.side(Side::A), &a, "the quieter one is left as it is");
         let left = difference(pair.side(Side::A), pair.side(Side::B));
         assert!(left < -60.0, "{moved}: {left}");
@@ -24,7 +24,7 @@ fn editions_are_lined_up_and_levelled() {
 #[test]
 fn other_recordings_are_refused() {
     let (a, b) = (music(1, LONG), music(2, LONG + 2 * MARGIN));
-    let pair = Pair::of_editions(a, &b, MARGIN);
+    let pair = Pair::of_editions(&a, &b, MARGIN, MARGIN);
     assert!(matches!(pair, Err(ListenError::Different)));
 }
 
@@ -32,7 +32,7 @@ fn other_recordings_are_refused() {
 fn silence_is_not_compared() {
     let mut quiet = music(1, LONG + 2 * MARGIN);
     quiet.ears.iter_mut().for_each(|ear| ear.fill(0.0));
-    let pair = Pair::of_editions(music(1, LONG), &quiet, MARGIN);
+    let pair = Pair::of_editions(&music(1, LONG), &quiet, MARGIN, MARGIN);
     assert!(matches!(pair, Err(ListenError::Silence)));
 }
 

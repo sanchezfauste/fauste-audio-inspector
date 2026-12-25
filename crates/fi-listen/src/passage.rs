@@ -9,6 +9,11 @@ use rubato::{Fft, FixedSync, Resampler};
 
 use crate::ListenError;
 
+/// No sound has a higher rate, and memory is taken by what a file declares.
+const HIGHEST_RATE: u32 = 768_000;
+/// 40 dB over full scale. Floating point can go over it, but not so far.
+const LOUDEST: f32 = 100.0;
+
 /// Sound for two ears, with full scale at 1.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Passage {
@@ -19,8 +24,8 @@ pub struct Passage {
 
 impl Passage {
     /// Reads `frames` from `start`, both at the rate of the file. What falls
-    /// out of the track is silence, so that the length is always the same.
-    /// `None` if it was cancelled.
+    /// out of the track is left out, so that it may be shorter: silence in its
+    /// place would tell it from another. `None` if it was cancelled.
     pub fn read(
         path: &Path,
         start: i64,
@@ -32,7 +37,13 @@ impl Passage {
         if !(1..=2).contains(&decoder.info().channels) {
             return Err(ListenError::Channels);
         }
-        let mut ears = [vec![0.0; frames], vec![0.0; frames]];
+        if rate > HIGHEST_RATE {
+            return Err(ListenError::Strange);
+        }
+        // Before the track there is nothing.
+        let before = usize::try_from(start.saturating_neg()).unwrap_or(0);
+        let (start, frames) = (start.max(0), frames.saturating_sub(before));
+        let mut ears = [Vec::new(), Vec::new()];
         while let Some(block) = decoder.next_block() {
             if cancel.load(Ordering::Relaxed) {
                 return Ok(None);
@@ -44,15 +55,19 @@ impl Passage {
                 break;
             }
             match block.samples {
-                Samples::Int(channels) => copy(&mut ears, channels, place, |v| {
+                Samples::Int(channels) => copy(&mut ears, frames, channels, place, |v| {
                     (f64::from(*v) / 2f64.powi(31)) as f32
                 }),
-                Samples::Float(channels) => copy(&mut ears, channels, place, |v| {
+                Samples::Float(channels) => copy(&mut ears, frames, channels, place, |v| {
                     if v.is_finite() { *v } else { 0.0 }
                 }),
             }
         }
-        Ok(Some(Self { rate, ears }))
+        let read = Self { rate, ears };
+        if read.peak() > LOUDEST {
+            return Err(ListenError::Strange);
+        }
+        Ok(Some(read))
     }
 
     pub fn frames(&self) -> usize {
@@ -63,6 +78,18 @@ impl Passage {
     pub(crate) fn power(&self) -> f64 {
         let sum: f64 = self.values().map(|v| f64::from(v).powi(2)).sum();
         sum / (2 * self.frames().max(1)) as f64
+    }
+
+    /// A stretch of it.
+    pub(crate) fn part(&self, from: usize, frames: usize) -> Self {
+        let ears = self.ears.each_ref().map(|ear| {
+            let part = ear.iter().skip(from).take(frames);
+            part.copied().collect()
+        });
+        Self {
+            rate: self.rate,
+            ears,
+        }
     }
 
     /// Under -90 dBFS there is nothing to compare.
@@ -116,16 +143,21 @@ impl Passage {
     }
 }
 
-/// Puts a block in its place. One channel goes to both ears.
-fn copy<T>(ears: &mut [Vec<f32>; 2], channels: &[Vec<T>], place: i64, value: impl Fn(&T) -> f32) {
+/// Puts a block in its place, up to `frames`. One channel goes to both ears.
+fn copy<T>(
+    ears: &mut [Vec<f32>; 2],
+    frames: usize,
+    channels: &[Vec<T>],
+    place: i64,
+    value: impl Fn(&T) -> f32,
+) {
     let skip = usize::try_from(place.saturating_neg()).unwrap_or(0);
     let place = usize::try_from(place).unwrap_or(0);
     let last = channels.len().saturating_sub(1);
     for (index, ear) in ears.iter_mut().enumerate() {
         let from = channels.get(index.min(last)).into_iter().flatten();
-        let to = ear.iter_mut().skip(place);
-        for (to, from) in to.zip(from.skip(skip)) {
-            *to = value(from);
-        }
+        // What the decoder could not read stays silent, in its place.
+        ear.resize(place, 0.0);
+        ear.extend(from.skip(skip).take(frames - place.min(frames)).map(&value));
     }
 }

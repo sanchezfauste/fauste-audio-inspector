@@ -18,16 +18,21 @@ impl Pair {
         Self { a, b }
     }
 
-    /// Two files. `b` has `margin` frames more than `a` at each side, to be
-    /// moved within them.
-    pub fn of_editions(mut a: Passage, b: &Passage, margin: usize) -> Result<Self, ListenError> {
-        let from = place(&a, b, 2 * margin)?;
-        let frames = a.frames();
-        let ears = b.ears.each_ref().map(|ear| {
-            let part = ear.iter().skip(from).take(frames);
-            part.copied().collect::<Vec<f32>>()
-        });
-        let mut b = Passage { rate: b.rate, ears };
+    /// Two files. The start of `a` is looked for in `b` around the frame
+    /// `at`, up to `margin` before or after. What only one of them has is
+    /// heard of neither.
+    pub fn of_editions(
+        a: &Passage,
+        b: &Passage,
+        at: usize,
+        margin: usize,
+    ) -> Result<Self, ListenError> {
+        let shared = place(a, b, at, margin)?;
+        let mut a = a.part(shared.in_a, shared.frames);
+        let mut b = b.part(shared.in_b, shared.frames);
+        if a.is_silent() || b.is_silent() {
+            return Err(ListenError::Silence);
+        }
         let (of_a, of_b) = (a.power(), b.power());
         if of_a > of_b {
             a.scale((of_b / of_a).sqrt() as f32);
@@ -66,61 +71,126 @@ impl Pair {
 /// How alike the same recording has to be, from 0 to 1.
 const ALIKE: f64 = 0.5;
 
-/// The place in `b`, of the first `places`, that resembles `a` most.
-fn place(a: &Passage, b: &Passage, places: usize) -> Result<usize, ListenError> {
+/// The least of the sound of each that has to be in what they share. Where there
+/// is almost nothing, any noise resembles any other.
+const ENOUGH: f64 = 0.01;
+
+/// What two passages have in common.
+struct Shared {
+    in_a: usize,
+    in_b: usize,
+    frames: usize,
+}
+
+impl Shared {
+    /// With the start of `a` at this frame of `b`, that may be before it.
+    fn new(a: usize, b: usize, place: i64) -> Self {
+        let in_b = usize::try_from(place).unwrap_or(0);
+        let in_a = usize::try_from(-place).unwrap_or(0);
+        let frames = a.saturating_sub(in_a).min(b.saturating_sub(in_b));
+        Self { in_a, in_b, frames }
+    }
+}
+
+/// Where the two resemble each other most.
+fn place(a: &Passage, b: &Passage, at: usize, margin: usize) -> Result<Shared, ListenError> {
     if a.is_silent() || b.is_silent() {
         return Err(ListenError::Silence);
     }
-    let mono = |sound: &Passage| -> Vec<f32> {
-        let [left, right] = &sound.ears;
-        left.iter().zip(right).map(|(l, r)| l + r).collect()
+    let least = a.rate as usize;
+    let (at, margin) = (at as i64, margin as i64);
+    let alike = correlation(a, b, at - margin, at + margin)?;
+    let (up_to_a, up_to_b) = (powers(a), powers(b));
+    let within = |up_to: &[f64], from: usize, frames: usize| {
+        let sum = |at: usize| up_to.get(at).copied().unwrap_or(0.0);
+        sum(from + frames) - sum(from)
     };
-    let (a, b) = (mono(a), mono(b));
-    let alike = correlation(&a, &b, places)?;
-    // The power of `b` under `a`, that changes as it moves.
-    let square = |v: &f32| f64::from(*v).powi(2);
-    let of_a: f64 = a.iter().map(square).sum();
-    let mut under: f64 = b.iter().take(a.len()).map(square).sum();
-    let (mut best, mut most) = (0, 0.0);
-    let ahead = b.iter().skip(a.len()).chain(std::iter::repeat(&0.0));
-    for (place, ((value, leaves), enters)) in alike.iter().zip(&b).zip(ahead).enumerate() {
-        // Some editions have the wave upside down.
-        let share = f64::from(value.abs()) / (of_a * under).sqrt().max(f64::MIN_POSITIVE);
-        if share > most {
-            (best, most) = (place, share);
+    let (all_a, all_b) = (
+        within(&up_to_a, 0, a.frames()),
+        within(&up_to_b, 0, b.frames()),
+    );
+    let mut best: Option<(f64, f64, Shared)> = None;
+    let mut is_short = true;
+    for (place, value) in (at - margin..).zip(&alike) {
+        let shared = Shared::new(a.frames(), b.frames(), place);
+        if shared.frames < least {
+            continue;
         }
-        under = (under + square(enters) - square(leaves)).max(0.0);
+        is_short = false;
+        let of_a = within(&up_to_a, shared.in_a, shared.frames);
+        let of_b = within(&up_to_b, shared.in_b, shared.frames);
+        if of_a < ENOUGH * all_a || of_b < ENOUGH * all_b {
+            continue;
+        }
+        // Some editions have the wave upside down.
+        let share = value.abs() / (of_a * of_b).sqrt();
+        // The more of the passage they share, the better.
+        let worth = share * (of_a / all_a).sqrt();
+        if best.as_ref().is_none_or(|(most, ..)| worth > *most) {
+            best = Some((worth, share, shared));
+        }
     }
-    // Where there is almost nothing, any noise resembles any other.
-    if most < ALIKE {
-        return Err(ListenError::Different);
+    match best {
+        Some((_, share, shared)) if share >= ALIKE => Ok(shared),
+        None if is_short => Err(ListenError::Short),
+        _ => Err(ListenError::Different),
     }
-    Ok(best)
 }
 
-/// The sum of the products of `a` with `b`, from each of the first places.
-fn correlation(a: &[f32], b: &[f32], places: usize) -> Result<Vec<f32>, ListenError> {
+/// An ear without its offset, which is in every recording of a bad converter
+/// and in no sound.
+fn centred(ear: &[f32]) -> impl Iterator<Item = f64> {
+    let sum: f64 = ear.iter().map(|v| f64::from(*v)).sum();
+    let middle = sum / ear.len().max(1) as f64;
+    ear.iter().map(move |v| f64::from(*v) - middle)
+}
+
+/// The sum of the squares of both ears up to each frame.
+fn powers(sound: &Passage) -> Vec<f64> {
+    let [left, right] = &sound.ears;
+    let squares = centred(left)
+        .zip(centred(right))
+        .map(|(l, r)| l * l + r * r);
+    let mut sum = 0.0;
+    let sums = squares.map(|square| {
+        sum += square;
+        sum
+    });
+    std::iter::once(0.0).chain(sums).collect()
+}
+
+/// The sum of the products of `a` with `b`, with the start of `a` at each frame
+/// of `b` from `first` to `last`. Each ear with its own: added before, one could
+/// take the other away.
+fn correlation(a: &Passage, b: &Passage, first: i64, last: i64) -> Result<Vec<f64>, ListenError> {
     let failed = |error: realfft::FftError| ListenError::Encoder(error.to_string());
-    let size = (a.len() + b.len()).next_power_of_two();
-    let mut planner = RealFftPlanner::<f32>::new();
+    // The sum goes round: with this much room, what comes back from the other
+    // end does not reach these places.
+    let size = (b.frames() + first.unsigned_abs() as usize)
+        .max(a.frames() + last.unsigned_abs() as usize)
+        + 1;
+    let size = size.next_power_of_two();
+    let mut planner = RealFftPlanner::<f64>::new();
     let (there, back) = (
         planner.plan_fft_forward(size),
         planner.plan_fft_inverse(size),
     );
-    let spectrum = |sound: &[f32]| {
-        let mut padded = sound.to_vec();
+    let spectrum = |ear: &[f32]| {
+        let mut padded: Vec<f64> = centred(ear).collect();
         padded.resize(size, 0.0);
         let mut out = there.make_output_vec();
         there.process(&mut padded, &mut out).map_err(failed)?;
         Ok::<_, ListenError>(out)
     };
-    let (of_a, mut both) = (spectrum(a)?, spectrum(b)?);
-    for (b, a) in both.iter_mut().zip(&of_a) {
-        *b *= a.conj();
+    let mut both = there.make_output_vec();
+    for (a, b) in a.ears.iter().zip(&b.ears) {
+        for ((sum, a), b) in both.iter_mut().zip(spectrum(a)?).zip(spectrum(b)?) {
+            *sum += b * a.conj();
+        }
     }
     let mut out = back.make_output_vec();
     back.process(&mut both, &mut out).map_err(failed)?;
-    out.truncate(places + 1);
-    out.iter_mut().for_each(|v| *v /= size as f32);
-    Ok(out)
+    let at = |place: i64| usize::try_from(place.rem_euclid(size as i64)).unwrap_or(0);
+    let values = (first..=last).map(|place| out.get(at(place)).copied().unwrap_or(0.0));
+    Ok(values.map(|value| value / size as f64).collect())
 }

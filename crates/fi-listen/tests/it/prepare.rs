@@ -115,3 +115,81 @@ fn what_cannot_be_compared_says_why() {
     let gone = error(&track, With::File(folder.path().join("no.wav")), 2.0);
     assert!(matches!(gone, Some(ListenError::Open(_))));
 }
+
+/// Two files, compared from `start`: what is heard of them.
+fn heard(a: &Passage, b: &Passage, start: f64) -> Result<Pair, ListenError> {
+    let folder = tempfile::tempdir().unwrap();
+    let plan = Plan {
+        track: save(&folder, "a.wav", a),
+        start,
+        seconds: (a.frames() as f64 / f64::from(a.rate) - start).min(20.0),
+        with: With::File(save(&folder, "b.wav", b)),
+    };
+    let shelf = Shelf::new(None);
+    prepare(&plan, &shelf, 0.5, &AtomicBool::new(false))?.unwrap();
+    let pair = shelf.pair.lock().unwrap().take();
+    Ok(pair.unwrap())
+}
+
+#[test]
+fn what_one_edition_lacks_is_heard_of_neither() {
+    let second = RATE as usize;
+    let whole = music(1, 10 * second);
+    let without_end = part(&whole, 0, 8 * second + second / 2);
+    let without_start = part(&whole, 3 * second / 2, 8 * second + second / 2);
+    for (a, b) in [
+        (&whole, &without_end),
+        (&whole, &without_start),
+        (&without_start, &whole),
+        (&without_end, &whole),
+    ] {
+        let pair = heard(a, b, 0.0).unwrap();
+        let (a, b) = (pair.side(Side::A), pair.side(Side::B));
+        assert_eq!((a.frames(), b.frames()), (17 * second / 2, 17 * second / 2));
+        assert!(difference(a, b) < -60.0, "{}", difference(a, b));
+    }
+}
+
+#[test]
+fn a_track_is_the_same_as_its_copy() {
+    let second = RATE as usize;
+    let short = music(1, 3 * second / 2);
+    let mut hidden = music(1, 24 * second);
+    for ear in &mut hidden.ears {
+        ear[..19 * second].fill(0.0);
+    }
+    let mut opposite = music(1, 4 * second);
+    opposite.ears[1] = opposite.ears[0].iter().map(|v| -v).collect();
+    for (name, sound) in [("short", short), ("hidden", hidden), ("opposite", opposite)] {
+        let pair = heard(&sound, &sound, 0.0).expect(name);
+        let (a, b) = (pair.side(Side::A), pair.side(Side::B));
+        assert!(a.ears[0].iter().any(|v| v.abs() > 0.01), "{name} is silent");
+        assert!(difference(a, b) < -60.0, "{name}");
+    }
+}
+
+#[test]
+fn an_offset_does_not_make_two_recordings_alike() {
+    let [a, b] = [1, 2].map(|seed| {
+        let mut sound = music(seed, 4 * RATE as usize);
+        sound.ears.iter_mut().flatten().for_each(|v| *v += 0.3);
+        sound
+    });
+    assert!(matches!(heard(&a, &b, 0.0), Err(ListenError::Different)));
+}
+
+#[test]
+fn a_file_that_declares_the_impossible_is_refused() {
+    let sound = music(1, 4 * RATE as usize);
+    let mut fast = sound.clone();
+    fast.rate = 5_000_000;
+    let huge = |value: f32| {
+        let mut huge = sound.clone();
+        huge.ears[0][9_000] = value;
+        huge
+    };
+    for other in [fast, huge(f32::MAX), huge(1e5)] {
+        let error = heard(&sound, &other, 0.0).err();
+        assert!(matches!(error, Some(ListenError::Strange)), "{error:?}");
+    }
+}

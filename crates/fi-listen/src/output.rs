@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, I24, SampleFormat, SizedSample, SupportedStreamConfig};
+use cpal::{ErrorKind, FromSample, I24, SampleFormat, SizedSample, SupportedStreamConfig};
 
 use crate::{Control, ListenError, Mix, Pair};
 
@@ -116,6 +116,15 @@ fn open(pair: Arc<Pair>, control: Arc<Control>) -> Result<cpal::Stream, ListenEr
     Ok(stream)
 }
 
+/// Whether the sound ends with this. A busy computer that comes late, or
+/// headphones that are plugged in, end nothing.
+fn ends(kind: ErrorKind) -> bool {
+    !matches!(
+        kind,
+        ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged
+    )
+}
+
 fn stream<T: SizedSample + FromSample<f32> + Send + 'static>(
     device: &cpal::Device,
     config: &SupportedStreamConfig,
@@ -137,7 +146,24 @@ fn stream<T: SizedSample + FromSample<f32> + Send + 'static>(
             }
         }
     };
-    let lost = move |_: cpal::Error| control.lose();
+    let lost = move |error: cpal::Error| {
+        if ends(error.kind()) {
+            control.lose();
+        }
+    };
     let built = device.build_output_stream((*config).into(), fill, lost, None);
     built.map_err(failed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sound_that_goes_on_is_not_lost() {
+        assert!(!ends(ErrorKind::Xrun));
+        assert!(!ends(ErrorKind::DeviceChanged));
+        assert!(ends(ErrorKind::DeviceNotAvailable));
+        assert!(ends(ErrorKind::StreamInvalidated));
+    }
 }

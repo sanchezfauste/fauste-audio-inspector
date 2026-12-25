@@ -158,7 +158,9 @@ impl Listening {
                 }
                 Ok(Err(error)) => self.fail(reason(texts, &error)),
                 Ok(Ok(None)) => self.step = Step::Choosing,
-                Err(TryRecvError::Disconnected) => self.fail(texts.get("error-crashed", &[])),
+                Err(TryRecvError::Disconnected) => {
+                    self.fail(texts.get("listen-error-crashed", &[]))
+                }
                 Err(TryRecvError::Empty) => {}
             }
         }
@@ -351,7 +353,7 @@ impl Listening {
     fn start_test(&mut self, texts: &Texts) {
         let Some(trial) = Trial::new() else {
             // No system lacks it; without lots there is no test.
-            self.problem = Some(texts.get("error-crashed", &[]));
+            self.problem = Some(texts.get("listen-error-crashed", &[]));
             return;
         };
         self.advance(|ready| Step::Testing(ready, trial));
@@ -492,6 +494,7 @@ fn reason(texts: &Texts, error: &ListenError) -> String {
         ListenError::Short => texts.get("listen-error-short", &[]),
         ListenError::Silence => texts.get("listen-error-silence", &[]),
         ListenError::Rate => texts.get("listen-error-rate", &[]),
+        ListenError::Strange => texts.get("listen-error-strange", &[]),
         ListenError::Different => texts.get("listen-error-different", &[]),
         ListenError::Encoder(error) => with("listen-error-encoder", error),
         ListenError::NoDevice => texts.get("listen-error-no-device", &[]),

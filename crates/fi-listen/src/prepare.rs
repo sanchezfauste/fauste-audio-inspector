@@ -57,6 +57,10 @@ pub fn prepare(
         return Ok(None);
     };
     let rate = a.rate;
+    if a.frames() < rate as usize {
+        // The file is not the one that was analysed.
+        return Err(ListenError::Short);
+    }
     let (pair, other_rate) = match &plan.with {
         With::Mp3(_) if !can_simulate(rate) => return Err(ListenError::Rate),
         With::Mp3(_) if a.is_silent() => return Err(ListenError::Silence),
@@ -68,10 +72,15 @@ pub fn prepare(
             let Some(b) = read(path, plan.start - APART, plan.seconds + 2.0 * APART)? else {
                 return Ok(None);
             };
-            let margin = (APART * f64::from(rate)).round() as usize;
+            let frames = |seconds: f64| (seconds * f64::from(rate)).round() as usize;
             let other_rate = b.rate;
-            let b = b.at_rate(rate)?.of_length(a.frames() + 2 * margin);
-            (Pair::of_editions(a, &b, margin)?, other_rate)
+            let b = b.at_rate(rate)?;
+            // It cannot begin before its track does.
+            let before = APART.min(plan.start);
+            (
+                Pair::of_editions(&a, &b, frames(before), frames(APART))?,
+                other_rate,
+            )
         }
     };
     let device = sink.rate(rate)?;

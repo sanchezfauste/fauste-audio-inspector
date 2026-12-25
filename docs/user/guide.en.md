@@ -117,8 +117,10 @@ The ear next to a track's name answers another question: *would I hear it?*
 
 1. Choose where the passage starts (it lasts 20 seconds) and what to compare
    with: the MP3 of the track itself, at the bitrate you choose, or another
-   track of the list, such as another edition of the same recording. An MP3
-   holds sound up to 48 kHz, so for tracks above that only the latter works.
+   track of the list, such as another edition of the same recording. The MP3 is
+   for tracks at 32, 44.1 or 48 kHz. The other tracks offered are those of about the
+   same length (30 seconds apart at most), and they have to start within two
+   seconds of each other and run at the same speed.
 2. **Prepare.** The two are lined up in time and set to the same level: the
    louder of two seems better, even when it is not.
 3. Hear **A** and **B** as often as you want. You go from one to the other at the

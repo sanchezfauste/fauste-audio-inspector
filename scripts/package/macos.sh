@@ -15,6 +15,9 @@ image="${work}/image"
 app="${image}/Fauste Audio Inspector.app"
 dmg="${dist}/fauste-audio-inspector-${version}-macos-universal.dmg"
 
+# The oldest system of Info.plist, for the parts in C too.
+export MACOSX_DEPLOYMENT_TARGET=11.0
+
 stages=()
 for target in aarch64-apple-darwin x86_64-apple-darwin; do
   rustup target add "${target}" >&2

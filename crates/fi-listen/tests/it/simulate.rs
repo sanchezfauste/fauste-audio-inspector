@@ -55,12 +55,11 @@ fn a_passage_is_read_from_its_place() {
     let go = AtomicBool::new(false);
     let read = |start| Passage::read(&path, start, 1_000, &go).unwrap().unwrap();
     assert_eq!(read(30_000), part(&sound, 30_000, 1_000));
-    // Out of the track there is silence.
-    let early = read(-400);
-    assert!(early.ears[0][..400].iter().all(|v| *v == 0.0));
-    assert_eq!(early.ears[1][400..], sound.ears[1][..600]);
-    let late = read(sound.frames() as i64 - 10);
-    assert!(late.ears[0][10..].iter().all(|v| *v == 0.0));
+    // What falls out of the track is left out.
+    assert_eq!(read(-400), part(&sound, 0, 600));
+    let end = sound.frames() - 10;
+    assert_eq!(read(end as i64), part(&sound, end, 10));
+    assert_eq!(read(sound.frames() as i64 + 5).frames(), 0);
     let stop = AtomicBool::new(true);
     assert!(Passage::read(&path, 0, 1_000, &stop).unwrap().is_none());
 }
