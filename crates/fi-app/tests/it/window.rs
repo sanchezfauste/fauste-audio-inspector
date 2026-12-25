@@ -820,3 +820,73 @@ fn the_chosen_track_is_in_sight_with_its_folder() {
     add(&mut window, second, 100);
     in_sight(&window, &other);
 }
+
+#[test]
+fn delete_takes_off_only_what_is_on_show() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    std::fs::write(path.join("3.wav"), &wav(0.5)[..30_000]).unwrap();
+    let mut window = window("en-US");
+    add(&mut window, path, 3);
+    window.get_by_label("What to show").click();
+    window.run_steps(3);
+    window.get_by_label("Needs attention (1)").click();
+    window.run_steps(3);
+    window.get_by_label("3.wav. Damaged").click();
+    window.run_steps(3);
+    for _ in 0..3 {
+        window.key_press(Key::Delete);
+        window.run_steps(3);
+    }
+    assert_eq!(window.state().session().tracks().len(), 2);
+}
+
+#[test]
+fn keys_do_nothing_behind_an_open_choice() {
+    let (_dir, path) = folder(&["1.wav", "2.wav"], 0.1);
+    let mut window = window("en-US");
+    add(&mut window, path, 2);
+    let chosen = window.state().selected();
+    window.get_by_label("What to show").click();
+    window.run_steps(3);
+    for key in [Key::ArrowDown, Key::Delete] {
+        window.key_press(key);
+        window.run_steps(3);
+    }
+    assert_eq!(window.state().selected(), chosen);
+    assert_eq!(window.state().session().tracks().len(), 2);
+}
+
+#[test]
+fn a_list_without_tracks_can_be_cleared() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let mut window = window_in(home.path(), true);
+    add(&mut window, path, 1);
+    window.key_press(Key::Delete);
+    window.run_steps(3);
+    assert!(says(&window, "Drop an album or some files here"));
+    window.get_by_label("Clear list").click();
+    window.run_steps(3);
+    assert!(window.state().session().library().added.is_empty());
+    assert!(window.query_by_label("Clear list").is_none());
+}
+
+#[test]
+fn a_kept_result_says_so_and_can_be_checked_again() {
+    let home = tempdir().unwrap();
+    let (_dir, path) = folder(&["1.wav"], 0.1);
+    let hour = std::time::Duration::from_secs(3600);
+    let song = std::fs::File::options()
+        .write(true)
+        .open(path.join("1.wav"));
+    let before = std::time::SystemTime::now() - hour;
+    song.unwrap().set_modified(before).unwrap();
+    let mut first = window_in(home.path(), true);
+    add(&mut first, path, 1);
+    assert!(!says(&first, "the last time it was read"));
+    drop(first);
+    let mut second = window_in(home.path(), true);
+    wait(&mut second, |w| says(w, "the last time it was read"));
+    second.get_by_label("Analyse again").click();
+    wait(&mut second, |w| !says(w, "the last time it was read"));
+}

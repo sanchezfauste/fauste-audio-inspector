@@ -1,6 +1,6 @@
 //! What the list was made of, to make it again the next time.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -48,10 +48,19 @@ impl Library {
         store::write(file, &kept)
     }
 
-    pub(crate) fn add(&mut self, path: PathBuf) {
-        if !self.added.contains(&path) {
-            self.added.push(path);
-        }
+    /// Gives those that were not there.
+    pub(crate) fn add(&mut self, paths: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
+        let mut known: HashSet<&Path> = self.added.iter().map(PathBuf::as_path).collect();
+        let paths: Vec<PathBuf> = paths.collect();
+        let new = paths.iter().filter(|path| known.insert(path.as_path()));
+        let new: Vec<PathBuf> = new.cloned().collect();
+        self.added.extend(new.iter().cloned());
+        new
+    }
+
+    /// Forgets what was added, as if it never had been.
+    pub(crate) fn forget(&mut self, paths: &HashSet<PathBuf>) {
+        self.added.retain(|added| !paths.contains(added));
     }
 
     /// Takes a file off: `path` is how it was found, and `real` has no links.

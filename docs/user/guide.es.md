@@ -35,7 +35,10 @@ El desplegable de debajo muestra solo algunas: las que **requieren atención**
 las que **merecen una escucha** o las **no evaluadas**.
 
 La lista sigue ahí la próxima vez, y lo que añadas a sus carpetas aparece en
-ella. Un archivo que no ha cambiado no se vuelve a analizar.
+ella. Un archivo con el mismo tamaño y la misma fecha no se vuelve a analizar:
+su resultado es el de la última vez que se leyó. Un disco que falla puede dañar
+un archivo sin cambiar ninguna de las dos cosas, así que usa **Volver a
+analizar**, la flecha redonda de encima de un resultado, para comprobarlo ahora.
 
 ### El espectrograma
 

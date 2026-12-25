@@ -25,6 +25,8 @@ pub struct Track {
     pub id: TrackId,
     pub path: PathBuf,
     pub state: TrackState,
+    /// Its result is from another time, and the file was not read again.
+    pub is_kept: bool,
     /// The path without links, to know the file by.
     real: PathBuf,
     job: Option<Job>,
@@ -55,6 +57,7 @@ enum News {
     /// The files found by one [`Session::add`], or by [`Session::restore`].
     Listed {
         round: u64,
+        list: u64,
         files: Vec<Listed>,
         is_restored: bool,
     },
@@ -62,6 +65,8 @@ enum News {
         id: TrackId,
         analysis: u64,
         result: JobResult,
+        /// It is that of another time.
+        is_kept: bool,
     },
     Album {
         folder: PathBuf,
@@ -122,8 +127,10 @@ pub struct Session {
     analyses: u64,
     next: u64,
     waiting: usize,
-    /// How many folders are being read.
-    listing: usize,
+    /// The lists that are being read, by number, each with what the library
+    /// did not have before.
+    reading: HashMap<u64, Vec<PathBuf>>,
+    next_list: u64,
     /// Changes when everything is cancelled, so that older lists are ignored.
     round: u64,
 }
@@ -160,7 +167,8 @@ impl Session {
             analyses: 0,
             next: 0,
             waiting: 0,
-            listing: 0,
+            reading: HashMap::new(),
+            next_list: 0,
             round: 0,
         })
     }
@@ -209,33 +217,36 @@ impl Session {
         Progress {
             done: self.tracks.len() - self.waiting,
             all: self.tracks.len(),
-            listing: self.listing > 0,
+            listing: !self.reading.is_empty(),
         }
     }
 
     /// Adds files, and folders with everything inside. Those that are in the
     /// list already are left alone, unless they have no result.
     pub fn add(&mut self, paths: Vec<PathBuf>) {
-        for path in &paths {
-            let path = std::path::absolute(path).unwrap_or_else(|_| path.clone());
-            self.library.add(path);
-        }
+        let absolute = |path: &PathBuf| std::path::absolute(path).unwrap_or_else(|_| path.clone());
+        let new = self.library.add(paths.iter().map(absolute));
         self.revision += 1;
-        self.list(paths, false);
+        self.list(paths, Some(new));
     }
 
     /// Makes the list of another time again, from what its folders hold now.
     pub fn restore(&mut self, library: Library) {
         if !library.added.is_empty() {
-            self.list(library.added.clone(), true);
+            self.list(library.added.clone(), None);
         }
         self.library = library;
         self.revision += 1;
     }
 
-    fn list(&mut self, paths: Vec<PathBuf>, is_restored: bool) {
+    /// Reads folders. `new` is what the library did not have, or `None` when
+    /// the list of another time is made again.
+    fn list(&mut self, paths: Vec<PathBuf>, new: Option<Vec<PathBuf>>) {
+        let is_restored = new.is_none();
+        let list = self.next_list;
+        self.next_list += 1;
+        self.reading.insert(list, new.unwrap_or_default());
         let (sender, wake, round) = (self.sender.clone(), Arc::clone(&self.wake), self.round);
-        self.listing += 1;
         std::thread::spawn(move || {
             let found = find_audio(&paths);
             let listed = |path: PathBuf, error| Listed {
@@ -251,6 +262,7 @@ impl Session {
             // Nobody listens any more once the session has ended.
             let _ = sender.send(News::Listed {
                 round,
+                list,
                 files,
                 is_restored,
             });
@@ -266,10 +278,11 @@ impl Session {
             match news {
                 News::Listed {
                     round,
+                    list,
                     files,
                     is_restored,
                 } if round == self.round => {
-                    self.listing -= 1;
+                    self.reading.remove(&list);
                     let mut first = None;
                     for file in files {
                         if !is_restored {
@@ -290,7 +303,8 @@ impl Session {
                     id,
                     analysis,
                     result,
-                } => self.finish(id, analysis, result),
+                    is_kept,
+                } => self.finish(id, analysis, result, is_kept),
                 News::Album {
                     folder,
                     looked,
@@ -305,7 +319,7 @@ impl Session {
             }
         }
         self.revision += u64::from(is_new);
-        if is_new && self.listing == 0 && !self.changed.is_empty() {
+        if is_new && self.reading.is_empty() && !self.changed.is_empty() {
             self.look_at_folders();
         }
     }
@@ -391,24 +405,7 @@ impl Session {
                 (TrackState::NotOpened(error), None)
             }
             None => {
-                let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
-                let (path, cache) = (file.path.clone(), self.cache.clone());
-                let work = move |cancel: &AtomicBool| {
-                    let result = match &cache {
-                        Some(cache) => cache.analyze(&path, cancel),
-                        None => analyze(&path, cancel),
-                    };
-                    result.into()
-                };
-                let job = self.pool.run(work, move |result| {
-                    let _ = sender.send(News::Result {
-                        id,
-                        analysis,
-                        result,
-                    });
-                    wake();
-                });
-                self.waiting += 1;
+                let job = self.launch(id, analysis, file.path.clone(), false);
                 (TrackState::Waiting, Some(job))
             }
         };
@@ -422,6 +419,7 @@ impl Session {
             id,
             path: file.path,
             state,
+            is_kept: false,
             real: file.real,
             job,
             analysis,
@@ -429,7 +427,37 @@ impl Session {
         id
     }
 
-    fn finish(&mut self, id: TrackId, analysis: u64, result: JobResult) {
+    /// Asks for the result of a track. What is kept is not good enough for
+    /// one that is analysed `again`.
+    fn launch(&mut self, id: TrackId, analysis: u64, path: PathBuf, again: bool) -> Job {
+        let (sender, wake) = (self.sender.clone(), Arc::clone(&self.wake));
+        let cache = self.cache.clone();
+        let was_kept = Arc::new(AtomicBool::new(false));
+        let is_kept = Arc::clone(&was_kept);
+        let work = move |cancel: &AtomicBool| {
+            let Some(cache) = &cache else {
+                return analyze(&path, cancel).into();
+            };
+            let kept = if again { None } else { cache.kept(&path) };
+            was_kept.store(kept.is_some(), Ordering::Relaxed);
+            match kept {
+                Some(report) => Ok(Some(report)).into(),
+                None => cache.analyze_again(&path, cancel).into(),
+            }
+        };
+        self.waiting += 1;
+        self.pool.run(work, move |result| {
+            let _ = sender.send(News::Result {
+                id,
+                analysis,
+                result,
+                is_kept: is_kept.load(Ordering::Relaxed),
+            });
+            wake();
+        })
+    }
+
+    fn finish(&mut self, id: TrackId, analysis: u64, result: JobResult, is_kept: bool) {
         let at = self.position(id);
         // A track that was removed or cancelled takes no result.
         let Some(track) = at.and_then(|at| self.tracks.get_mut(at)).filter(|track| {
@@ -438,6 +466,7 @@ impl Session {
             return;
         };
         track.job = None;
+        track.is_kept = is_kept;
         match &result {
             JobResult::NotOpened(error) => {
                 tracing::info!(%error, path = %track.path.display(), "not analysed");
@@ -472,11 +501,33 @@ impl Session {
         (self.wake)();
     }
 
-    /// Stops what is not finished. Its files stay in the list.
+    /// Analyses a track again, whatever was kept of it.
+    pub fn analyze_again(&mut self, id: TrackId) {
+        let Some(track) = self.track(id) else {
+            return;
+        };
+        if matches!(track.state, TrackState::Waiting) {
+            return;
+        }
+        let path = track.path.clone();
+        self.change(&path);
+        self.analyses += 1;
+        let analysis = self.analyses;
+        let job = self.launch(id, analysis, path, true);
+        let at = self.position(id);
+        if let Some(track) = at.and_then(|at| self.tracks.get_mut(at)) {
+            (track.state, track.job, track.analysis) = (TrackState::Waiting, Some(job), analysis);
+        }
+        self.revision += 1;
+    }
+
+    /// Stops what is not finished. The files that are in the list stay there;
+    /// folders that were still being read are forgotten.
     pub fn cancel(&mut self) {
         self.revision += 1;
         self.round += 1;
-        self.listing = 0;
+        let new = std::mem::take(&mut self.reading).into_values().flatten();
+        self.library.forget(&new.collect());
         self.waiting = 0;
         for track in &mut self.tracks {
             if let Some(job) = track.job.take() {

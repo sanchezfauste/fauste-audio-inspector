@@ -60,15 +60,30 @@ impl Cache {
     /// The result that is kept, or that of an analysis. `None` when `cancel`
     /// was set.
     pub fn analyze(&self, path: &Path, cancel: &AtomicBool) -> Result<Option<Report>, OpenError> {
+        match self.kept(path) {
+            Some(report) => Ok(Some(report)),
+            None => self.analyze_again(path, cancel),
+        }
+    }
+
+    /// The result that is kept of a file, if it has not changed since. A disk
+    /// that fails can change it without a trace.
+    pub fn kept(&self, path: &Path) -> Option<Report> {
+        let (stamp, _) = Stamp::of(path).ok()?;
+        let (of, report) = store::read::<(Stamp, Report)>(&self.place(path))?;
+        (of == stamp).then_some(report)
+    }
+
+    /// Analyses a file whatever is kept of it, and keeps the result.
+    pub fn analyze_again(
+        &self,
+        path: &Path,
+        cancel: &AtomicBool,
+    ) -> Result<Option<Report>, OpenError> {
         let Ok((stamp, time)) = Stamp::of(path) else {
             return analyze(path, cancel);
         };
         let kept = self.place(path);
-        if let Some((of, report)) = store::read::<(Stamp, Report)>(&kept)
-            && of == stamp
-        {
-            return Ok(Some(report));
-        }
         let is_settled = time.elapsed().is_ok_and(|age| age > RECENT);
         let report = analyze(path, cancel)?;
         if let Some(report) = &report

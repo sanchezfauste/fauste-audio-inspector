@@ -256,7 +256,8 @@ impl InspectorApp {
                     if button(ui, icon::X, &self.text("app-cancel")).clicked() {
                         self.session.cancel();
                     }
-                } else if progress.all > 0
+                } else if !(self.session.tracks().is_empty()
+                    && self.session.library().added.is_empty())
                     && button(ui, icon::BROOM, &self.text("app-clear")).clicked()
                 {
                     self.session.clear();
@@ -403,12 +404,18 @@ impl eframe::App for InspectorApp {
                 match asked.inner {
                     Some(Asked::Remove) => self.remove(track.id),
                     Some(Asked::See(evidence)) => self.picture.see(evidence),
+                    Some(Asked::Again) => {
+                        self.session.analyze_again(track.id);
+                        self.shown = None;
+                    }
                     None => {}
                 }
             });
             let is_writing = ui.ctx().text_edit_focused();
             let delete = self.dialog.is_none()
                 && !is_writing
+                && !egui::Popup::is_any_open(ui.ctx())
+                && self.selected.is_some_and(|id| self.list.has(id))
                 && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Delete));
             if let Some(id) = self.selected.filter(|_| delete) {
                 self.remove(id);

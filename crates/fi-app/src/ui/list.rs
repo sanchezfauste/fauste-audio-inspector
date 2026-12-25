@@ -49,6 +49,11 @@ impl List {
         tracks.get(at + 1).or(before).copied()
     }
 
+    /// Whether a track is among those that the box and the choice let through.
+    pub fn has(&self, track: TrackId) -> bool {
+        self.picked.tracks.contains(&track)
+    }
+
     /// The box and the choice above the list.
     pub fn finder(&mut self, ui: &mut Ui, texts: &Texts, session: &Session) {
         let words = texts.get("app-find", &[]);
@@ -119,7 +124,9 @@ impl List {
             }
             rows.push(Row::Track(track));
         }
-        let moved = ui.is_enabled().then(|| moved(ui, &rows, chosen)).flatten();
+        // An open choice or menu takes the keys.
+        let has_keys = ui.is_enabled() && !egui::Popup::is_any_open(ui.ctx());
+        let moved = has_keys.then(|| moved(ui, &rows, chosen)).flatten();
         let mut now = moved.or(chosen);
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut area = egui::ScrollArea::vertical().auto_shrink(false);

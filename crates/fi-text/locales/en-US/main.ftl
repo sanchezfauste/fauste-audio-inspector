@@ -259,6 +259,7 @@ app-add-files = Add files
 app-add-folder = Add folder
 app-cancel = Cancel
 app-clear = Clear list
+app-again = Analyse again
 app-remove = Remove from the list
 app-remove-help = The file itself is not touched.
 app-progress = { $done } of { $all }
@@ -275,6 +276,7 @@ app-cancelled = Cancelled
 app-cancelled-text = Its analysis was cancelled. Add it again to analyse it.
 app-audio-files = Audio files
 app-integrity = Integrity: { $result }
+app-integrity-kept = Integrity: { $result }, the last time it was read
 
 app-channels = Channels
 app-channel-mean = All channels

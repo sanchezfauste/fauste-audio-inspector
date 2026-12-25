@@ -197,3 +197,73 @@ fn each_change_grows_the_revision() {
     session.clear();
     grows(&session);
 }
+
+/// The file changed without a trace, as a failing disk does: what is kept is
+/// from another day, and is said to be.
+#[test]
+fn a_file_can_be_checked_again() {
+    let dir = tempdir().unwrap();
+    let song = dir.path().join("1.wav");
+    std::fs::write(&song, light_wav(0.5)).unwrap();
+    let at = SystemTime::now() - Duration::from_secs(60);
+    let settled = |path: &Path| {
+        let file = std::fs::File::options().write(true).open(path).unwrap();
+        file.set_modified(at).unwrap();
+    };
+    settled(&song);
+    let open = || {
+        let cache = Cache::new(dir.path().join("cache"));
+        let mut session = session().with_cache(Some(cache));
+        session.add(vec![song.clone()]);
+        settle(&mut session);
+        session
+    };
+    assert!(!open().tracks()[0].is_kept);
+    let mut silence = std::fs::read(&song).unwrap();
+    silence[44..].fill(0);
+    std::fs::write(&song, silence).unwrap();
+    settled(&song);
+    let is_silent = |session: &Session| match &session.tracks()[0].state {
+        TrackState::Done(report) => report.mastering.silent.iter().all(|silent| *silent),
+        other => panic!("{other:?}"),
+    };
+    let mut second = open();
+    assert!(second.tracks()[0].is_kept && !is_silent(&second));
+    let id = second.tracks()[0].id;
+    second.analyze_again(id);
+    settle(&mut second);
+    assert!(is_silent(&second), "it was not read again");
+    assert!(!second.tracks()[0].is_kept);
+    assert_eq!(second.tracks()[0].id, id);
+    // The new result is the one kept.
+    assert!(is_silent(&open()));
+}
+
+#[test]
+fn a_folder_cancelled_while_it_is_read_is_forgotten() {
+    let dir = tempdir().unwrap();
+    let (known, wrong) = (dir.path().join("known"), dir.path().join("wrong"));
+    write(&known, &["1.wav"]);
+    write(&wrong, &["2.wav"]);
+    let mut session = session();
+    session.add(vec![known.clone()]);
+    settle(&mut session);
+    // Its list is not taken in before it is cancelled.
+    session.add(vec![wrong, known.clone()]);
+    session.cancel();
+    assert_eq!(session.library().added, [known]);
+}
+
+#[test]
+fn many_files_are_added_at_once() {
+    let paths: Vec<PathBuf> = (0..20_000)
+        .map(|n| PathBuf::from(format!("/nowhere/{n}.wav")))
+        .collect();
+    let mut session = session();
+    let start = std::time::Instant::now();
+    session.add(paths.clone());
+    session.add(paths);
+    let took = start.elapsed();
+    assert_eq!(session.library().added.len(), 20_000);
+    assert!(took < Duration::from_secs(2), "{took:?}");
+}

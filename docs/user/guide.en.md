@@ -32,7 +32,10 @@ an unusual origin, or that do not match the log of their album), those
 **worth a listen**, or those **not assessed**.
 
 The list is there again the next time, and what you add to its folders appears
-in it. A file that has not changed is not analysed again.
+in it. A file whose size and date are the same is not analysed again: its result
+is that of the last time it was read. A failing disk can damage a file without
+changing either, so use **Analyse again**, the round arrow above a result, to
+check it now.
 
 ### The spectrogram
 
