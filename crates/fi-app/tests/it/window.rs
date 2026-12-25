@@ -961,7 +961,7 @@ fn what_could_not_be_saved_is_said() {
 
 #[test]
 fn a_window_that_closes_ends_what_it_saves() {
-    let (_dir, path) = folder(&["a.wav"], 5.0);
+    let (_dir, path) = folder(&["a.wav"], 1.0);
     let out = tempdir().unwrap();
     let mut window = window("en-US");
     add(&mut window, path, 1);
